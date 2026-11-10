@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_one_trial_per_user ON public.subscriptions (user_id) WHERE plan = 'trial';

@@ -2,37 +2,21 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
 
-const RATES_URL = "https://open.er-api.com/v6/latest/USD";
-const DAY_MS = 86400000;
 
-/** USD exchange rates for local-currency price display, refreshed at most once a day. */
+/** USD exchange rates for local-currency prices, refreshed at most once a day. */
 export const getExchangeRates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const readCache = async () => {
-      const { data } = await supabaseAdmin.from("exchange_rates").select("*").order("fetched_at", { ascending: false }).limit(1);
-      return data?.[0] ?? null;
-    };
-    try {
-      const cached = await readCache();
-      if (cached?.fetched_at && Date.now() - new Date(cached.fetched_at).getTime() < DAY_MS) {
-        return { base: cached.base, rates: cached.rates as Record<string, number>, fetched_at: cached.fetched_at, cached: true };
-      }
-      const res = await fetch(RATES_URL, { signal: AbortSignal.timeout(10000) });
-      const data: any = await res.json().catch(() => null);
-      if (!res.ok || !data?.rates) throw new Error("Exchange rate service unavailable");
-      const payload = { base: "USD", rates: data.rates as Record<string, number>, fetched_at: new Date().toISOString() };
-      if (cached?.id) await supabaseAdmin.from("exchange_rates").update(payload).eq("id", cached.id);
-      else await supabaseAdmin.from("exchange_rates").insert(payload);
-      return { ...payload, cached: false };
-    } catch (error) {
-      console.error("Exchange rate fetch failed:", error instanceof Error ? error.message : error);
-      const stale = await readCache().catch(() => null);
-      if (stale?.rates) return { base: stale.base, rates: stale.rates as Record<string, number>, fetched_at: stale.fetched_at, stale: true };
-      return { base: "USD", rates: { USD: 1 } as Record<string, number>, fallback: true };
-    }
+    const { loadUsdRates } = await import("@/lib/server/rates");
+    return loadUsdRates();
   });
+
+/** The visitor's country from the hosting edge (e.g. "EG"), used to pick their local currency. */
+export const getVisitorCountry = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequestHeader } = await import("@tanstack/react-start/server");
+  const raw = (getRequestHeader("cf-ipcountry") || getRequestHeader("x-vercel-ip-country") || "").toUpperCase();
+  return { country: /^[A-Z]{2}$/.test(raw) && raw !== "XX" && raw !== "T1" ? raw : null };
+});
 
 /** Returns the user's current subscription, creating the free trial on first use and expiring lapsed plans. */
 export const ensureSubscription = createServerFn({ method: "POST" })
@@ -47,10 +31,17 @@ export const ensureSubscription = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .order("created_date", { ascending: false })
       .limit(20);
-    let subscription: any = (items ?? []).find((s) => s.status === "active") || items?.[0] || null;
+    const rows: any[] = items ?? [];
+    let subscription: any = rows.find((s) => s.status === "active") || null;
     if (subscription) {
       subscription = await expireIfLapsed(supabaseAdmin, subscription);
-    } else {
+    }
+    if (rows.length > 0 && subscription?.status !== "active") {
+      // No live plan. An unfinished or failed checkout never grants access:
+      // show the last plan the member actually had, as ended.
+      const past = rows.find((s) => s.status === "expired") || subscription || rows[0];
+      subscription = { ...past, status: "expired" };
+    } else if (rows.length === 0) {
       const start = new Date();
       const { data, error } = await supabaseAdmin
         .from("subscriptions")
@@ -65,10 +56,24 @@ export const ensureSubscription = createServerFn({ method: "POST" })
         })
         .select()
         .single();
-      if (error) throw new Error(error.message);
-      subscription = data;
+      if (error?.code === "23505") {
+        // Another request created the free week at the same moment; use that one.
+        const { data: existing } = await supabaseAdmin
+          .from("subscriptions")
+          .select("*")
+          .eq("user_id", context.userId)
+          .eq("plan", "trial")
+          .limit(1);
+        subscription = existing?.[0] ?? null;
+      } else if (error) {
+        throw new Error(error.message);
+      } else {
+        subscription = data;
+      }
     }
-    return { subscription: subscription as Json };
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const hasAccess = Boolean(isAdmin) || subscription?.status === "active";
+    return { subscription: subscription as Json, has_access: hasAccess };
   });
 
 /** Opens an XPay checkout for a paid plan. The amount comes from the server-side plan catalogue. */
@@ -95,8 +100,12 @@ export const createXPayCheckout = createServerFn({ method: "POST" })
     });
     if (!cfg.configured) throw new Error("XPay is not configured yet. Add the XPay secrets to enable payments.");
 
-    const requested = String(body.currency || "").toUpperCase();
-    const currency = XPAY_CURRENCIES.includes(requested) ? requested : "USD";
+    const { quotePlan } = await import("@/lib/currency");
+    const { loadUsdRates } = await import("@/lib/server/rates");
+    const { rates } = await loadUsdRates();
+    const quote = quotePlan(config.usd, String(body.currency || "USD"), rates);
+    const { amount, currency } = quote.charge;
+    if (!XPAY_CURRENCIES.includes(currency) || !(amount > 0)) throw new Error("Could not price this plan. Please try again.");
     const language = body.language === "ar" ? "ar" : "en";
     const email = String((context.claims as Record<string, unknown>)["email"] || "");
 
@@ -106,8 +115,8 @@ export const createXPayCheckout = createServerFn({ method: "POST" })
       signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
         community_id: cfg.communityId,
-        amount: config.usd,
-        original_amount: config.usd,
+        amount,
+        original_amount: amount,
         currency,
         variable_amount_id: cfg.variableAmountId,
         pay_using: "card",
@@ -136,6 +145,7 @@ export const createXPayCheckout = createServerFn({ method: "POST" })
         status: "pending",
         payment_status: "pending",
         amount_usd: config.usd,
+        billed_amount: amount,
         billed_currency: currency,
         provider: "xpay",
         transaction_uuid: String(data.transaction_uuid),
@@ -150,6 +160,8 @@ export const createXPayCheckout = createServerFn({ method: "POST" })
       transaction_uuid: String(data.transaction_uuid),
       transaction_id: String(data.transaction_id ?? ""),
       subscription_id: subscription.id,
+      amount,
+      currency,
     };
   });
 

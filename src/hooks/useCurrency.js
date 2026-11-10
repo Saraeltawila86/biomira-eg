@@ -1,30 +1,43 @@
 import { useEffect, useState } from "react";
 import { api } from "@/api/client";
-import { detectCurrency, formatMoney } from "@/lib/currency";
+import { currencyForCountry, detectCurrency, formatMoney, quotePlan } from "@/lib/currency";
 
 const OVERRIDE_KEY = "biomira_currency";
 
-/** Daily-cached USD rates + a manually overridable display currency. */
+/**
+ * The visitor's local currency (from where they are connecting, falling back to
+ * the device), daily USD rates, and plan quotes. A currency picked by hand wins.
+ */
 export function useCurrency(locale) {
-  const [currency, setCurrencyState] = useState(() => {
-    try {
-      return localStorage.getItem(OVERRIDE_KEY) || detectCurrency();
-    } catch {
-      return "USD";
-    }
-  });
+  const [currency, setCurrencyState] = useState("USD");
   const [rates, setRates] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const res = await api.functions.invoke("getExchangeRates", {});
+    let override = null;
+    try {
+      override = localStorage.getItem(OVERRIDE_KEY);
+    } catch {
+      override = null;
+    }
+    setCurrencyState(override || detectCurrency());
+    if (!override) {
+      api.functions
+        .invoke("getVisitorCountry", {})
+        .then((res) => {
+          const code = currencyForCountry(res.data?.country);
+          if (!cancelled && code) setCurrencyState(code);
+        })
+        .catch(() => {});
+    }
+    api.functions
+      .invoke("getExchangeRates", {})
+      .then((res) => {
         if (!cancelled) setRates(res.data?.rates || null);
-      } catch {
+      })
+      .catch(() => {
         if (!cancelled) setRates(null);
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
@@ -39,15 +52,9 @@ export function useCurrency(locale) {
     setCurrencyState(code);
   };
 
-  const rate = currency === "USD" ? 1 : rates?.[currency];
-  const convert = (usd) => (rate ? usd * rate : null);
+  /** { charge, display, estimate } for a USD price, or null until rates load. */
+  const quote = (usd) => (rates || currency === "USD" ? quotePlan(usd, currency, rates || { USD: 1 }) : null);
+  const format = (money) => formatMoney(money.amount, money.currency, locale);
 
-  /** Null when no rate is available, so callers can fall back to USD. */
-  const formatLocal = (usd) => {
-    if (!rate) return null;
-    const value = formatMoney(usd * rate, currency, locale);
-    return currency === "USD" ? value : `≈ ${value}`;
-  };
-
-  return { currency, setCurrency, rates, convert, formatLocal, rate };
+  return { currency, setCurrency, rates, quote, format };
 }

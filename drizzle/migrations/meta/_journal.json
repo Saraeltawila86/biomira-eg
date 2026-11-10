@@ -22,6 +22,20 @@
       "when": 1794338937503,
       "tag": "0002_lock_down_helper_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794339762718,
+      "tag": "0003_subscription_billed_amount",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794339963393,
+      "tag": "0004_one_trial_per_member",
+      "breakpoints": true
     }
   ]
 }

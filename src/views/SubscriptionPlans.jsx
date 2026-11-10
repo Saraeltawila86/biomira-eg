@@ -16,7 +16,7 @@ import { useI18n } from "@/lib/i18n";
 export default function SubscriptionPlans() {
   const { t, lang, locale, formatDate } = useI18n();
   const { subscription, refresh } = useSubscription();
-  const { currency, setCurrency, formatLocal } = useCurrency(locale);
+  const { currency, setCurrency, quote, format } = useCurrency(locale);
   const { start, check, busy, error, status } = useXPayCheckout();
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const [user, setUser] = useState(null);
@@ -65,11 +65,14 @@ export default function SubscriptionPlans() {
   };
 
   const usdLabel = (usd) => `$${usd}`;
-  const localLabelFor = (planId) => {
-    const price = PLANS[planId]?.usd;
-    if (!price) return null;
-    const local = formatLocal(price);
-    return local ? `${local} · ${currency}` : null;
+  // Main price in the visitor's currency; when XPay can't charge in it, the
+  // local figure is an estimate and the real charge is shown underneath.
+  const priceFor = (usd) => {
+    const q = quote(usd);
+    if (!q) return { main: usdLabel(usd), sub: null };
+    const main = `${q.estimate ? "≈ " : ""}${format(q.display)}`;
+    if (q.estimate) return { main, sub: `${t("pay.chargedAs")} ${format(q.charge)}` };
+    return { main, sub: q.display.currency === "USD" ? null : `${usdLabel(usd)} USD` };
   };
 
   const renderPlan = (planId) => {
@@ -82,10 +85,10 @@ export default function SubscriptionPlans() {
         key={planId}
         title={planTitles[planId]}
         subtitle={t("sub.current")}
-        priceLabel={config.usd > 0 ? usdLabel(config.usd) : t("sub.free")}
-        originalLabel={config.originalUsd ? usdLabel(config.originalUsd) : null}
+        priceLabel={config.usd > 0 ? priceFor(config.usd).main : t("sub.free")}
+        originalLabel={config.originalUsd ? priceFor(config.originalUsd).main.replace("≈ ", "") : null}
         saveLabel={config.originalUsd ? t("sub.save") : null}
-        localLabel={localLabelFor(planId)}
+        localLabel={config.usd > 0 ? priceFor(config.usd).sub : null}
         features={planFeatureLists[planId]}
         badge={config.recommended ? t("sub.recommended") : null}
         highlighted={Boolean(config.recommended) && !isCurrent}
@@ -98,6 +101,8 @@ export default function SubscriptionPlans() {
   };
 
   const activeBilledPlan = checkoutPlan ? PLANS[checkoutPlan] : null;
+  const activeQuote = activeBilledPlan ? quote(activeBilledPlan.usd) : null;
+  const chargeLabel = activeQuote ? format(activeQuote.charge) : usdLabel(activeBilledPlan?.usd || 0);
 
   return (
     <AppLayout>
@@ -160,7 +165,7 @@ export default function SubscriptionPlans() {
         <div className="mt-6">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide px-1 mb-2">{t("sub.currencyLabel")}</p>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {CURRENCY_CHOICES.map((code) => (
+            {(CURRENCY_CHOICES.includes(currency) ? CURRENCY_CHOICES : [currency, ...CURRENCY_CHOICES]).map((code) => (
               <button
                 key={code}
                 onClick={() => setCurrency(code)}
@@ -221,8 +226,8 @@ export default function SubscriptionPlans() {
         }
         busy={busy}
         error={error}
-        planTitle={`${planTitles[checkoutPlan || "plan_2y"]} · ${usdLabel(activeBilledPlan?.usd || 0)}`}
-        billedNote={t("pay.billedNote").replace("{amount}", String(activeBilledPlan?.usd || 0))}
+        planTitle={`${planTitles[checkoutPlan || "plan_2y"]} · ${chargeLabel}`}
+        billedNote={t("pay.billedNote").replace("{amount}", chargeLabel)}
         defaultName={user?.full_name || ""}
         labels={{
           title: t("pay.checkoutTitle"),

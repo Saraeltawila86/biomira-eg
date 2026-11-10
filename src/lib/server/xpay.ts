@@ -70,6 +70,10 @@ export async function syncSubscription(admin: any, cfg: XPayConfig, uuid: string
 
   if (outcome === "success") {
     if (sub.status === "active" && sub.payment_status === "paid") return sub;
+    if (paidLessThanBilled(sub, detail)) {
+      console.error("XPay amount mismatch for transaction", uuid);
+      return update({ status: "canceled", payment_status: "amount_mismatch" });
+    }
     const start = new Date();
     return update({
       status: "active",
@@ -81,6 +85,18 @@ export async function syncSubscription(admin: any, cfg: XPayConfig, uuid: string
   }
   if (outcome === "failed") return update({ status: "canceled", payment_status: "failed" });
   return update({ status: "pending", payment_status: "pending" });
+}
+
+/** True when XPay reports less money than the plan was billed at, in the same currency. */
+export function paidLessThanBilled(
+  sub: { billed_amount?: number | string | null; billed_currency?: string | null },
+  detail: { total_amount?: string | number | null; total_amount_currency?: string | null },
+): boolean {
+  const billed = Number(sub.billed_amount);
+  const paid = Number(detail.total_amount);
+  if (!(billed > 0) || !Number.isFinite(paid)) return false;
+  if (String(detail.total_amount_currency || "").toUpperCase() !== String(sub.billed_currency || "").toUpperCase()) return false;
+  return paid + 0.01 < billed;
 }
 
 /** Expires a lapsed active subscription, so access can be restricted. */

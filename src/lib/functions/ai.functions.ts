@@ -10,6 +10,8 @@ export const extractLabResults = createServerFn({ method: "POST" })
     return { file_uri: input.file_uri };
   })
   .handler(async ({ data, context }) => {
+    const { assertPlanAccess } = await import("@/lib/server/access");
+    await assertPlanAccess(context.supabase, context.userId);
     const { extractFromReport } = await import("@/lib/server/lab-extraction.server");
     return extractFromReport(context.supabase, context.userId, data.file_uri);
   });

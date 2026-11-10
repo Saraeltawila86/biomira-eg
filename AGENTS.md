@@ -36,4 +36,5 @@ use the editor.
 - AI calls go through `src/lib/server/ai.server.ts` (single Gemini model constant, chat-completions surface) so every AI feature shares one server-side model choice.
 - Server-only logic (AI, XPay, admin) lives in `src/lib/server/` and is exposed only via `src/lib/functions/*.functions.ts`; client code must never import `src/lib/server/`.
 - Old-app members are linked by verified email: a database trigger on email confirmation claims the matching `legacy_users` row and reassigns its records, so never link accounts from client-supplied IDs.
+- Plan prices live in USD in `src/lib/server/plans.ts`; `src/lib/currency.js` `quotePlan` converts them with the shared daily rates for both the plans screen and the XPay checkout, so the shown price always equals the charged amount.
 - Lab report files go in the private `lab-reports` bucket under `<user id>/`; extraction re-checks that path server-side before reading the file.

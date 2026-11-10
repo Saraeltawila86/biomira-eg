@@ -26,7 +26,7 @@ export const REFUND_POLICY = {
 
 // ---------------------------------------------------------------- PLAN PRICING
 // Display copy only. The amount actually charged is decided server-side in
-// base44/shared/plans.ts — keep the two in step.
+// src/lib/server/plans.ts — keep the two in step.
 export const PLANS = {
   trial: { days: 7, usd: 0, originalUsd: null },
   plan_2y: { days: 730, usd: 5, originalUsd: 10, recommended: true },

@@ -335,6 +335,7 @@ export type Database = {
       subscriptions: {
         Row: {
           amount_usd: number | null
+          billed_amount: number | null
           billed_currency: string | null
           created_by: string | null
           created_by_id: string | null
@@ -355,6 +356,7 @@ export type Database = {
         }
         Insert: {
           amount_usd?: number | null
+          billed_amount?: number | null
           billed_currency?: string | null
           created_by?: string | null
           created_by_id?: string | null
@@ -375,6 +377,7 @@ export type Database = {
         }
         Update: {
           amount_usd?: number | null
+          billed_amount?: number | null
           billed_currency?: string | null
           created_by?: string | null
           created_by_id?: string | null

@@ -11,6 +11,7 @@ const SubscriptionContext = createContext(null);
  */
 export function SubscriptionProvider({ children }) {
   const [subscription, setSubscription] = useState(null);
+  const [hasAccess, setHasAccess] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -23,8 +24,10 @@ export function SubscriptionProvider({ children }) {
     try {
       const res = await api.functions.invoke("ensureSubscription", {});
       setSubscription(res.data?.subscription || null);
+      setHasAccess(res.data?.has_access !== false);
     } catch {
       setSubscription(null);
+      setHasAccess(true);
     } finally {
       setLoading(false);
     }
@@ -46,12 +49,12 @@ export function SubscriptionProvider({ children }) {
   }, [refresh]);
 
   return (
-    <SubscriptionContext.Provider value={{ subscription, loading, refresh }}>
+    <SubscriptionContext.Provider value={{ subscription, hasAccess, loading, refresh }}>
       {children}
     </SubscriptionContext.Provider>
   );
 }
 
 export function useSubscription() {
-  return useContext(SubscriptionContext) || { subscription: null, loading: false, refresh: async () => {} };
+  return useContext(SubscriptionContext) || { subscription: null, hasAccess: true, loading: false, refresh: async () => {} };
 }

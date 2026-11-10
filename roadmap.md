@@ -7,5 +7,6 @@
 - [x] Final report
 - [ ] Import real Base44 data (members, results, reminders, subscriptions, report files) — waiting on owner's Base44 exports
 - [ ] Verification emails say "Base44 To New Horizons" — waiting on owner's choice (rename project / branded emails)
-- [ ] XPay live test — waiting on owner turning subscriptions on + XPay keys
+- [x] Subscriptions on: free week, 2y $5, 5y $10, local-currency prices
+- [ ] XPay live payment test — waiting on owner's XPay keys and callback address set in XPay
 - [ ] Point domain to Lovable — waiting on data import and owner's go-ahead
