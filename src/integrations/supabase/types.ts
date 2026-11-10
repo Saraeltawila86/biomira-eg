@@ -1,0 +1,758 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      admin_accounts: {
+        Row: {
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          email: string
+          id: string
+          note: string | null
+          role: string
+          status: string
+          updated_date: string
+        }
+        Insert: {
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          email: string
+          id?: string
+          note?: string | null
+          role?: string
+          status?: string
+          updated_date?: string
+        }
+        Update: {
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          email?: string
+          id?: string
+          note?: string | null
+          role?: string
+          status?: string
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      app_config: {
+        Row: {
+          config: Json | null
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          id: string
+          published_at: string | null
+          published_by: string | null
+          updated_date: string
+        }
+        Insert: {
+          config?: Json | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          updated_date?: string
+        }
+        Update: {
+          config?: Json | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          published_at?: string | null
+          published_by?: string | null
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      app_config_draft: {
+        Row: {
+          config: Json | null
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          id: string
+          updated_by: string | null
+          updated_date: string
+        }
+        Insert: {
+          config?: Json | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          updated_by?: string | null
+          updated_date?: string
+        }
+        Update: {
+          config?: Json | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          updated_by?: string | null
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      exchange_rates: {
+        Row: {
+          base: string
+          created_date: string
+          fetched_at: string | null
+          id: string
+          rates: Json
+          updated_date: string
+        }
+        Insert: {
+          base?: string
+          created_date?: string
+          fetched_at?: string | null
+          id?: string
+          rates: Json
+          updated_date?: string
+        }
+        Update: {
+          base?: string
+          created_date?: string
+          fetched_at?: string | null
+          id?: string
+          rates?: Json
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      insights: {
+        Row: {
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          generated_at: string | null
+          id: string
+          input_fingerprint: string
+          language: string | null
+          legacy_created_by_id: string | null
+          marker_id: string | null
+          payload: Json | null
+          scope: string
+          updated_date: string
+        }
+        Insert: {
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          generated_at?: string | null
+          id?: string
+          input_fingerprint: string
+          language?: string | null
+          legacy_created_by_id?: string | null
+          marker_id?: string | null
+          payload?: Json | null
+          scope: string
+          updated_date?: string
+        }
+        Update: {
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          generated_at?: string | null
+          id?: string
+          input_fingerprint?: string
+          language?: string | null
+          legacy_created_by_id?: string | null
+          marker_id?: string | null
+          payload?: Json | null
+          scope?: string
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      legacy_users: {
+        Row: {
+          claimed_at: string | null
+          claimed_by: string | null
+          created_date: string | null
+          currency: string | null
+          date_of_birth: string | null
+          email: string
+          full_name: string | null
+          gender: string | null
+          language: string | null
+          legacy_id: string
+          role: string | null
+        }
+        Insert: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_date?: string | null
+          currency?: string | null
+          date_of_birth?: string | null
+          email: string
+          full_name?: string | null
+          gender?: string | null
+          language?: string | null
+          legacy_id: string
+          role?: string | null
+        }
+        Update: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_date?: string | null
+          currency?: string | null
+          date_of_birth?: string | null
+          email?: string
+          full_name?: string | null
+          gender?: string | null
+          language?: string | null
+          legacy_id?: string
+          role?: string | null
+        }
+        Relationships: []
+      }
+      markers: {
+        Row: {
+          category: string
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          display_order: number | null
+          good_direction: string | null
+          icon: string | null
+          icon_bg: string | null
+          icon_color: string | null
+          id: string
+          name: string
+          optimal_lower: number | null
+          optimal_upper: number | null
+          subcategory: string | null
+          suboptimal_lower: number | null
+          suboptimal_upper: number | null
+          subtitle: string | null
+          unit: string
+          updated_date: string
+        }
+        Insert: {
+          category: string
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          display_order?: number | null
+          good_direction?: string | null
+          icon?: string | null
+          icon_bg?: string | null
+          icon_color?: string | null
+          id?: string
+          name: string
+          optimal_lower?: number | null
+          optimal_upper?: number | null
+          subcategory?: string | null
+          suboptimal_lower?: number | null
+          suboptimal_upper?: number | null
+          subtitle?: string | null
+          unit: string
+          updated_date?: string
+        }
+        Update: {
+          category?: string
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          display_order?: number | null
+          good_direction?: string | null
+          icon?: string | null
+          icon_bg?: string | null
+          icon_color?: string | null
+          id?: string
+          name?: string
+          optimal_lower?: number | null
+          optimal_upper?: number | null
+          subcategory?: string | null
+          suboptimal_lower?: number | null
+          suboptimal_upper?: number | null
+          subtitle?: string | null
+          unit?: string
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_date: string
+          currency: string | null
+          date_of_birth: string | null
+          email: string | null
+          full_name: string | null
+          gender: string | null
+          id: string
+          language: string | null
+          legacy_id: string | null
+          updated_date: string
+        }
+        Insert: {
+          created_date?: string
+          currency?: string | null
+          date_of_birth?: string | null
+          email?: string | null
+          full_name?: string | null
+          gender?: string | null
+          id: string
+          language?: string | null
+          legacy_id?: string | null
+          updated_date?: string
+        }
+        Update: {
+          created_date?: string
+          currency?: string | null
+          date_of_birth?: string | null
+          email?: string | null
+          full_name?: string | null
+          gender?: string | null
+          id?: string
+          language?: string | null
+          legacy_id?: string | null
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          amount_usd: number | null
+          billed_currency: string | null
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          ends_date: string | null
+          id: string
+          legacy_created_by_id: string | null
+          legacy_user_id: string | null
+          payment_status: string | null
+          plan: string
+          provider: string | null
+          started_date: string | null
+          status: string
+          transaction_id: string | null
+          transaction_uuid: string | null
+          updated_date: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_usd?: number | null
+          billed_currency?: string | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          ends_date?: string | null
+          id?: string
+          legacy_created_by_id?: string | null
+          legacy_user_id?: string | null
+          payment_status?: string | null
+          plan: string
+          provider?: string | null
+          started_date?: string | null
+          status?: string
+          transaction_id?: string | null
+          transaction_uuid?: string | null
+          updated_date?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_usd?: number | null
+          billed_currency?: string | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          ends_date?: string | null
+          id?: string
+          legacy_created_by_id?: string | null
+          legacy_user_id?: string | null
+          payment_status?: string | null
+          plan?: string
+          provider?: string | null
+          started_date?: string | null
+          status?: string
+          transaction_id?: string | null
+          transaction_uuid?: string | null
+          updated_date?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      terms_acceptances: {
+        Row: {
+          accepted_at: string
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          id: string
+          language: string | null
+          legacy_created_by_id: string | null
+          legacy_user_id: string | null
+          updated_date: string
+          user_email: string | null
+          user_id: string | null
+          version: string
+        }
+        Insert: {
+          accepted_at: string
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          language?: string | null
+          legacy_created_by_id?: string | null
+          legacy_user_id?: string | null
+          updated_date?: string
+          user_email?: string | null
+          user_id?: string | null
+          version: string
+        }
+        Update: {
+          accepted_at?: string
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          language?: string | null
+          legacy_created_by_id?: string | null
+          legacy_user_id?: string | null
+          updated_date?: string
+          user_email?: string | null
+          user_id?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
+      test_reminders: {
+        Row: {
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          id: string
+          legacy_created_by_id: string | null
+          marker_name: string
+          status: string | null
+          status_label: string | null
+          test_date: string
+          test_time: string | null
+          updated_date: string
+        }
+        Insert: {
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          legacy_created_by_id?: string | null
+          marker_name: string
+          status?: string | null
+          status_label?: string | null
+          test_date: string
+          test_time?: string | null
+          updated_date?: string
+        }
+        Update: {
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          id?: string
+          legacy_created_by_id?: string | null
+          marker_name?: string
+          status?: string | null
+          status_label?: string | null
+          test_date?: string
+          test_time?: string | null
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      test_results: {
+        Row: {
+          attachment_url: string | null
+          category: string | null
+          category_used: string | null
+          created_by: string | null
+          created_by_id: string | null
+          created_date: string
+          full_reference_text: string | null
+          id: string
+          laboratory_name: string | null
+          legacy_created_by_id: string | null
+          lower_limit: number | null
+          marker_id: string | null
+          marker_name: string
+          notes: string | null
+          range_source: string | null
+          reference_categories: Json | null
+          reference_label: string | null
+          reference_lower: number | null
+          reference_range: string | null
+          reference_tiers: Json | null
+          reference_type: string | null
+          reference_uncertain: boolean | null
+          reference_upper: number | null
+          source: string | null
+          status: string | null
+          subtitle: string | null
+          test_date: string
+          tier_label: string | null
+          uncertain: boolean | null
+          unit: string
+          updated_date: string
+          upper_limit: number | null
+          value: number
+        }
+        Insert: {
+          attachment_url?: string | null
+          category?: string | null
+          category_used?: string | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          full_reference_text?: string | null
+          id?: string
+          laboratory_name?: string | null
+          legacy_created_by_id?: string | null
+          lower_limit?: number | null
+          marker_id?: string | null
+          marker_name: string
+          notes?: string | null
+          range_source?: string | null
+          reference_categories?: Json | null
+          reference_label?: string | null
+          reference_lower?: number | null
+          reference_range?: string | null
+          reference_tiers?: Json | null
+          reference_type?: string | null
+          reference_uncertain?: boolean | null
+          reference_upper?: number | null
+          source?: string | null
+          status?: string | null
+          subtitle?: string | null
+          test_date: string
+          tier_label?: string | null
+          uncertain?: boolean | null
+          unit: string
+          updated_date?: string
+          upper_limit?: number | null
+          value: number
+        }
+        Update: {
+          attachment_url?: string | null
+          category?: string | null
+          category_used?: string | null
+          created_by?: string | null
+          created_by_id?: string | null
+          created_date?: string
+          full_reference_text?: string | null
+          id?: string
+          laboratory_name?: string | null
+          legacy_created_by_id?: string | null
+          lower_limit?: number | null
+          marker_id?: string | null
+          marker_name?: string
+          notes?: string | null
+          range_source?: string | null
+          reference_categories?: Json | null
+          reference_label?: string | null
+          reference_lower?: number | null
+          reference_range?: string | null
+          reference_tiers?: Json | null
+          reference_type?: string | null
+          reference_uncertain?: boolean | null
+          reference_upper?: number | null
+          source?: string | null
+          status?: string | null
+          subtitle?: string | null
+          test_date?: string
+          tier_label?: string | null
+          uncertain?: boolean | null
+          unit?: string
+          updated_date?: string
+          upper_limit?: number | null
+          value?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      claim_legacy_for_user: { Args: { _uid: string }; Returns: string }
+      claim_my_legacy_account: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "admin" | "user"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "user"],
+    },
+  },
+} as const

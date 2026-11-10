@@ -8,7 +8,8 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { ClientOnly } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -81,21 +82,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Biomira" },
+      { name: "description", content: "Biomira keeps your lab results in one place: track your health markers, see trends over time and understand what changed." },
+      { name: "theme-color", content: "#002878" },
+      { name: "application-name", content: "Biomira" },
+      { name: "apple-mobile-web-app-title", content: "Biomira" },
+      { property: "og:site_name", content: "Biomira" },
+      { property: "og:title", content: "Biomira" },
+      { property: "og:description", content: "Track your lab results, spot trends and understand your health markers." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/icon-apple-180.png" },
+      { rel: "manifest", href: "/manifest.json" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -118,13 +126,30 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+// The migrated Biomira screens read browser storage while rendering, so the
+// app frame renders in the browser only; page titles and descriptions still
+// come from each route's head().
+const AppShell = lazy(() => import("@/components/app/AppShell"));
+
+function BootSpinner() {
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-background">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-primary" />
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <ClientOnly fallback={<BootSpinner />}>
+        <Suspense fallback={<BootSpinner />}>
+          {/* AppShell renders the nested routes through <Outlet />. */}
+          <AppShell />
+        </Suspense>
+      </ClientOnly>
     </QueryClientProvider>
   );
 }

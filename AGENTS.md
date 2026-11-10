@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (Biomira, migrated from Base44)
+
+- Screens live in `src/views/` and are mounted by thin TanStack route files in `src/routes/`; migrated code imports routing helpers from `@/lib/router` (a react-router-style shim over TanStack) so source screens stay unchanged.
+- All data access goes through `src/api/client.js`, which keeps the old Base44 call shapes over Lovable Cloud tables; add new entity mappings there rather than calling the database ad hoc in screens.
+- Server-only logic (AI, XPay, admin) lives in `src/lib/server/` and is exposed only via `src/lib/functions/*.functions.ts`; client code must never import `src/lib/server/`.
+- Old-app members are linked by verified email: a database trigger on email confirmation claims the matching `legacy_users` row and reassigns its records, so never link accounts from client-supplied IDs.
+- Lab report files go in the private `lab-reports` bucket under `<user id>/`; extraction re-checks that path server-side before reading the file.

@@ -1,0 +1,357 @@
+import { useRef, useState, useEffect } from "react";
+import { Download, Loader2 } from "lucide-react";
+import { api } from "@/api/client";
+import { useI18n } from "@/lib/i18n";
+import { STATUS_LABELS } from "@/lib/healthUtils";
+import { resolveLimits, formatLimits } from "@/lib/referenceRange";
+import { BRAND_LOGO_URL } from "@/lib/brandAssets";
+
+const PAGE_WIDTH = 794;
+const PAGE_HEIGHT = 1123;
+const PADDING = 40;
+
+export default function DoctorReport({ markers, results }) {
+  const { t, formatDate } = useI18n();
+  const [generating, setGenerating] = useState(false);
+  const [user, setUser] = useState(null);
+  const pageRefs = useRef([]);
+
+  useEffect(() => {
+    api.auth.me().then(setUser).catch(() => {});
+  }, []);
+
+  const now = new Date();
+  const yearAgo = new Date(now);
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const reportResults = results.filter(r => {
+    const d = new Date(r.test_date);
+    return !isNaN(d.getTime()) && d >= yearAgo && d <= now;
+  });
+
+  // Resolve each result to a marker the same way the Dashboard does: by stable
+  // marker_id first, falling back to marker_name. Keying by the resolved
+  // marker's id (instead of r.marker_id || r.marker_name) keeps the lookup
+  // consistent with the `m.id` references below even when the stored
+  // marker_id is stale or was saved as a name.
+  const markerByName = {};
+  for (const m of markers) markerByName[m.name] = m;
+  const markerForResult = (r) => markers.find(m => m.id === r.marker_id) || markerByName[r.marker_name];
+
+  const latestByMarker = {};
+  const historyByMarker = {};
+  for (const r of reportResults) {
+    const m = markerForResult(r);
+    if (!m) continue;
+    const key = m.id;
+    if (!historyByMarker[key]) historyByMarker[key] = [];
+    historyByMarker[key].push(r);
+    if (!latestByMarker[key] || new Date(r.test_date) > new Date(latestByMarker[key].test_date)) {
+      latestByMarker[key] = r;
+    }
+  }
+
+  const counts = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 0, NEEDS_ATTENTION: 0, NOT_TESTED: 0 };
+  for (const m of markers) {
+    const status = latestByMarker[m.id]?.status || "NOT_TESTED";
+    counts[status]++;
+  }
+
+  const untestedMarkers = markers.filter(m => !latestByMarker[m.id]);
+
+  const findings = [];
+  const attention = markers.filter(m => latestByMarker[m.id]?.status === "NEEDS_ATTENTION");
+  const suboptimal = markers.filter(m => latestByMarker[m.id]?.status === "SLIGHTLY_OUTSIDE");
+  if (attention.length > 0) findings.push(`${attention.length} marker(s) need attention: ${attention.map(m => m.name).join(", ")}`);
+  if (suboptimal.length > 0) findings.push(`${suboptimal.length} marker(s) slightly outside optimal range: ${suboptimal.map(m => m.name).join(", ")}`);
+  if (counts.OPTIMAL > 0) findings.push(`${counts.OPTIMAL} marker(s) are within optimal range`);
+  if (counts.NOT_TESTED > 0) findings.push(`${counts.NOT_TESTED} marker(s) have not been tested yet`);
+
+  const getTrend = (markerId) => {
+    const rs = historyByMarker[markerId]?.sort((a, b) => new Date(b.test_date) - new Date(a.test_date));
+    if (!rs || rs.length < 2) return "stable";
+    return rs[0].value > rs[1].value ? "up" : rs[0].value < rs[1].value ? "down" : "stable";
+  };
+
+  const recommendations = [];
+  if (attention.length > 0) recommendations.push(`Consult your physician about: ${attention.map(m => m.name).join(", ")}`);
+  if (counts.NOT_TESTED > 0) recommendations.push(`Consider testing: ${untestedMarkers.map(m => m.name).join(", ")}`);
+  recommendations.push("Maintain a balanced diet and regular exercise");
+  recommendations.push("Schedule follow-up tests as recommended by your doctor");
+
+  const nextSteps = [
+    "Share this report with your healthcare provider",
+    "Schedule a follow-up appointment",
+    "Update your results after next lab visit",
+    "Set reminders for upcoming tests"
+  ];
+
+  const statusColor = (status) => {
+    switch (status) {
+      case "OPTIMAL": return "#28a745";
+      case "SLIGHTLY_OUTSIDE": return "#ffc107";
+      case "NEEDS_ATTENTION": return "#dc3545";
+      default: return "#007bff";
+    }
+  };
+
+  const trendArrow = (dir) => dir === "up" ? "↑" : dir === "down" ? "↓" : "→";
+
+  const Sparkline = ({ data, color }) => {
+    if (!data || data.length < 2) return <span style={{ fontSize: "10px", color: "#999" }}>—</span>;
+    const sorted = [...data].sort((a, b) => new Date(a.test_date) - new Date(b.test_date));
+    const values = sorted.map(r => r.value);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min || 1;
+    const w = 80, h = 24;
+    const points = values.map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - ((v - min) / range) * h;
+      return `${x},${y}`;
+    }).join(" ");
+    return (
+      <svg width={w} height={h} style={{ display: "inline-block" }}>
+        <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" />
+      </svg>
+    );
+  };
+
+  const periodLabel = `${formatDate(yearAgo, { month: "short", day: "numeric", year: "numeric" })} — ${formatDate(now, { month: "short", day: "numeric", year: "numeric" })}`;
+  const today = formatDate(new Date(), { month: "long", day: "numeric", year: "numeric" });
+  const userName = user?.full_name || "Patient";
+  const summaryCards = [
+    { label: "Optimal", value: counts.OPTIMAL, color: "#28a745" },
+    { label: "Suboptimal", value: counts.SLIGHTLY_OUTSIDE, color: "#ffc107" },
+    { label: "Needs Attention", value: counts.NEEDS_ATTENTION, color: "#dc3545" },
+    { label: "Not Tested", value: counts.NOT_TESTED, color: "#007bff" }
+  ];
+
+  const pageStyle = {
+    width: PAGE_WIDTH,
+    height: PAGE_HEIGHT,
+    background: "#fff",
+    padding: PADDING,
+    fontFamily: "sans-serif",
+    color: "#000",
+    boxSizing: "border-box",
+    position: "relative",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column"
+  };
+
+  const footerBlock = (
+    <div style={{ marginTop: "auto", borderTop: "1px solid #ddd", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", color: "#666" }}>
+      <span>This report is for informational purposes only and does not constitute medical advice.</span>
+      <span>Generated by Biomira</span>
+    </div>
+  );
+
+  const headerBlock = (
+    <div style={{ position: "relative", borderBottom: "2px solid #007bff", paddingBottom: "16px", marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <img
+          src={BRAND_LOGO_URL}
+          alt="Biomira"
+          crossOrigin="anonymous"
+          style={{ height: "46px", width: "auto", display: "block" }}
+        />
+      </div>
+      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", textAlign: "center" }}>
+        <h1 style={{ fontSize: "24px", fontWeight: "bold", margin: 0 }}>Biomira Report</h1>
+        <p style={{ fontSize: "14px", color: "#666", margin: "4px 0 0" }}>Patient Health Summary</p>
+      </div>
+      <div style={{ textAlign: "right", fontSize: "12px", color: "#666" }}>
+        <p style={{ margin: 0 }}>Date Generated:</p>
+        <p style={{ margin: 0, fontWeight: "bold", color: "#000" }}>{today}</p>
+      </div>
+    </div>
+  );
+
+  const patientInfoBlock = (
+    <div style={{ display: "flex", gap: "24px", padding: "12px 16px", background: "#f8f9fa", borderRadius: "8px", marginBottom: "24px", fontSize: "13px" }}>
+      <span><strong>Name:</strong> {userName}</span>
+      <span><strong>Report Period:</strong> {periodLabel}</span>
+      <span><strong>Markers:</strong> {markers.length}</span>
+    </div>
+  );
+
+  const tableHeaderRow = (
+    <tr style={{ background: "#f8f9fa" }}>
+      <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>Marker</th>
+      <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>Latest Value</th>
+      <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>Reference Range</th>
+      <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>Status</th>
+      <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>Trend</th>
+      <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>Last 12 Months</th>
+    </tr>
+  );
+
+  const renderTableRow = (m) => {
+    const latest = latestByMarker[m.id];
+    const trend = getTrend(m.id);
+    const history = historyByMarker[m.id] || [];
+    return (
+      <tr key={m.id}>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{m.name}</td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{latest ? `${latest.value} ${latest.unit}` : "—"}</td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{(() => {
+          const limits = resolveLimits(latest, m);
+          const text = formatLimits(limits.lowerLimit, limits.upperLimit);
+          return text ? `${text} ${m.unit}` : "—";
+        })()}</td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
+          {latest ? (
+            <>
+              <span style={{ padding: "2px 8px", borderRadius: "12px", background: statusColor(latest.status), color: "#fff", fontSize: "11px" }}>
+                {STATUS_LABELS[latest.status] || latest.status}
+              </span>
+              {(latest.reference_label || latest.category_used) && (
+                <span style={{ display: "block", marginTop: "2px", fontSize: "10px", color: "#666" }}>
+                  {latest.reference_label || latest.category_used}
+                </span>
+              )}
+            </>
+          ) : (
+            <span style={{ color: "#007bff", fontSize: "11px" }}>Not Tested</span>
+          )}
+        </td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{latest ? trendArrow(trend) : "—"}</td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
+          {history.length >= 2 ? <Sparkline data={history} color={statusColor(latest?.status)} /> : "—"}
+        </td>
+      </tr>
+    );
+  };
+
+  const page1RowCount = Math.min(Math.ceil(markers.length / 2), 11);
+  const page1Rows = markers.slice(0, page1RowCount);
+  const page2Rows = markers.slice(page1RowCount);
+
+  const pages = [];
+
+  // Page 1: Header + Patient Info + Summary + Findings + Recommendations + Next Steps + start of Detailed Results
+  pages.push(
+    <div key="p1" style={pageStyle}>
+      {headerBlock}
+      {patientInfoBlock}
+      <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "12px" }}>1. Overall Summary</h2>
+      <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
+        {summaryCards.map(c => (
+          <div key={c.label} style={{ flex: 1, border: `2px solid ${c.color}`, borderRadius: "8px", padding: "10px", textAlign: "center" }}>
+            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>{c.value}</p>
+            <p style={{ fontSize: "11px", color: "#666", margin: "4px 0 0" }}>{c.label}</p>
+          </div>
+        ))}
+      </div>
+      <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>2. Key Findings</h2>
+      <ul style={{ fontSize: "13px", lineHeight: "1.7", paddingLeft: "20px", marginBottom: "20px" }}>
+        {findings.map((f, i) => <li key={i}>{f}</li>)}
+      </ul>
+      <div style={{ display: "flex", gap: "16px", marginBottom: "20px" }}>
+        <div style={{ flex: 1 }}>
+          <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>3. Recommendations</h2>
+          <ul style={{ fontSize: "13px", lineHeight: "1.7", paddingLeft: "20px" }}>
+            {recommendations.map((r, i) => <li key={i}>{r}</li>)}
+          </ul>
+        </div>
+        <div style={{ flex: 1 }}>
+          <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>4. Next Steps</h2>
+          <ul style={{ fontSize: "13px", lineHeight: "1.7", paddingLeft: "20px" }}>
+            {nextSteps.map((s, i) => <li key={i}>{s}</li>)}
+          </ul>
+        </div>
+      </div>
+      <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px", marginTop: "8px" }}>5. Detailed Results</h2>
+      <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
+        <thead>{tableHeaderRow}</thead>
+        <tbody>{page1Rows.map(renderTableRow)}</tbody>
+      </table>
+    </div>
+  );
+
+  // Page 2: Detailed Results (continued) + Footer
+  pages.push(
+    <div key="p2" style={pageStyle}>
+      {headerBlock}
+      {page2Rows.length > 0 && (
+        <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>5. Detailed Results (continued)</h2>
+      )}
+      {page2Rows.length > 0 && (
+        <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
+          <thead>{tableHeaderRow}</thead>
+          <tbody>{page2Rows.map(renderTableRow)}</tbody>
+        </table>
+      )}
+      {footerBlock}
+    </div>
+  );
+
+  const downloadPDF = async () => {
+    setGenerating(true);
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const jsPDF = (await import("jspdf")).default;
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      for (let i = 0; i < pageRefs.current.length; i++) {
+        const el = pageRefs.current[i];
+        if (!el) continue;
+        const canvas = await html2canvas(el, {
+          scale: 2,
+          backgroundColor: "#ffffff",
+          useCORS: true,
+          windowWidth: PAGE_WIDTH,
+          windowHeight: PAGE_HEIGHT,
+          width: PAGE_WIDTH,
+          height: PAGE_HEIGHT,
+          scrollX: 0,
+          scrollY: -window.scrollY
+        });
+        const imgData = canvas.toDataURL("image/png");
+        if (i > 0) pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      }
+      pdf.save("Biomira-Report.pdf");
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  if (markers.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl p-6 text-center text-sm text-slate-400">
+        {t("history.noResults")}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <button
+        onClick={downloadPDF}
+        disabled={generating}
+        className="w-full mb-4 py-3 rounded-xl bg-primary text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
+      >
+        {generating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+        {generating ? t("report.generating") : t("report.download")}
+      </button>
+
+      <div className="overflow-x-auto -mx-4 px-4 pb-4 flex gap-6 snap-x snap-mandatory">
+        {pages.map((pg, i) => (
+          <div
+            key={i}
+            ref={(el) => (pageRefs.current[i] = el)}
+            className="shadow-md rounded-lg shrink-0 snap-center"
+            style={{ flexShrink: 0 }}
+          >
+            {pg}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

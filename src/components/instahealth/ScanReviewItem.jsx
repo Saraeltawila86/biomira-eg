@@ -1,0 +1,182 @@
+import { Trash2, AlertTriangle, ChevronDown } from "lucide-react";
+import StatusBadge from "./StatusBadge";
+import { getMarkerIcon } from "@/lib/healthUtils";
+import { calculateStatusFromLimits } from "@/lib/referenceRange";
+import { useI18n } from "@/lib/i18n";
+
+const numOrNull = (v) => (v === "" || v == null || !isFinite(Number(v)) ? null : Number(v));
+
+const fieldClass = (invalid) =>
+  `w-full px-3 py-2 rounded-xl border text-sm focus:outline-none focus:border-primary ${
+    invalid ? "border-rose-400 bg-rose-50" : "border-slate-200"
+  }`;
+
+const tinyClass = (invalid) =>
+  `w-20 px-2 py-1.5 rounded-lg border text-xs text-center focus:outline-none focus:border-primary ${
+    invalid ? "border-rose-400 bg-rose-50" : "border-slate-200"
+  }`;
+
+// Review one extracted marker: value, the two limits, and the reference the
+// limits came from. The status preview is recalculated on every edit.
+export default function ScanReviewItem({ result, errors = {}, onChange, onRemove }) {
+  const { t } = useI18n();
+  const { Icon, bg, color } = getMarkerIcon(result.matched_marker_name || result.marker_name);
+  const status = calculateStatusFromLimits(result.value, result.lower_limit, result.upper_limit);
+  const categories = Array.isArray(result.reference_categories) ? result.reference_categories : [];
+  const update = (field, value) => onChange({ ...result, [field]: value });
+
+  // Picking another printed band re-derives the two limits from it.
+  const pickCategory = (label) => {
+    const picked = categories.find((c) => c.label === label);
+    if (!picked) return;
+    onChange({
+      ...result,
+      category_used: picked.label,
+      reference_label: picked.label,
+      lower_limit: picked.min ?? null,
+      upper_limit: picked.max ?? null,
+      reference_uncertain: false
+    });
+  };
+
+  // "Upper limit 200" / "Lower limit 30, Upper limit 100" for the grey note.
+  const limitWords = [];
+  if (numOrNull(result.lower_limit) != null) limitWords.push(`${t("scan.lowerLimit")} ${result.lower_limit}`);
+  if (numOrNull(result.upper_limit) != null) limitWords.push(`${t("scan.upperLimit")} ${result.upper_limit}`);
+  const printed = result.full_reference_text || result.reference_label || "";
+
+  return (
+    <div className="bg-white rounded-2xl p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center shrink-0`}>
+          <Icon className={`w-5 h-5 ${color}`} strokeWidth={2} />
+        </span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-slate-900 truncate">{result.marker_name}</p>
+            <button onClick={onRemove} className="text-slate-300 hover:text-rose-500 shrink-0" aria-label={t("scan.removeTier")}>
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+          {result.subtitle && <p className="text-xs text-slate-400">{result.subtitle}</p>}
+        </div>
+      </div>
+
+      {result.uncertain && (
+        <button
+          onClick={() => onChange({ ...result, uncertain: false })}
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700"
+        >
+          <AlertTriangle className="w-3 h-3" />
+          {t("scan.uncertain")}
+          <span className="font-normal text-amber-600/80">· {t("scan.tapToConfirm")}</span>
+        </button>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 mt-3">
+        <label className="block">
+          <span className="text-[11px] font-medium text-slate-400">{t("scan.value")}</span>
+          <input
+            type="number"
+            step="any"
+            value={result.value ?? ""}
+            onChange={(e) => update("value", e.target.value)}
+            className={`mt-1 ${fieldClass(!!errors.value)}`}
+          />
+          {errors.value && <span className="text-[10px] text-rose-500">{t(errors.value)}</span>}
+        </label>
+        <label className="block">
+          <span className="text-[11px] font-medium text-slate-400">{t("scan.unit")}</span>
+          <input
+            type="text"
+            value={result.unit || ""}
+            onChange={(e) => update("unit", e.target.value)}
+            className={`mt-1 ${fieldClass(!!errors.unit)}`}
+          />
+          {errors.unit && <span className="text-[10px] text-rose-500">{t(errors.unit)}</span>}
+        </label>
+      </div>
+
+      <div className="flex items-center gap-2 mt-3">
+        <label className="block">
+          <span className="text-[11px] font-medium text-slate-400">{t("scan.lowerLimit")}</span>
+          <input
+            type="number"
+            step="any"
+            value={result.lower_limit ?? ""}
+            onChange={(e) => update("lower_limit", numOrNull(e.target.value))}
+            placeholder={t("scan.noLimit")}
+            className={`mt-1 ${tinyClass(!!errors.ref)}`}
+          />
+        </label>
+        <label className="block">
+          <span className="text-[11px] font-medium text-slate-400">{t("scan.upperLimit")}</span>
+          <input
+            type="number"
+            step="any"
+            value={result.upper_limit ?? ""}
+            onChange={(e) => update("upper_limit", numOrNull(e.target.value))}
+            placeholder={t("scan.noLimit")}
+            className={`mt-1 ${tinyClass(!!errors.ref)}`}
+          />
+        </label>
+
+        {categories.length > 1 ? (
+          <label className="relative ms-auto self-end">
+            <span className="sr-only">{t("scan.category")}</span>
+            <select
+              value={result.category_used || ""}
+              onChange={(e) => pickCategory(e.target.value)}
+              className="appearance-none rounded-full bg-emerald-50 ps-3 pe-7 py-1.5 text-[11px] font-semibold text-emerald-700 focus:outline-none"
+            >
+              {!result.category_used && <option value="">{t("scan.pickCategory")}</option>}
+              {categories.map((c) => (
+                <option key={c.label || `${c.min}-${c.max}`} value={c.label}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3 h-3 text-emerald-600 absolute end-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </label>
+        ) : (
+          result.category_used && (
+            <span className="ms-auto self-end rounded-full bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700">
+              {result.category_used}
+            </span>
+          )
+        )}
+      </div>
+
+      {errors.ref && <p className="text-[10px] text-rose-500 mt-1">{t(errors.ref)}</p>}
+
+      <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2">
+        {printed && (
+          <p className="text-[10px] leading-relaxed text-slate-500" dir="auto">
+            <span className="font-semibold text-slate-500">{t("scan.reportSays")}</span> {printed}
+            {limitWords.length > 0 && (
+              <>
+                {" → "}
+                {t("scan.using")} <span className="font-semibold">{result.category_used || t("scan.range")}</span> (
+                {limitWords.join(", ")})
+              </>
+            )}
+          </p>
+        )}
+        {result.reference_uncertain ? (
+          <button
+            onClick={() => onChange({ ...result, reference_uncertain: false })}
+            className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
+          >
+            <AlertTriangle className="w-3 h-3" /> {t("scan.verifyReference")}
+            <span className="font-normal">· {t("scan.tapToConfirm")}</span>
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 mt-2">
+        <span className="text-[10px] text-slate-400">{t("scan.liveStatus")}</span>
+        <StatusBadge status={status} />
+      </div>
+    </div>
+  );
+}

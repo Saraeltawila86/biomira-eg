@@ -10,33 +10,375 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AddRouteImport } from './routes/add'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AiInsightsRouteImport } from './routes/ai-insights'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as DesignPreviewRouteImport } from './routes/design-preview'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as HistoryRouteImport } from './routes/history'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MarkersRouteImport } from './routes/markers'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SubscriptionPlansRouteImport } from './routes/subscription-plans'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as AddIndexRouteImport } from './routes/add.index'
+import { Route as AddManualRouteImport } from './routes/add.manual'
+import { Route as AddScanRouteImport } from './routes/add.scan'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAdminsRouteImport } from './routes/admin.admins'
+import { Route as AdminAppearanceRouteImport } from './routes/admin.appearance'
+import { Route as AdminContentRouteImport } from './routes/admin.content'
+import { Route as AdminPreviewRouteImport } from './routes/admin.preview'
+import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
+import { Route as MarkerIdRouteImport } from './routes/marker.$id'
+import { Route as ApiPublicXpayCallbackRouteImport } from './routes/api/public/xpay-callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AddRoute = AddRouteImport.update({
+  id: '/add',
+  path: '/add',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiInsightsRoute = AiInsightsRouteImport.update({
+  id: '/ai-insights',
+  path: '/ai-insights',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignPreviewRoute = DesignPreviewRouteImport.update({
+  id: '/design-preview',
+  path: '/design-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarkersRoute = MarkersRouteImport.update({
+  id: '/markers',
+  path: '/markers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubscriptionPlansRoute = SubscriptionPlansRouteImport.update({
+  id: '/subscription-plans',
+  path: '/subscription-plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddIndexRoute = AddIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AddRoute,
+} as any)
+const AddManualRoute = AddManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
+  getParentRoute: () => AddRoute,
+} as any)
+const AddScanRoute = AddScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
+  getParentRoute: () => AddRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminsRoute = AdminAdminsRouteImport.update({
+  id: '/admins',
+  path: '/admins',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAppearanceRoute = AdminAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminContentRoute = AdminContentRouteImport.update({
+  id: '/content',
+  path: '/content',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPreviewRoute = AdminPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSectionsRoute = AdminSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
+  getParentRoute: () => AdminRoute,
+} as any)
+const MarkerIdRoute = MarkerIdRouteImport.update({
+  id: '/marker/$id',
+  path: '/marker/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicXpayCallbackRoute = ApiPublicXpayCallbackRouteImport.update({
+  id: '/api/public/xpay-callback',
+  path: '/api/public/xpay-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/add': typeof AddRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
+  '/ai-insights': typeof AiInsightsRoute
+  '/calendar': typeof CalendarRoute
+  '/design-preview': typeof DesignPreviewRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
+  '/markers': typeof MarkersRoute
+  '/register': typeof RegisterRoute
+  '/reports': typeof ReportsRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
+  '/subscription-plans': typeof SubscriptionPlansRoute
+  '/terms': typeof TermsRoute
+  '/welcome': typeof WelcomeRoute
+  '/add/manual': typeof AddManualRoute
+  '/add/scan': typeof AddScanRoute
+  '/admin/admins': typeof AdminAdminsRoute
+  '/admin/appearance': typeof AdminAppearanceRoute
+  '/admin/content': typeof AdminContentRoute
+  '/admin/preview': typeof AdminPreviewRoute
+  '/admin/sections': typeof AdminSectionsRoute
+  '/marker/$id': typeof MarkerIdRoute
+  '/add/': typeof AddIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/api/public/xpay-callback': typeof ApiPublicXpayCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai-insights': typeof AiInsightsRoute
+  '/calendar': typeof CalendarRoute
+  '/design-preview': typeof DesignPreviewRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
+  '/markers': typeof MarkersRoute
+  '/register': typeof RegisterRoute
+  '/reports': typeof ReportsRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
+  '/subscription-plans': typeof SubscriptionPlansRoute
+  '/terms': typeof TermsRoute
+  '/welcome': typeof WelcomeRoute
+  '/add/manual': typeof AddManualRoute
+  '/add/scan': typeof AddScanRoute
+  '/admin/admins': typeof AdminAdminsRoute
+  '/admin/appearance': typeof AdminAppearanceRoute
+  '/admin/content': typeof AdminContentRoute
+  '/admin/preview': typeof AdminPreviewRoute
+  '/admin/sections': typeof AdminSectionsRoute
+  '/marker/$id': typeof MarkerIdRoute
+  '/add': typeof AddIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/api/public/xpay-callback': typeof ApiPublicXpayCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/add': typeof AddRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
+  '/ai-insights': typeof AiInsightsRoute
+  '/calendar': typeof CalendarRoute
+  '/design-preview': typeof DesignPreviewRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
+  '/markers': typeof MarkersRoute
+  '/register': typeof RegisterRoute
+  '/reports': typeof ReportsRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
+  '/subscription-plans': typeof SubscriptionPlansRoute
+  '/terms': typeof TermsRoute
+  '/welcome': typeof WelcomeRoute
+  '/add/manual': typeof AddManualRoute
+  '/add/scan': typeof AddScanRoute
+  '/admin/admins': typeof AdminAdminsRoute
+  '/admin/appearance': typeof AdminAppearanceRoute
+  '/admin/content': typeof AdminContentRoute
+  '/admin/preview': typeof AdminPreviewRoute
+  '/admin/sections': typeof AdminSectionsRoute
+  '/marker/$id': typeof MarkerIdRoute
+  '/add/': typeof AddIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/api/public/xpay-callback': typeof ApiPublicXpayCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/add'
+    | '/admin'
+    | '/ai-insights'
+    | '/calendar'
+    | '/design-preview'
+    | '/forgot-password'
+    | '/history'
+    | '/login'
+    | '/markers'
+    | '/register'
+    | '/reports'
+    | '/reset-password'
+    | '/settings'
+    | '/subscription-plans'
+    | '/terms'
+    | '/welcome'
+    | '/add/manual'
+    | '/add/scan'
+    | '/admin/admins'
+    | '/admin/appearance'
+    | '/admin/content'
+    | '/admin/preview'
+    | '/admin/sections'
+    | '/marker/$id'
+    | '/add/'
+    | '/admin/'
+    | '/api/public/xpay-callback'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ai-insights'
+    | '/calendar'
+    | '/design-preview'
+    | '/forgot-password'
+    | '/history'
+    | '/login'
+    | '/markers'
+    | '/register'
+    | '/reports'
+    | '/reset-password'
+    | '/settings'
+    | '/subscription-plans'
+    | '/terms'
+    | '/welcome'
+    | '/add/manual'
+    | '/add/scan'
+    | '/admin/admins'
+    | '/admin/appearance'
+    | '/admin/content'
+    | '/admin/preview'
+    | '/admin/sections'
+    | '/marker/$id'
+    | '/add'
+    | '/admin'
+    | '/api/public/xpay-callback'
+  id:
+    | '__root__'
+    | '/'
+    | '/add'
+    | '/admin'
+    | '/ai-insights'
+    | '/calendar'
+    | '/design-preview'
+    | '/forgot-password'
+    | '/history'
+    | '/login'
+    | '/markers'
+    | '/register'
+    | '/reports'
+    | '/reset-password'
+    | '/settings'
+    | '/subscription-plans'
+    | '/terms'
+    | '/welcome'
+    | '/add/manual'
+    | '/add/scan'
+    | '/admin/admins'
+    | '/admin/appearance'
+    | '/admin/content'
+    | '/admin/preview'
+    | '/admin/sections'
+    | '/marker/$id'
+    | '/add/'
+    | '/admin/'
+    | '/api/public/xpay-callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AddRoute: typeof AddRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
+  AiInsightsRoute: typeof AiInsightsRoute
+  CalendarRoute: typeof CalendarRoute
+  DesignPreviewRoute: typeof DesignPreviewRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  HistoryRoute: typeof HistoryRoute
+  LoginRoute: typeof LoginRoute
+  MarkersRoute: typeof MarkersRoute
+  RegisterRoute: typeof RegisterRoute
+  ReportsRoute: typeof ReportsRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SettingsRoute: typeof SettingsRoute
+  SubscriptionPlansRoute: typeof SubscriptionPlansRoute
+  TermsRoute: typeof TermsRoute
+  WelcomeRoute: typeof WelcomeRoute
+  MarkerIdRoute: typeof MarkerIdRoute
+  ApiPublicXpayCallbackRoute: typeof ApiPublicXpayCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +390,252 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/add': {
+      id: '/add'
+      path: '/add'
+      fullPath: '/add'
+      preLoaderRoute: typeof AddRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-insights': {
+      id: '/ai-insights'
+      path: '/ai-insights'
+      fullPath: '/ai-insights'
+      preLoaderRoute: typeof AiInsightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-preview': {
+      id: '/design-preview'
+      path: '/design-preview'
+      fullPath: '/design-preview'
+      preLoaderRoute: typeof DesignPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/markers': {
+      id: '/markers'
+      path: '/markers'
+      fullPath: '/markers'
+      preLoaderRoute: typeof MarkersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/subscription-plans': {
+      id: '/subscription-plans'
+      path: '/subscription-plans'
+      fullPath: '/subscription-plans'
+      preLoaderRoute: typeof SubscriptionPlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/add/': {
+      id: '/add/'
+      path: '/'
+      fullPath: '/add/'
+      preLoaderRoute: typeof AddIndexRouteImport
+      parentRoute: typeof AddRoute
+    }
+    '/add/manual': {
+      id: '/add/manual'
+      path: '/manual'
+      fullPath: '/add/manual'
+      preLoaderRoute: typeof AddManualRouteImport
+      parentRoute: typeof AddRoute
+    }
+    '/add/scan': {
+      id: '/add/scan'
+      path: '/scan'
+      fullPath: '/add/scan'
+      preLoaderRoute: typeof AddScanRouteImport
+      parentRoute: typeof AddRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/admins': {
+      id: '/admin/admins'
+      path: '/admins'
+      fullPath: '/admin/admins'
+      preLoaderRoute: typeof AdminAdminsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/appearance': {
+      id: '/admin/appearance'
+      path: '/appearance'
+      fullPath: '/admin/appearance'
+      preLoaderRoute: typeof AdminAppearanceRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/content': {
+      id: '/admin/content'
+      path: '/content'
+      fullPath: '/admin/content'
+      preLoaderRoute: typeof AdminContentRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/preview': {
+      id: '/admin/preview'
+      path: '/preview'
+      fullPath: '/admin/preview'
+      preLoaderRoute: typeof AdminPreviewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/sections': {
+      id: '/admin/sections'
+      path: '/sections'
+      fullPath: '/admin/sections'
+      preLoaderRoute: typeof AdminSectionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/marker/$id': {
+      id: '/marker/$id'
+      path: '/marker/$id'
+      fullPath: '/marker/$id'
+      preLoaderRoute: typeof MarkerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/xpay-callback': {
+      id: '/api/public/xpay-callback'
+      path: '/api/public/xpay-callback'
+      fullPath: '/api/public/xpay-callback'
+      preLoaderRoute: typeof ApiPublicXpayCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AddRouteChildren {
+  AddManualRoute: typeof AddManualRoute
+  AddScanRoute: typeof AddScanRoute
+  AddIndexRoute: typeof AddIndexRoute
+}
+
+const AddRouteChildren: AddRouteChildren = {
+  AddManualRoute: AddManualRoute,
+  AddScanRoute: AddScanRoute,
+  AddIndexRoute: AddIndexRoute,
+}
+
+const AddRouteWithChildren = AddRoute._addFileChildren(AddRouteChildren)
+
+interface AdminRouteChildren {
+  AdminAdminsRoute: typeof AdminAdminsRoute
+  AdminAppearanceRoute: typeof AdminAppearanceRoute
+  AdminContentRoute: typeof AdminContentRoute
+  AdminPreviewRoute: typeof AdminPreviewRoute
+  AdminSectionsRoute: typeof AdminSectionsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAdminsRoute: AdminAdminsRoute,
+  AdminAppearanceRoute: AdminAppearanceRoute,
+  AdminContentRoute: AdminContentRoute,
+  AdminPreviewRoute: AdminPreviewRoute,
+  AdminSectionsRoute: AdminSectionsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AddRoute: AddRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
+  AiInsightsRoute: AiInsightsRoute,
+  CalendarRoute: CalendarRoute,
+  DesignPreviewRoute: DesignPreviewRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  HistoryRoute: HistoryRoute,
+  LoginRoute: LoginRoute,
+  MarkersRoute: MarkersRoute,
+  RegisterRoute: RegisterRoute,
+  ReportsRoute: ReportsRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SettingsRoute: SettingsRoute,
+  SubscriptionPlansRoute: SubscriptionPlansRoute,
+  TermsRoute: TermsRoute,
+  WelcomeRoute: WelcomeRoute,
+  MarkerIdRoute: MarkerIdRoute,
+  ApiPublicXpayCallbackRoute: ApiPublicXpayCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

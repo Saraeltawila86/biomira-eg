@@ -1,0 +1,51 @@
+import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { fill, useNumberFormat } from "./insightFormat";
+
+const DIRECTIONS = {
+  up: { Icon: TrendingUp, color: "text-rose-500", key: "insights.trendUp" },
+  down: { Icon: TrendingDown, color: "text-emerald-500", key: "insights.trendDown" },
+  stable: { Icon: Minus, color: "text-slate-400", key: "insights.trendSame" }
+};
+
+export default function InsightTrends({ trends = [] }) {
+  const { t, formatDate } = useI18n();
+  const fmt = useNumberFormat();
+  if (!trends.length) return null;
+
+  const date = (value) => formatDate(value, { day: "numeric", month: "short", year: "numeric" });
+
+  return (
+    <div className="bg-white rounded-2xl p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <span className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
+          <TrendingUp className="w-4 h-4 text-purple-500" />
+        </span>
+        <h2 className="font-bold text-slate-900 text-sm">{t("insights.trends")}</h2>
+      </div>
+
+      <div className="space-y-2.5">
+        {trends.map((trend) => {
+          const direction = DIRECTIONS[trend.direction] || DIRECTIONS.stable;
+          const Icon = direction.Icon;
+          return (
+            <div key={trend.markerId} className="rounded-xl border border-slate-100 p-3">
+              <div className="flex items-center gap-2">
+                <Icon className={`w-4 h-4 shrink-0 ${direction.color}`} />
+                <p className="text-sm font-semibold text-slate-900">{trend.marker}</p>
+              </div>
+              <p dir="auto" className="text-xs text-slate-500 mt-1 leading-relaxed">
+                {fill(t(direction.key), {
+                  a: `${fmt(trend.previous.value)} ${trend.unit || ""}`.trim(),
+                  d1: date(trend.previous.date),
+                  b: `${fmt(trend.latest.value)} ${trend.unit || ""}`.trim(),
+                  d2: date(trend.latest.date)
+                })}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

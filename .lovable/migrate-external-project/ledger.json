@@ -1,0 +1,156 @@
+{
+  "source": "base44",
+  "app": "Biomira (insta-health-flow)",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "React 18 + react-router SPA (~20 routes, admin portal, Arabic/English i18n)",
+      "outcome": "migrate to TanStack Start routes",
+      "status": "verified",
+      "next_action": "port pages/components",
+      "verification_note": "Signed-in and signed-out screens checked in the preview."
+    },
+    {
+      "capability": "schema",
+      "source": "11 Base44 entities (Marker, TestResult, TestReminder, Insight, TermsAcceptance, Subscription, AdminAccount, AppConfig, AppConfigDraft, ExchangeRate, User)",
+      "outcome": "migrate to Lovable Cloud tables",
+      "status": "verified",
+      "next_action": "create migration",
+      "verification_note": "Tables, roles and policies applied; reads/writes checked with a test account."
+    },
+    {
+      "capability": "records",
+      "source": "Base44 managed data (not in ZIP)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "user exports each table CSV from Base44 Dashboard > Data"
+    },
+    {
+      "capability": "auth_identities",
+      "source": "Base44 email/password + OTP signup, Google/Facebook/Apple login",
+      "outcome": "migrate to Lovable Cloud auth with first-login email verification + new password",
+      "status": "in_progress",
+      "next_action": "build auth + legacy claim flow; user export from Settings > App Users pending",
+      "verification_note": "Sign-up, verification-triggered claim of an old-app member and their results verified with test data. Real member import waits on the Base44 user export."
+    },
+    {
+      "capability": "authorization",
+      "source": "Entity RLS (owner via created_by_id, admin via User.role) + adminApi owner/admin portal access",
+      "outcome": "recreate as Postgres RLS + server checks",
+      "status": "verified",
+      "next_action": "RLS policies + user_roles",
+      "verification_note": "Owner-only result/insight access and admin-only portal checked."
+    },
+    {
+      "capability": "file_storage",
+      "source": "Base44 UploadPrivateFile/UploadPublicFile/CreateFileSignedUrl for lab report attachments",
+      "outcome": "Lovable Cloud private storage bucket with signed URLs",
+      "status": "verified",
+      "next_action": "bucket + policies",
+      "verification_note": "Private report upload into the owner folder checked."
+    },
+    {
+      "capability": "file_bytes",
+      "source": "Previously uploaded lab report files hosted by Base44",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "needs a file export from Base44; not included in ZIP"
+    },
+    {
+      "capability": "ai_lab_extraction",
+      "source": "extractLabResults (Base44 InvokeLLM with file)",
+      "outcome": "Lovable AI Gateway server function",
+      "status": "verified",
+      "next_action": "port",
+      "verification_note": "Sample report scanned, reviewed and saved (3 results)."
+    },
+    {
+      "capability": "ai_insights",
+      "source": "generateHealthInsights, generateCollectiveInsights",
+      "outcome": "Lovable AI Gateway server functions",
+      "status": "verified",
+      "next_action": "port",
+      "verification_note": "Marker insight and overall insights generated."
+    },
+    {
+      "capability": "exchange_rates",
+      "source": "getExchangeRates (open.er-api.com, daily cache)",
+      "outcome": "server function + cache table",
+      "status": "in_progress",
+      "next_action": "port"
+    },
+    {
+      "capability": "payments_xpay",
+      "source": "XPay checkout/sync/callback (SUBSCRIPTIONS_ENABLED=false in source)",
+      "outcome": "preserve XPay provider; flag stays off as in source",
+      "status": "in_progress",
+      "next_action": "port; XPAY_* secrets requested before live verification"
+    },
+    {
+      "capability": "public_endpoint_xpay_callback",
+      "source": "Base44 function xpayCallback",
+      "outcome": "preserve as /api/public/xpay-callback",
+      "status": "in_progress",
+      "next_action": "cutover: update callback URL in XPay dashboard"
+    },
+    {
+      "capability": "admin_portal",
+      "source": "adminApi function (analytics, admins, draft/publish config)",
+      "outcome": "server functions with role checks",
+      "status": "verified",
+      "next_action": "port",
+      "verification_note": "Dashboard, administrators, appearance and content sections opened as admin; denied for non-admin."
+    },
+    {
+      "capability": "realtime",
+      "source": "TestResult.subscribe, AppConfig.subscribe",
+      "outcome": "Lovable Cloud realtime",
+      "status": "in_progress",
+      "next_action": "port"
+    },
+    {
+      "capability": "mfa_pages",
+      "source": "Mfa.jsx, OAuthConsent.jsx (Base44 platform MFA/MCP scaffolding, not routed in App.jsx)",
+      "outcome": "not migrated: unreachable in source",
+      "status": "accepted",
+      "next_action": "none"
+    },
+    {
+      "capability": "facebook_login",
+      "source": "Login button for Facebook",
+      "outcome": "needs own Facebook app credentials",
+      "status": "pending",
+      "next_action": "decide whether to keep Facebook sign-in"
+    },
+    {
+      "capability": "brand_assets",
+      "source": "Logos/icons hosted on base44.app / media.base44.com",
+      "outcome": "re-host on Lovable assets",
+      "status": "verified",
+      "next_action": "download + rehost",
+      "verification_note": "Logo, icons and favicon in place."
+    },
+    {
+      "capability": "secrets",
+      "source": "XPAY_API_KEY, XPAY_COMMUNITY_ID, XPAY_VARIABLE_AMOUNT_ID, XPAY_BASE_URL",
+      "outcome": "Lovable secrets",
+      "status": "pending",
+      "next_action": "request when payments are re-enabled / verified"
+    },
+    {
+      "capability": "cutover",
+      "source": "Base44 hosting + domain",
+      "outcome": "publish on Lovable",
+      "status": "pending",
+      "next_action": "after data import"
+    },
+    {
+      "capability": "verification",
+      "source": "-",
+      "outcome": "end-to-end checks",
+      "status": "in_progress",
+      "next_action": "after build",
+      "verification_note": "Core flows verified; XPay live payment and real record import remain."
+    }
+  ]
+}
