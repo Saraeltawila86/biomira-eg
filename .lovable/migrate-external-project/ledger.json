@@ -151,6 +151,13 @@
       "status": "in_progress",
       "next_action": "after build",
       "verification_note": "Core flows verified; XPay live payment and real record import remain."
+    },
+    {
+      "capability": "marker catalogue",
+      "source": "Base44 Marker entity (names, units, icons from app code)",
+      "outcome": "29 markers seeded; ranges/subtitles/groups are standard adult values, not the exact Base44 rows",
+      "status": "migrated-approximate",
+      "next_action": "Replace with Base44 Marker export if the owner supplies it, or edit in admin portal"
     }
   ]
 }
