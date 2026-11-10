@@ -15,6 +15,13 @@
       "when": 1794331908883,
       "tag": "0001_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794338937503,
+      "tag": "0002_lock_down_helper_functions",
+      "breakpoints": true
     }
   ]
 }

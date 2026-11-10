@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { STATUS_LABELS } from "@/lib/healthUtils";
 import { resolveLimits, formatLimits } from "@/lib/referenceRange";
 import { BRAND_LOGO_URL } from "@/lib/brandAssets";
+import { toast } from "@/components/ui/use-toast";
 
 const PAGE_WIDTH = 794;
 const PAGE_HEIGHT = 1123;
@@ -290,7 +291,7 @@ export default function DoctorReport({ markers, results }) {
   const downloadPDF = async () => {
     setGenerating(true);
     try {
-      const html2canvas = (await import("html2canvas")).default;
+      const html2canvas = (await import("html2canvas-pro")).default;
       const jsPDF = (await import("jspdf")).default;
       const pdf = new jsPDF("p", "mm", "a4");
       const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -309,13 +310,14 @@ export default function DoctorReport({ markers, results }) {
           scrollX: 0,
           scrollY: -window.scrollY
         });
-        const imgData = canvas.toDataURL("image/png");
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
         if (i > 0) pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+        pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
       }
       pdf.save("Biomira-Report.pdf");
     } catch (e) {
       console.error(e);
+      toast({ title: "Could not create the PDF. Please try again.", variant: "destructive" });
     } finally {
       setGenerating(false);
     }
