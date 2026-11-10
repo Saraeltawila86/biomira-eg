@@ -1,102 +1,118 @@
-// XPay helpers ported from the Base44 shared module. Configuration is read by
-// the calling server handler and passed in, so nothing here touches env vars.
+// XPay (api.xpay.app) hosted checkout. The secret key is read by the calling
+// server handler and passed in; nothing here is reachable from the browser.
+// Payment state is always re-read from XPay, never taken from the browser.
 import { PLAN_CONFIG, addDaysISO, isPast } from "./plans";
 
-const SUCCESS_STATES = ["SUCCESSFUL", "SUCCESS", "ACCEPTED", "PAID", "COMPLETED"];
-const FAILED_STATES = ["FAILED", "FAILURE", "REJECTED", "DECLINED", "CANCELED", "CANCELLED", "EXPIRED", "VOIDED"];
+const API = "https://api.xpay.app";
 
-export type XPayConfig = {
-  apiKey: string;
-  communityId: string;
-  variableAmountId: number;
-  baseUrl: string;
-  configured: boolean;
+/** Minor-unit exponent per currency (XPay reports 3 for the Gulf dinars). */
+const THREE_DECIMALS = ["BHD", "JOD", "KWD", "LYD", "OMR", "TND", "IQD"];
+export function toMinor(amount: number, currency: string): number {
+  return Math.round(amount * (THREE_DECIMALS.includes(currency) ? 1000 : 100));
+}
+
+export type XPayKey = { key: string; live: boolean; configured: boolean };
+
+/** XPay secret key from the project secrets (sk_live_/rk_live_ or the test equivalents). */
+export function readXPayKey(env: { XPAY_SECRET_KEY?: string | undefined; STRIPE_LIVE_API_KEY?: string | undefined }): XPayKey {
+  const key = (env.XPAY_SECRET_KEY || env.STRIPE_LIVE_API_KEY || "").trim();
+  const ok = /^(sk|rk)_(live|test)_/.test(key);
+  return { key: ok ? key : "", live: /^(sk|rk)_live_/.test(key), configured: ok };
+}
+
+async function call(k: XPayKey, method: "GET" | "POST", path: string, body?: unknown, idempotencyKey?: string) {
+  if (!k.configured) throw new Error("Payments are not set up yet.");
+  const sep = path.includes("?") ? "&" : "?";
+  const headers: Record<string, string> = { Authorization: `Bearer ${k.key}`, Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+  const init: RequestInit = { method, headers, signal: AbortSignal.timeout(20000) };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const res = await fetch(`${API}${path}${sep}liveMode=${k.live}`, init);
+  const json: any = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = json?.error?.message || json?.message || `XPay request failed (${res.status})`;
+    console.error("XPay error:", method, path.split("?")[0], res.status, json?.error?.code || "", json?.error?.message || "");
+    throw new Error(message);
+  }
+  return json;
+}
+
+export type CheckoutSession = {
+  id: string;
+  url?: string;
+  status?: string; // open | complete | expired
+  paymentStatus?: string; // paid | unpaid | no_payment_required
+  currency?: string;
+  amountTotal?: number;
+  presentmentDetails?: { currency?: string; amountTotal?: number } | null;
+  paymentIntent?: { id?: string } | string | null;
+  metadata?: Record<string, string> | null;
 };
 
-export function buildXPayConfig(env: {
-  apiKey?: string | undefined;
-  communityId?: string | undefined;
-  variableAmountId?: string | undefined;
-  baseUrl?: string | undefined;
-}): XPayConfig {
-  const apiKey = (env.apiKey || "").trim();
-  const communityId = (env.communityId || "").trim();
-  const variableAmountId = Number((env.variableAmountId || "").trim());
-  const baseUrl = ((env.baseUrl || "").trim() || "https://community.xpay.app/api/v1").replace(/\/+$/, "");
-  return { apiKey, communityId, variableAmountId, baseUrl, configured: Boolean(apiKey && communityId && variableAmountId > 0) };
+export function createCheckoutSession(k: XPayKey, body: Record<string, unknown>, idempotencyKey: string) {
+  return call(k, "POST", "/checkout/sessions", body, idempotencyKey) as Promise<CheckoutSession>;
 }
 
-export function normaliseStatus(raw?: string | null): "success" | "failed" | "pending" {
-  const value = (raw || "").toUpperCase();
-  if (SUCCESS_STATES.includes(value)) return "success";
-  if (FAILED_STATES.includes(value)) return "failed";
-  return "pending";
+export function getCheckoutSession(k: XPayKey, id: string) {
+  return call(k, "GET", `/checkout/sessions/${encodeURIComponent(id)}`) as Promise<CheckoutSession>;
 }
 
-// Authoritative read of a transaction straight from XPay. Never trust a status
-// that arrived from the browser — the redirect URL is user-editable.
-export async function fetchXPayTransaction(cfg: XPayConfig, uuid: string) {
-  if (!cfg.configured) throw new Error("XPay is not configured yet");
-  const res = await fetch(`${cfg.baseUrl}/communities/${cfg.communityId}/transactions/${encodeURIComponent(uuid)}/`, {
-    headers: { "x-api-key": cfg.apiKey, Accept: "application/json" },
-    signal: AbortSignal.timeout(15000),
-  });
-  const payload: any = await res.json().catch(() => null);
-  if (!res.ok || !payload?.data) {
-    throw new Error(payload?.status?.message || "Could not read the transaction from XPay");
-  }
-  return payload.data as { status: string; id: number; total_amount: string; total_amount_currency: string };
+/** The amount the customer paid, in the currency they paid in (minor units). */
+export function paidAmount(session: CheckoutSession): { minor: number; currency: string } {
+  const p = session.presentmentDetails;
+  if (p?.currency && typeof p.amountTotal === "number") return { minor: p.amountTotal, currency: p.currency.toUpperCase() };
+  return { minor: Number(session.amountTotal ?? NaN), currency: String(session.currency || "").toUpperCase() };
 }
 
-/** Syncs one subscription row with the real XPay transaction state. Activation only on confirmed success. */
-export async function syncSubscription(admin: any, cfg: XPayConfig, uuid: string) {
+/** True when XPay reports less money than the plan was billed at, in the same currency. */
+export function paidLessThanBilled(
+  sub: { billed_amount?: number | string | null; billed_currency?: string | null },
+  paid: { minor: number; currency: string },
+): boolean {
+  const billed = Number(sub.billed_amount);
+  const currency = String(sub.billed_currency || "").toUpperCase();
+  if (!(billed > 0) || !Number.isFinite(paid.minor)) return false;
+  if (paid.currency !== currency) return false;
+  return paid.minor < toMinor(billed, currency);
+}
+
+/** Syncs one subscription row with the real XPay session state. Activation only on a confirmed paid session. */
+export async function syncSubscription(admin: any, k: XPayKey, sessionId: string) {
   const { data: items } = await admin
     .from("subscriptions")
     .select("*")
-    .eq("transaction_uuid", uuid)
+    .eq("transaction_uuid", sessionId)
     .order("created_date", { ascending: false })
     .limit(1);
   const sub = items?.[0];
   if (!sub) return null;
+  if (sub.status === "active" && sub.payment_status === "paid") return sub;
 
-  const detail = await fetchXPayTransaction(cfg, uuid);
-  const outcome = normaliseStatus(detail?.status);
-
+  const session = await getCheckoutSession(k, sessionId);
   const update = async (patch: Record<string, unknown>) => {
     const { data, error } = await admin.from("subscriptions").update(patch).eq("id", sub.id).select().single();
     if (error) throw new Error(error.message);
     return data;
   };
 
-  if (outcome === "success") {
-    if (sub.status === "active" && sub.payment_status === "paid") return sub;
-    if (paidLessThanBilled(sub, detail)) {
-      console.error("XPay amount mismatch for transaction", uuid);
+  if (session.status === "complete" && session.paymentStatus === "paid") {
+    if (paidLessThanBilled(sub, paidAmount(session))) {
+      console.error("XPay amount mismatch for session", sessionId);
       return update({ status: "canceled", payment_status: "amount_mismatch" });
     }
     const start = new Date();
+    const intent = typeof session.paymentIntent === "string" ? session.paymentIntent : session.paymentIntent?.id;
     return update({
       status: "active",
       payment_status: "paid",
-      started_date: sub.started_date || addDaysISO(start, 0),
+      started_date: addDaysISO(start, 0),
       ends_date: addDaysISO(start, PLAN_CONFIG[sub.plan]?.days ?? 7),
-      transaction_id: String(detail?.id ?? sub.transaction_id ?? ""),
+      transaction_id: intent || sub.transaction_id || null,
     });
   }
-  if (outcome === "failed") return update({ status: "canceled", payment_status: "failed" });
-  return update({ status: "pending", payment_status: "pending" });
-}
-
-/** True when XPay reports less money than the plan was billed at, in the same currency. */
-export function paidLessThanBilled(
-  sub: { billed_amount?: number | string | null; billed_currency?: string | null },
-  detail: { total_amount?: string | number | null; total_amount_currency?: string | null },
-): boolean {
-  const billed = Number(sub.billed_amount);
-  const paid = Number(detail.total_amount);
-  if (!(billed > 0) || !Number.isFinite(paid)) return false;
-  if (String(detail.total_amount_currency || "").toUpperCase() !== String(sub.billed_currency || "").toUpperCase()) return false;
-  return paid + 0.01 < billed;
+  if (session.status === "expired") return update({ status: "canceled", payment_status: "failed" });
+  return sub.status === "pending" ? sub : update({ status: "pending", payment_status: "pending" });
 }
 
 /** Expires a lapsed active subscription, so access can be restricted. */
@@ -106,4 +122,21 @@ export async function expireIfLapsed(admin: any, sub: any) {
     return data ?? { ...sub, status: "expired" };
   }
   return sub;
+}
+
+/** Verifies an `XPay-Signature: t=…,v1=…` header (HMAC-SHA256 of "t.rawBody"), 5-minute tolerance. */
+export async function verifyWebhookSignature(rawBody: string, header: string | null, secret: string): Promise<boolean> {
+  if (!header || !secret) return false;
+  const parts = Object.fromEntries(header.split(",").map((kv) => kv.trim().split("=") as [string, string]));
+  const t = Number(parts["t"]);
+  const v1 = parts["v1"] || "";
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const enc = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(`${t}.${rawBody}`)));
+  const expected = Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+  if (expected.length !== v1.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ v1.charCodeAt(i);
+  return diff === 0;
 }

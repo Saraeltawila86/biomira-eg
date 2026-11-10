@@ -19,12 +19,6 @@ export default function SubscriptionPlans() {
   const { currency, setCurrency, quote, format } = useCurrency(locale);
   const { start, check, busy, error, status } = useXPayCheckout();
   const [checkoutPlan, setCheckoutPlan] = useState(null);
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    api.auth.me().then(setUser).catch(() => {});
-  }, []);
-
   const isAr = lang === "ar";
   const features = isAr
     ? [
@@ -221,21 +215,14 @@ export default function SubscriptionPlans() {
       <CheckoutDialog
         open={Boolean(checkoutPlan)}
         onClose={() => setCheckoutPlan(null)}
-        onConfirm={({ name, phone }) =>
-          start({ plan: checkoutPlan, name, phone, currency })
-        }
+        onConfirm={() => start({ plan: checkoutPlan, currency })}
         busy={busy}
         error={error}
         planTitle={`${planTitles[checkoutPlan || "plan_2y"]} · ${chargeLabel}`}
         billedNote={t("pay.billedNote").replace("{amount}", chargeLabel)}
-        defaultName={user?.full_name || ""}
         labels={{
           title: t("pay.checkoutTitle"),
-          name: t("pay.fullName"),
-          namePlaceholder: isAr ? "الاسم الأول واسم العائلة" : "First and last name",
-          phone: t("pay.phone"),
-          phonePlaceholder: "+201234567890",
-          phoneHint: t("pay.phoneHint"),
+          secureNote: t("pay.secureNote"),
           payNow: t("pay.payNow"),
           cancel: t("pay.cancel")
         }}

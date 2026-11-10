@@ -22,28 +22,26 @@ export function useXPayCheckout() {
   const [status, setStatus] = useState(null);
 
   const start = useCallback(
-    async ({ plan, name, phone, currency }) => {
+    async ({ plan, currency }) => {
       setBusy(true);
       setError("");
       try {
         const res = await api.functions.invoke("createXPayCheckout", {
           plan,
-          name,
-          phone,
           currency,
           language: lang
         });
         const data = res.data || {};
-        if (!data.iframe_url) {
+        if (!data.checkout_url) {
           setError(data.error || t("pay.error"));
           return;
         }
         try {
-          sessionStorage.setItem(RETURN_KEY, data.transaction_uuid);
+          sessionStorage.setItem(RETURN_KEY, data.session_id);
         } catch {
           /* ignore */
         }
-        window.location.href = data.iframe_url;
+        window.location.href = data.checkout_url;
       } catch (e) {
         setError(errorMessage(e, t("pay.error")));
       } finally {
@@ -57,7 +55,7 @@ export function useXPayCheckout() {
     async (uuid) => {
       setBusy(true);
       try {
-        const res = await api.functions.invoke("syncXPayTransaction", { transaction_uuid: uuid });
+        const res = await api.functions.invoke("syncXPayTransaction", { session_id: uuid });
         const subscription = res.data?.subscription;
         const state =
           subscription?.payment_status === "paid" ? "success" : subscription?.payment_status === "failed" ? "failed" : "pending";
@@ -88,9 +86,10 @@ export function useXPayCheckout() {
     } catch {
       stored = null;
     }
-    const uuid = params.get("transaction_uuid") || stored;
+    const fromUrl = params.get("session_id");
+    const uuid = (fromUrl && fromUrl.startsWith("cs_") ? fromUrl : null) || stored;
     if (!uuid) return;
-    if (params.get("transaction_uuid")) window.history.replaceState({}, "", window.location.pathname);
+    if (fromUrl) window.history.replaceState({}, "", window.location.pathname);
     check(uuid);
   }, [check]);
 

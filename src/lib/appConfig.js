@@ -35,7 +35,7 @@ export const PLANS = {
 
 export const PAID_PLAN_IDS = ["plan_2y", "plan_5y"];
 
-export const CURRENCY_CHOICES = XPAY_CURRENCIES;
+export const CURRENCY_CHOICES = XPAY_CURRENCIES.slice(0, 6);
 
 export function isPlaceholder(value) {
   return !value || /^\[.*\]$/.test(String(value).trim());

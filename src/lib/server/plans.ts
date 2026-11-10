@@ -10,8 +10,7 @@ export const PLAN_CONFIG: Record<string, { label: string; usd: number; days: num
 
 export const TRIAL_DAYS = 7;
 
-// Currencies the XPay gateway can charge in. Anything else is billed in USD.
-export const XPAY_CURRENCIES = ["EGP", "USD", "EUR", "SAR", "AED", "GBP"];
+// Currencies the XPay account can charge in live in src/lib/currency.js.
 
 export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);

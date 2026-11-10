@@ -2,8 +2,8 @@
 // the price a visitor sees is exactly the amount XPay is asked to charge.
 // Plan prices are held in USD and converted with the daily exchange rates.
 
-/** Currencies XPay can charge in (settled to the merchant in EGP). */
-export const XPAY_CURRENCIES = ["EGP", "USD", "EUR", "SAR", "AED", "GBP"];
+/** Currencies the Biomira XPay account can charge in (settled to the merchant in EGP). */
+export const XPAY_CURRENCIES = ["EGP", "USD", "EUR", "GBP", "SAR", "AED", "KWD", "QAR", "BHD", "OMR", "JOD", "LYD", "AUD", "CAD", "CNY"];
 
 const EURO_COUNTRIES = [
   "AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK",
