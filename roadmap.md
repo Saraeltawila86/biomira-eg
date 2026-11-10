@@ -1,7 +1,11 @@
 # Roadmap
-- [ ] Base44 dependency audit (code, backend, DB, auth, storage, functions, env, deploy)
-- [ ] Replace any runtime Base44 dependencies
-- [ ] Data migration status (users, results, PDFs, reminders, subscriptions, settings)
-- [ ] AI (server-side) verification
-- [ ] E2E test: register, login, PDF upload, extraction, save, view, download, admin
-- [ ] Final report
+- [x] Base44 dependency audit (code, backend, DB, auth, storage, functions, env, deploy)
+- [x] Replace runtime Base44 dependencies (last image fallback; AI moved to Gemini)
+- [x] Data migration status reviewed
+- [x] AI (server-side Gemini) verification
+- [x] E2E test: register, login, PDF upload, extraction, save, view, download, admin, phone
+- [x] Final report
+- [ ] Import real Base44 data (members, results, reminders, subscriptions, report files) — waiting on owner's Base44 exports
+- [ ] Verification emails say "Base44 To New Horizons" — waiting on owner's choice (rename project / branded emails)
+- [ ] XPay live test — waiting on owner turning subscriptions on + XPay keys
+- [ ] Point domain to Lovable — waiting on data import and owner's go-ahead
