@@ -39,3 +39,5 @@ use the editor.
 - Plan prices live in USD in `src/lib/server/plans.ts`; `src/lib/currency.js` `quotePlan` converts them with the shared daily rates for both the plans screen and the XPay checkout, so the shown price always equals the charged amount.
 - XPay uses the hosted Checkout Sessions API (api.xpay.app); a plan only activates after the server re-reads the session from XPay as paid at the billed amount (on return, on the next app load, or via the signed webhook), never from browser input.
 - Lab report files go in the private `lab-reports` bucket under `<user id>/`; extraction re-checks that path server-side before reading the file.
+- Lab report extraction keeps every numeric test on the report; tests missing from `markers` are created on save via the `addReportMarkers` server function (admin client, name-deduplicated), because members can't insert markers under RLS.
+- Visitor country comes from the edge country header, else an IP lookup in `src/lib/server/geo.ts`, so local-currency pricing follows the connection rather than device settings.

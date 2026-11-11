@@ -17,6 +17,24 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** Definition for a test the report has but the app's test list doesn't yet. */
+export function newMarkerFrom(r: any, lower: number | null, upper: number | null) {
+  const nm = r?.new_marker || {};
+  const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const category = ['Core', 'Lipids', 'Nutrients'].includes(nm.category) ? nm.category : 'Core';
+  const direction = ['increase_good', 'increase_bad', 'neutral'].includes(nm.good_direction) ? nm.good_direction : 'neutral';
+  return {
+    name: clip(nm.name, 80) || clip(r?.marker_name, 80),
+    category,
+    subcategory: clip(nm.subcategory, 40) || null,
+    subtitle: clip(nm.subtitle, 80) || null,
+    unit: clip(r?.unit, 30),
+    optimal_lower: lower,
+    optimal_upper: upper,
+    good_direction: direction,
+  };
+}
+
 export async function extractFromReport(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -43,8 +61,15 @@ export async function extractFromReport(
 
 HANDWRITING: The report may be a photo of a sheet with handwritten values. Read handwritten digits and Arabic or English handwriting character by character. Only set "uncertain": true when you are genuinely unsure about a value, a decimal point or a digit.
 
-Extract results ONLY for tests that match one of these known markers (case-insensitive, allow synonyms, abbreviations and Arabic names): ${JSON.stringify(markerNames)}.
-IMPORTANT: Ignore and do NOT return any test/row that does not clearly match one of these markers.
+Extract EVERY test result printed on the report that has a numeric value - do not skip any row, even if it is not in the known list below. Calculated indices (e.g. HOMA-IR) and percentages count as tests.
+Known markers already in the app (match case-insensitively, allow synonyms, abbreviations and Arabic names): ${JSON.stringify(markerNames)}.
+- If a test matches a known marker, set matched_marker_name to that exact known name.
+- If it does NOT match any known marker, set matched_marker_name to null and fill new_marker so the test can be added to the app:
+  - new_marker.name: a short standard English test name (e.g. "Fasting Insulin", "HOMA-IR", "Hemoglobin")
+  - new_marker.category: "Lipids" for cholesterol/lipid tests, "Nutrients" for vitamins and minerals, otherwise "Core"
+  - new_marker.subcategory: a short group such as "Metabolic", "Blood count", "Liver", "Kidney", "Thyroid", "Hormones", "Vitamins", "Minerals"
+  - new_marker.subtitle: a few plain words describing the test (e.g. "Insulin resistance index")
+  - new_marker.good_direction: "increase_good" if higher values are healthier, "increase_bad" if lower values are healthier, otherwise "neutral"
 
 REPORT HEADER (applies to the whole report, return once):
 - report_date: the report / collection date printed on the report, as YYYY-MM-DD ("Date", "Report date", "تاريخ التقرير"). Complete a partial date when the year is obvious. null if not visible.
@@ -67,9 +92,9 @@ If you cannot tell which band is favourable, or no reference is printed for a te
 
 For each matching result also return:
 - marker_name: the test name exactly as printed
-- matched_marker_name: the exact matching name from the known list (never null - if nothing matches, omit the row entirely)
+- matched_marker_name: the exact matching name from the known list, or null when the test is not in the list (then fill new_marker)
 - value: the numeric result value
-- unit: the measurement unit (e.g. "mg/dL", "%", "ng/mL")
+- unit: the measurement unit (e.g. "mg/dL", "%", "ng/mL"). If the report prints no unit: use "index" for calculated indices, ratios and scores (e.g. HOMA-IR), otherwise the standard unit for that test. Never leave it empty.
 - reference_label: short display text for the chosen band, e.g. "Normal <200" or "Sufficient 30-100". Empty string when there are no limits.
 - category_used: the favourable category name that was selected (e.g. "Normal", "Sufficient"), or "" when the report prints no category labels.
 - full_reference_text: the complete reference text exactly as printed (all bands), e.g. "Normal <200, Borderline risk 200-240, High risk >240". Note only - never used in calculations.
@@ -79,7 +104,7 @@ For each matching result also return:
 - test_date: the collection date for THIS row in YYYY-MM-DD when printed per row, otherwise null
 - laboratory_name: the lab name for this row if visible, otherwise null
 
-Only include rows that have a clear numeric value AND match a known marker. Ignore headers, patient info, doctor signatures and free text that is not a test result.`;
+Include every row that has a clear numeric value. Ignore headers, patient info, doctor signatures and free text that is not a test result.`;
 
     const result: any = await invokeLLM({
       prompt,
@@ -121,7 +146,18 @@ Only include rows that have a clear numeric value AND match a known marker. Igno
                 reference_uncertain: { type: 'boolean' },
                 uncertain: { type: 'boolean' },
                 test_date: { type: ['string', 'null'] },
-                laboratory_name: { type: ['string', 'null'] }
+                laboratory_name: { type: ['string', 'null'] },
+                new_marker: {
+                  type: ['object', 'null'],
+                  properties: {
+                    name: { type: 'string' },
+                    category: { type: 'string' },
+                    subcategory: { type: ['string', 'null'] },
+                    subtitle: { type: ['string', 'null'] },
+                    good_direction: { type: ['string', 'null'] }
+                  },
+                  required: ['name']
+                }
               },
               required: ['marker_name', 'value']
             }
@@ -139,11 +175,16 @@ Only include rows that have a clear numeric value AND match a known marker. Igno
         .filter((c: any) => c.label || c.min != null || c.max != null)
         .sort((a: any, b: any) => (a.min ?? -Infinity) - (b.min ?? -Infinity));
 
-    const markerMap = new Map(markers.map((m: any) => [m.name, m]));
+    const markerKey = (name: unknown) => String(name || '').trim().toLowerCase();
+    const markerMap = new Map(markers.map((m: any) => [markerKey(m.name), m]));
+    const seen = new Set<string>();
     const enriched = (result?.results || [])
-      .filter((r: any) => r.matched_marker_name && markerMap.has(r.matched_marker_name))
+      .filter((r: any) => num(r?.value) != null && text(r?.marker_name))
       .map((r: any) => {
-        const matched = markerMap.get(r.matched_marker_name);
+        const known =
+          markerMap.get(markerKey(r.matched_marker_name)) ||
+          markerMap.get(markerKey(r.new_marker?.name)) ||
+          markerMap.get(markerKey(r.marker_name));
         const lower = num(r.lower_limit);
         const upper = num(r.upper_limit);
         const referenceType =
@@ -154,14 +195,17 @@ Only include rows that have a clear numeric value AND match a known marker. Igno
               : lower != null
                 ? 'min'
                 : '';
+        const fresh = known ? null : newMarkerFrom(r, lower, upper);
         return {
           marker_name: r.marker_name,
-          matched_marker_name: r.matched_marker_name,
-          marker_id: matched.id,
-          category: matched.category,
-          subtitle: matched.subtitle,
-          value: r.value,
-          unit: r.unit || matched.unit,
+          matched_marker_name: known ? known.name : fresh!.name,
+          marker_id: known ? known.id : null,
+          is_new_marker: !known,
+          new_marker: fresh,
+          category: known ? known.category : fresh!.category,
+          subtitle: known ? known.subtitle : fresh!.subtitle,
+          value: num(r.value),
+          unit: text(r.unit) || known?.unit || '',
           lower_limit: lower,
           upper_limit: upper,
           reference_type: referenceType,
@@ -174,9 +218,16 @@ Only include rows that have a clear numeric value AND match a known marker. Igno
           test_date: r.test_date || null,
           laboratory_name: text(r.laboratory_name) || null,
           range_source: 'report',
-          optimal_lower: matched.optimal_lower,
-          optimal_upper: matched.optimal_upper
+          optimal_lower: known ? known.optimal_lower : lower,
+          optimal_upper: known ? known.optimal_upper : upper
         };
+      })
+      // The same test printed twice (e.g. two units) is kept once.
+      .filter((r: any) => {
+        const key = markerKey(r.matched_marker_name);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
       })
       .sort((a: any, b: any) => new Date(a.test_date || 0).getTime() - new Date(b.test_date || 0).getTime());
 

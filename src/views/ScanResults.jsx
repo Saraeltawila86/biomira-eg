@@ -82,10 +82,19 @@ export default function ScanResults() {
     if (!canSave) return;
     setStage("saving");
     try {
+      // Tests on the report that the app didn't know yet are added to the test list first.
+      const fresh = results.filter((r) => !r.marker_id && r.new_marker);
+      let newIds = {};
+      if (fresh.length) {
+        const res = await api.functions.invoke("addReportMarkers", {
+          markers: fresh.map((r) => ({ ...r.new_marker, name: String(r.matched_marker_name || r.new_marker.name).trim(), unit: r.unit || r.new_marker.unit })),
+        });
+        newIds = res.data?.ids || {};
+      }
       const records = results.map((r) => {
         const limits = toLimitFields({ ...r, value: Number(r.value) }, r);
         return {
-          marker_id: r.marker_id,
+          marker_id: r.marker_id || newIds[String(r.matched_marker_name || "").trim()] || null,
           marker_name: r.matched_marker_name || r.marker_name,
           subtitle: r.subtitle || "",
           category: r.category || "",

@@ -4,6 +4,7 @@ import { Bell, Calendar, ChevronDown, FileText, MoreVertical } from "lucide-reac
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
+import UserAvatar from "@/components/instahealth/UserAvatar";
 import HealthScoreCard from "@/components/instahealth/dashboard/HealthScoreCard";
 import StatTile from "@/components/instahealth/dashboard/StatTile";
 import CategoryCard from "@/components/instahealth/dashboard/CategoryCard";
@@ -347,9 +348,7 @@ export default function Dashboard() {
           <button onClick={() => navigate("/settings")} className="p-1 text-slate-600">
             <MoreVertical className="w-5 h-5" />
           </button>
-          <button onClick={() => navigate("/settings")} className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
-            {userName?.[0]?.toUpperCase() || "M"}
-          </button>
+          <UserAvatar onClick={() => navigate("/settings")} />
         </div>
       } />
 

@@ -4,6 +4,7 @@ import { ChevronDown, TrendingUp, TrendingDown, Minus, Paperclip, Trash2, MoreVe
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
+import UserAvatar from "@/components/instahealth/UserAvatar";
 import MarkerIcon from "@/components/instahealth/MarkerIcon";
 import StatusBadge from "@/components/instahealth/StatusBadge";
 import TrendChart from "@/components/instahealth/TrendChart";
@@ -122,7 +123,7 @@ export default function History() {
           <button onClick={() => navigate("/settings")} className="p-1 text-slate-600">
             <MoreVertical className="w-5 h-5" />
           </button>
-          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">M</div>
+          <UserAvatar onClick={() => navigate("/settings")} />
         </div>
       } />
       <div className="px-4 pt-4 pb-6">

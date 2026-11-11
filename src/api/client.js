@@ -5,7 +5,7 @@
 // Cloud auth, private storage and server functions.
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { extractLabResults, generateCollectiveInsights, generateHealthInsights } from "@/lib/functions/ai.functions";
+import { addReportMarkers, extractLabResults, generateCollectiveInsights, generateHealthInsights } from "@/lib/functions/ai.functions";
 import { createXPayCheckout, ensureSubscription, getExchangeRates, getVisitorCountry, syncXPayTransaction } from "@/lib/functions/billing.functions";
 import { adminApi } from "@/lib/functions/admin.functions";
 import { requestPasswordReset } from "@/lib/functions/account.functions";
@@ -315,6 +315,7 @@ const auth = {
 
 const FUNCTIONS = {
   extractLabResults: (payload) => extractLabResults({ data: payload }),
+  addReportMarkers: (payload) => addReportMarkers({ data: payload }),
   generateHealthInsights: (payload) => generateHealthInsights({ data: payload }),
   generateCollectiveInsights: (payload) => generateCollectiveInsights({ data: payload }),
   getExchangeRates: () => getExchangeRates(),

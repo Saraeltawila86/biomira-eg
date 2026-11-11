@@ -11,11 +11,16 @@ export const getExchangeRates = createServerFn({ method: "POST" })
     return loadUsdRates();
   });
 
-/** The visitor's country from the hosting edge (e.g. "EG"), used to pick their local currency. */
+/** The visitor's country from their internet connection (e.g. "EG"), used to pick their local currency. */
 export const getVisitorCountry = createServerFn({ method: "GET" }).handler(async () => {
   const { getRequestHeader } = await import("@tanstack/react-start/server");
-  const raw = (getRequestHeader("cf-ipcountry") || getRequestHeader("x-vercel-ip-country") || "").toUpperCase();
-  return { country: /^[A-Z]{2}$/.test(raw) && raw !== "XX" && raw !== "T1" ? raw : null };
+  const { cleanCountry, firstPublicIp, countryForIp } = await import("@/lib/server/geo");
+  const edge = cleanCountry(getRequestHeader("cf-ipcountry") || getRequestHeader("x-vercel-ip-country"));
+  if (edge) return { country: edge };
+  const ip = firstPublicIp(
+    getRequestHeader("cf-connecting-ip") || getRequestHeader("x-real-ip") || getRequestHeader("x-forwarded-for"),
+  );
+  return { country: ip ? await countryForIp(ip) : null };
 });
 
 /** Returns the user's current subscription, creating the free trial on first use and expiring lapsed plans. */

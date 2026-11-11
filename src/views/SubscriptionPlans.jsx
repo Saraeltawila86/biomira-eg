@@ -9,14 +9,14 @@ import CheckoutDialog from "@/components/instahealth/subscription/CheckoutDialog
 import { useSubscription } from "@/lib/SubscriptionContext";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useXPayCheckout } from "@/hooks/useXPayCheckout";
-import { CURRENCY_CHOICES, PAID_PLAN_IDS, PLANS } from "@/lib/appConfig";
+import { PAID_PLAN_IDS, PLANS } from "@/lib/appConfig";
 import { daysRemaining } from "@/lib/subscription";
 import { useI18n } from "@/lib/i18n";
 
 export default function SubscriptionPlans() {
   const { t, lang, locale, formatDate } = useI18n();
   const { subscription, refresh } = useSubscription();
-  const { currency, setCurrency, quote, format } = useCurrency(locale);
+  const { currency, quote, format } = useCurrency(locale);
   const { start, check, busy, error, status } = useXPayCheckout();
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const isAr = lang === "ar";
@@ -155,24 +155,7 @@ export default function SubscriptionPlans() {
           </p>
         </div>
 
-        {/* Currency */}
-        <div className="mt-6">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide px-1 mb-2">{t("sub.currencyLabel")}</p>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {(CURRENCY_CHOICES.includes(currency) ? CURRENCY_CHOICES : [currency, ...CURRENCY_CHOICES]).map((code) => (
-              <button
-                key={code}
-                onClick={() => setCurrency(code)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
-                  currency === code ? "bg-primary text-white" : "bg-white text-slate-500 border border-slate-200"
-                }`}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
-          {currency !== "USD" && <p className="text-[11px] text-slate-400 mt-2 px-1">{t("sub.localNote")}</p>}
-        </div>
+        {currency !== "USD" && <p className="text-[11px] text-slate-400 mt-6 px-1">{t("sub.localNote")}</p>}
 
         {/* Plans */}
         <div className="mt-6 space-y-3">

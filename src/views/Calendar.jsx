@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
+import UserAvatar from "@/components/instahealth/UserAvatar";
 import MarkerIcon from "@/components/instahealth/MarkerIcon";
 import ScheduleTestSheet from "@/components/instahealth/ScheduleTestSheet";
 import { useAuth } from "@/lib/AuthContext";
@@ -68,7 +69,7 @@ export default function Calendar() {
   return (
     <AppLayout>
       <TopBar right={
-        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">M</div>
+        <UserAvatar onClick={() => navigate("/settings")} />
       } />
       <div className="px-4 pt-4 pb-6">
         <h1 className="text-2xl font-bold text-slate-900">{t("calendar.title")}</h1>
