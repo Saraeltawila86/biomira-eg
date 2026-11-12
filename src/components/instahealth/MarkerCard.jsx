@@ -15,11 +15,33 @@ const SPARK_COLORS = {
   NOT_TESTED: "#3b82f6"
 };
 
-export default function MarkerCard({ marker, latestResult, history, status: computedStatus, neutral = false, neutralIcon = false }) {
+const DOT_COLOR = {
+  OPTIMAL: "#10b981",
+  SLIGHTLY_OUTSIDE: "#f59e0b",
+  NEEDS_ATTENTION: "#ef4444",
+  NOT_TESTED: "#cbd5e1"
+};
+
+/**
+ * One marker row. A plain marker shows its latest value; a marker family (one
+ * cell type with an absolute count and a percentage) shows both forms in the
+ * same row — absolute first — each with its own unit and status colour.
+ */
+export default function MarkerCard({
+  marker,
+  latestResult,
+  history,
+  status: computedStatus,
+  neutral = false,
+  neutralIcon = false,
+  family = null
+}) {
   const navigate = useNavigate();
   const { t } = useI18n();
   const status = computedStatus || latestResult?.status || "NOT_TESTED";
   const sparkValues = (history || []).map(r => r.value);
+  const members = family?.members || [];
+  const tested = members.some(m => m.result);
 
   return (
     <button
@@ -28,9 +50,29 @@ export default function MarkerCard({ marker, latestResult, history, status: comp
     >
       <MarkerIcon marker={marker} neutral={neutralIcon} />
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-slate-900 text-sm truncate">{marker.name}</p>
+        <p className="font-semibold text-slate-900 text-sm truncate" dir="auto">{family?.label || marker.name}</p>
         <CategoryBadge category={marker.category} subcategory={marker.subcategory} neutral={neutral} className="mt-0.5" />
-        {latestResult ? (
+        {family ? (
+          tested ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+              {members.map((m) => (
+                <span key={m.marker.id} className="flex items-center gap-1.5 min-w-0">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ background: DOT_COLOR[m.status] || DOT_COLOR.NOT_TESTED }}
+                  />
+                  <span className="text-xs text-slate-500 truncate" dir="auto">
+                    <span className="text-slate-400">{m.role === "percent" ? t("catalogue.percent") : t("catalogue.absolute")}</span>
+                    {" "}
+                    {m.result ? `${m.result.value} ${m.result.unit || m.marker.unit}` : "—"}
+                  </span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400 mt-1">{t("detail.noResults")}</p>
+          )
+        ) : latestResult ? (
           <div className="flex items-center gap-1.5 mt-1">
             <span className="text-xs text-slate-500">{latestResult.value} {latestResult.unit}</span>
             <span className="text-slate-300">·</span>

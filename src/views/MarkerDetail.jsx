@@ -24,6 +24,7 @@ export default function MarkerDetail() {
   const { t, formatDate, lang } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const [marker, setMarker] = useState(null);
+  const [allMarkers, setAllMarkers] = useState([]);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [insights, setInsights] = useState(null);
@@ -48,6 +49,7 @@ export default function MarkerDetail() {
         const m = String(id).startsWith("custom:")
           ? linked.customMarkers.find(c => c.id === id) || null
           : all.find(x => x.id === id) || await api.entities.Marker.get(id);
+        setAllMarkers(all);
         setMarker(m);
         const list = !m ? [] : linked.history.has(m.id)
           ? [...linked.history.get(m.id)].reverse()
@@ -150,6 +152,11 @@ export default function MarkerDetail() {
   }
 
   const latest = results[0];
+  // A cell type with an absolute count and a percentage: the two forms switch
+  // here, and the page opens on the absolute count.
+  const familySiblings = marker?.family_key
+    ? allMarkers.filter(m => m.family_key === marker.family_key)
+    : [];
 
   return (
     <AppLayout>
@@ -164,6 +171,23 @@ export default function MarkerDetail() {
             <CategoryBadge category={marker.category} subcategory={marker.subcategory} className="mt-1" />
           </div>
         </div>
+
+        {familySiblings.length > 1 && (
+          <div className="mt-3 inline-flex rounded-full bg-slate-100 p-0.5">
+            {familySiblings.map(m => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => navigate(`/marker/${encodeURIComponent(m.id)}`)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                  m.id === marker.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                }`}
+              >
+                {m.marker_form === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Latest result */}
         {latest ? (

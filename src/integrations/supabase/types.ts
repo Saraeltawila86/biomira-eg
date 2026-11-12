@@ -242,15 +242,18 @@ export type Database = {
           default_male_lower: number | null
           default_male_upper: number | null
           display_order: number | null
+          family_key: string | null
           female_lower: number | null
           female_upper: number | null
           good_direction: string | null
+          group_key: string | null
           icon: string | null
           icon_bg: string | null
           icon_color: string | null
           id: string
           male_lower: number | null
           male_upper: number | null
+          marker_form: string
           name: string
           name_ar: string | null
           optimal_lower: number | null
@@ -277,15 +280,18 @@ export type Database = {
           default_male_lower?: number | null
           default_male_upper?: number | null
           display_order?: number | null
+          family_key?: string | null
           female_lower?: number | null
           female_upper?: number | null
           good_direction?: string | null
+          group_key?: string | null
           icon?: string | null
           icon_bg?: string | null
           icon_color?: string | null
           id?: string
           male_lower?: number | null
           male_upper?: number | null
+          marker_form?: string
           name: string
           name_ar?: string | null
           optimal_lower?: number | null
@@ -312,15 +318,18 @@ export type Database = {
           default_male_lower?: number | null
           default_male_upper?: number | null
           display_order?: number | null
+          family_key?: string | null
           female_lower?: number | null
           female_upper?: number | null
           good_direction?: string | null
+          group_key?: string | null
           icon?: string | null
           icon_bg?: string | null
           icon_color?: string | null
           id?: string
           male_lower?: number | null
           male_upper?: number | null
+          marker_form?: string
           name?: string
           name_ar?: string | null
           optimal_lower?: number | null
@@ -537,12 +546,15 @@ export type Database = {
           created_date: string
           full_reference_text: string | null
           id: string
+          lab_comment: string | null
           laboratory_name: string | null
           legacy_created_by_id: string | null
           lower_limit: number | null
           marker_id: string | null
           marker_name: string
           notes: string | null
+          printed_unit: string | null
+          printed_value: number | null
           range_source: string | null
           reference_categories: Json | null
           reference_label: string | null
@@ -560,6 +572,7 @@ export type Database = {
           tier_label: string | null
           uncertain: boolean | null
           unit: string
+          unit_note: string | null
           updated_date: string
           upper_limit: number | null
           value: number
@@ -573,12 +586,15 @@ export type Database = {
           created_date?: string
           full_reference_text?: string | null
           id?: string
+          lab_comment?: string | null
           laboratory_name?: string | null
           legacy_created_by_id?: string | null
           lower_limit?: number | null
           marker_id?: string | null
           marker_name: string
           notes?: string | null
+          printed_unit?: string | null
+          printed_value?: number | null
           range_source?: string | null
           reference_categories?: Json | null
           reference_label?: string | null
@@ -596,6 +612,7 @@ export type Database = {
           tier_label?: string | null
           uncertain?: boolean | null
           unit: string
+          unit_note?: string | null
           updated_date?: string
           upper_limit?: number | null
           value: number
@@ -609,12 +626,15 @@ export type Database = {
           created_date?: string
           full_reference_text?: string | null
           id?: string
+          lab_comment?: string | null
           laboratory_name?: string | null
           legacy_created_by_id?: string | null
           lower_limit?: number | null
           marker_id?: string | null
           marker_name?: string
           notes?: string | null
+          printed_unit?: string | null
+          printed_value?: number | null
           range_source?: string | null
           reference_categories?: Json | null
           reference_label?: string | null
@@ -632,6 +652,7 @@ export type Database = {
           tier_label?: string | null
           uncertain?: boolean | null
           unit?: string
+          unit_note?: string | null
           updated_date?: string
           upper_limit?: number | null
           value?: number

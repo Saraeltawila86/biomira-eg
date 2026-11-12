@@ -17,12 +17,12 @@ export const OAUTH_RETURN_KEY = "biomira_oauth_return_to";
 const ENTITIES = {
   Marker: {
     table: "markers",
-    columns: ["name", "name_ar", "subtitle", "category", "subcategory", "unit", "aliases", "alt_units", "sex_specific", "applies_to", "male_lower", "male_upper", "female_lower", "female_upper", "optimal_lower", "optimal_upper", "suboptimal_lower", "suboptimal_upper", "icon", "icon_bg", "icon_color", "display_order", "good_direction"],
+    columns: ["name", "name_ar", "subtitle", "category", "subcategory", "group_key", "family_key", "marker_form", "unit", "aliases", "alt_units", "sex_specific", "applies_to", "male_lower", "male_upper", "female_lower", "female_upper", "optimal_lower", "optimal_upper", "suboptimal_lower", "suboptimal_upper", "icon", "icon_bg", "icon_color", "display_order", "good_direction"],
   },
   TestResult: {
     table: "test_results",
     owned: true,
-    columns: ["marker_id", "marker_name", "subtitle", "category", "subcategory", "value", "unit", "test_date", "status", "source", "laboratory_name", "notes", "lower_limit", "upper_limit", "reference_type", "reference_label", "category_used", "full_reference_text", "reference_uncertain", "reference_range", "reference_categories", "uncertain", "range_source", "attachment_url", "reference_lower", "reference_upper", "reference_tiers", "tier_label"],
+    columns: ["marker_id", "marker_name", "subtitle", "category", "subcategory", "value", "unit", "printed_value", "printed_unit", "unit_note", "lab_comment", "test_date", "status", "source", "laboratory_name", "notes", "lower_limit", "upper_limit", "reference_type", "reference_label", "category_used", "full_reference_text", "reference_uncertain", "reference_range", "reference_categories", "uncertain", "range_source", "attachment_url", "reference_lower", "reference_upper", "reference_tiers", "tier_label"],
   },
   TestReminder: {
     table: "test_reminders",
@@ -45,7 +45,7 @@ const ENTITIES = {
   AppConfig: { table: "app_config", columns: [] },
 };
 
-const NUMERIC_EMPTY_TO_NULL = new Set(["value", "lower_limit", "upper_limit", "optimal_lower", "optimal_upper", "suboptimal_lower", "suboptimal_upper", "reference_lower", "reference_upper", "display_order"]);
+const NUMERIC_EMPTY_TO_NULL = new Set(["value", "printed_value", "lower_limit", "upper_limit", "optimal_lower", "optimal_upper", "suboptimal_lower", "suboptimal_upper", "reference_lower", "reference_upper", "display_order"]);
 const DATE_COLUMNS = new Set(["test_date", "date_of_birth", "started_date", "ends_date"]);
 
 function apiError(message, status) {

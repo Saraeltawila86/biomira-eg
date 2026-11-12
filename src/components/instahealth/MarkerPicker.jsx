@@ -1,31 +1,43 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
-import { CATALOGUE_CATEGORY_KEYS, categoryLabel, catalogueMarkers, groupByCategory, groupOf, markerMatchesSearch } from "@/lib/catalogue";
+import {
+  CATALOGUE_CATEGORY_KEYS, catalogueMarkers, catalogueUnits, categoryLabel, groupByCategory, groupOf,
+  markerMatchesSearch, unitLabel
+} from "@/lib/catalogue";
 import { useI18n } from "@/lib/i18n";
 import MarkerIcon from "./MarkerIcon";
 import CategoryBadge from "./CategoryBadge";
-import { CategoryHeader, SubcategoryHeader } from "./GroupHeaders";
+import { CategoryHeader, GroupHeader, SubcategoryHeader } from "./GroupHeaders";
 
 /**
  * Biomarker picker: a button that opens a searchable list grouped by
- * Category > Sub-category. Search understands names and aliases (EN / AR).
+ * Category > Sub-category > group. Search understands names and aliases (EN / AR).
+ * A cell type with an absolute count and a percentage appears once; picking it
+ * selects the absolute count, and the form can be switched in the entry form.
  */
 export default function MarkerPicker({ markers, value, onChange, placeholder }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const list = useMemo(() => catalogueMarkers(markers), [markers]);
-  const selected = list.find((m) => m.id === value) || null;
+  const units = useMemo(() => catalogueUnits(catalogueMarkers(markers)), [markers]);
+  const selected = units.find((u) => u.members.some((m) => m.id === value)) || null;
 
-  const filtered = list.filter((m) => (category === "all" || m.category === category) && markerMatchesSearch(m, query));
-  const groups = groupByCategory(filtered, groupOf);
+  const filtered = units.filter(
+    (u) => (category === "all" || u.marker.category === category) && u.members.some((m) => markerMatchesSearch(m, query))
+  );
+  const groups = groupByCategory(filtered, (u) => groupOf(u.marker));
 
   const pick = (m) => {
     onChange(m);
     setOpen(false);
     setQuery("");
   };
+
+  const unitText = (u) =>
+    u.kind === "family"
+      ? [u.absolute?.unit, u.percent?.unit].filter(Boolean).join(" · ")
+      : u.marker.unit;
 
   return (
     <>
@@ -36,10 +48,10 @@ export default function MarkerPicker({ markers, value, onChange, placeholder }) 
       >
         {selected ? (
           <>
-            <MarkerIcon marker={selected} size="sm" />
+            <MarkerIcon marker={selected.marker} size="sm" />
             <span className="flex-1 min-w-0">
-              <span className="block font-semibold text-slate-900 truncate">{selected.name}</span>
-              <CategoryBadge category={selected.category} subcategory={selected.subcategory} className="mt-0.5" />
+              <span className="block font-semibold text-slate-900 truncate">{unitLabel(selected, lang)}</span>
+              <CategoryBadge category={selected.marker.category} subcategory={selected.marker.subcategory} className="mt-0.5" />
             </span>
             <span className="text-xs font-medium text-primary shrink-0">{t("manual.change")}</span>
           </>
@@ -93,26 +105,39 @@ export default function MarkerPicker({ markers, value, onChange, placeholder }) 
                   <CategoryHeader category={g.category} className="mb-2" />
                   <div className="space-y-3">
                     {g.subcategories.map((s) => (
-                      <div key={s.key || "none"}>
+                      <div key={s.key || "none"} className="space-y-2">
                         <SubcategoryHeader category={g.category} subcategory={s.key} className="mb-1" />
-                        <div className="rounded-xl border border-slate-100 divide-y divide-slate-50">
-                          {s.items.map((m) => (
-                            <button
-                              key={m.id}
-                              onClick={() => pick(m)}
-                              className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-start hover:bg-slate-50 ${m.id === value ? "bg-primary/5" : ""}`}
-                            >
-                              <MarkerIcon marker={m} size="sm" />
-                              <span className="flex-1 min-w-0">
-                                <span className="block text-sm font-medium text-slate-900 truncate">{m.name}</span>
-                                <span className="block text-[11px] text-slate-400 truncate" dir="auto">
-                                  {lang === "ar" && m.name_ar ? m.name_ar : m.subtitle}
-                                </span>
-                              </span>
-                              <span className="text-[11px] text-slate-400 shrink-0">{m.unit}</span>
-                            </button>
-                          ))}
-                        </div>
+                        {s.groups.map((gr) => (
+                          <div key={gr.key || "none"} className="space-y-1">
+                            {gr.key && (
+                              <GroupHeader category={g.category} subcategory={s.key} group={gr.key} className="mb-1" />
+                            )}
+                            <div className="rounded-xl border border-slate-100 divide-y divide-slate-50">
+                              {gr.items.map((u) => (
+                                <button
+                                  key={u.key}
+                                  onClick={() => pick(u.marker)}
+                                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-start hover:bg-slate-50 ${
+                                    u.members.some((m) => m.id === value) ? "bg-primary/5" : ""
+                                  }`}
+                                >
+                                  <MarkerIcon marker={u.marker} size="sm" />
+                                  <span className="flex-1 min-w-0">
+                                    <span className="block text-sm font-medium text-slate-900 truncate" dir="auto">
+                                      {unitLabel(u, lang)}
+                                    </span>
+                                    <span className="block text-[11px] text-slate-400 truncate" dir="auto">
+                                      {u.kind === "family"
+                                        ? `${t("scan.formAbsolute")} ${u.absolute?.unit} · ${t("scan.formPercent")} ${u.percent?.unit}`
+                                        : (lang === "ar" && u.marker.name_ar ? u.marker.name_ar : u.marker.subtitle)}
+                                    </span>
+                                  </span>
+                                  <span className="text-[11px] text-slate-400 shrink-0">{unitText(u)}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>

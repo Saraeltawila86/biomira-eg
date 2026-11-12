@@ -2,7 +2,7 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { fill, useNumberFormat } from "./insightFormat";
 import { groupByCategory } from "@/lib/catalogue";
-import { CategoryHeader, SubcategoryHeader } from "../GroupHeaders";
+import { CategoryHeader, GroupHeader, SubcategoryHeader } from "../GroupHeaders";
 
 const DIRECTIONS = {
   up: { Icon: TrendingUp, color: "text-rose-500", key: "insights.trendUp" },
@@ -27,20 +27,30 @@ export default function InsightTrends({ trends = [], groupOfMarker = () => ({}) 
       </div>
 
       <div className="space-y-4">
-        {groupByCategory(trends, (tr) => (tr.category ? { category: tr.category, subcategory: tr.subcategory } : groupOfMarker(tr.markerId, tr.marker))).map((g) => (
+        {groupByCategory(trends, (tr) => (tr.category ? { category: tr.category, subcategory: tr.subcategory, group: tr.groupKey || null } : groupOfMarker(tr.markerId, tr.marker))).map((g) => (
         <section key={g.category}>
         <CategoryHeader category={g.category} className="mb-2" />
         {g.subcategories.map((sub) => (
         <div key={sub.key || "none"} className="space-y-2.5 mb-2.5">
         <SubcategoryHeader category={g.category} subcategory={sub.key} />
-        {sub.items.map((trend) => {
+        {sub.groups.map((gr) => (
+        <div key={gr.key || "none"} className="space-y-2.5">
+        {gr.key && <GroupHeader category={g.category} subcategory={sub.key} group={gr.key} className="mb-1" />}
+        {gr.items.map((trend) => {
           const direction = DIRECTIONS[trend.direction] || DIRECTIONS.stable;
           const Icon = direction.Icon;
           return (
             <div key={trend.markerId} className="rounded-xl border border-slate-100 p-3">
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 shrink-0 ${direction.color}`} />
-                <p className="text-sm font-semibold text-slate-900">{trend.marker}</p>
+                <p className="text-sm font-semibold text-slate-900">
+                {trend.marker}
+                {(trend.markerForm === "absolute" || trend.markerForm === "percent") && (
+                  <span className="ms-1.5 text-[10px] font-semibold text-slate-400">
+                    {trend.markerForm === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}
+                  </span>
+                )}
+              </p>
               </div>
               <p dir="auto" className="text-xs text-slate-500 mt-1 leading-relaxed">
                 {fill(t(direction.key), {
@@ -53,6 +63,8 @@ export default function InsightTrends({ trends = [], groupOfMarker = () => ({}) 
             </div>
           );
         })}
+        </div>
+        ))}
         </div>
         ))}
         </section>

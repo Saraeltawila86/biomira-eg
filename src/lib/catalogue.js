@@ -9,6 +9,8 @@
 //
 // Pure JavaScript (no React), shared by the browser and the server.
 
+import { statusForResult } from "./referenceRange";
+
 export const OTHER_CATEGORY = "Other";
 
 /** Category > sub-category tree, in display order. Keys match the database values. */
@@ -20,7 +22,16 @@ export const CATEGORY_TREE = [
     tone: "sky",
     icon: "HeartPulse",
     subcategories: [
-      { key: "Blood Count (CBC)", en: "Blood Count (CBC)", ar: "صورة الدم الكاملة", icon: "Droplet" },
+      {
+        key: "Blood Count (CBC)",
+        en: "Blood Count (CBC)",
+        ar: "صورة الدم الكاملة",
+        icon: "Droplet",
+        // Optional third level inside this sub-category, in display order.
+        groups: [
+          { key: "White Cell Differential", en: "White Cell Differential", ar: "التفريق الكروي الأبيض", icon: "Microscope" },
+        ],
+      },
       { key: "Metabolic (Glucose)", en: "Metabolic (Glucose)", ar: "الأيض (السكر)", icon: "Zap" },
       { key: "Kidney", en: "Kidney", ar: "وظائف الكلى", icon: "FlaskConical" },
       { key: "Electrolytes and Minerals", en: "Electrolytes and Minerals", ar: "الأملاح والمعادن", icon: "Atom" },
@@ -100,11 +111,32 @@ export function subcategoryLabel(categoryKey, subKey, lang = "en") {
   return lang === "ar" ? s.ar : s.en;
 }
 
+/** The third-level group inside a sub-category ("White Cell Differential"). */
+export function subgroupInfo(categoryKey, subKey, groupKey) {
+  if (!groupKey) return null;
+  const s = subcategoryInfo(categoryKey, subKey);
+  const found = (s?.groups || []).find((g) => g.key === groupKey);
+  return found || { key: groupKey, en: groupKey, ar: groupKey, icon: s?.icon || "TestTube" };
+}
+
+export function subgroupLabel(categoryKey, subKey, groupKey, lang = "en") {
+  const g = subgroupInfo(categoryKey, subKey, groupKey);
+  if (!g) return "";
+  return lang === "ar" ? g.ar : g.en;
+}
+
 /** "Core › Kidney" (or just "Lipids"). */
 export function groupLabel(categoryKey, subKey, lang = "en") {
   const sep = " › ";
   const sub = subcategoryLabel(categoryKey, subKey, lang);
   return sub ? `${categoryLabel(categoryKey, lang)}${sep}${sub}` : categoryLabel(categoryKey, lang);
+}
+
+/** "Core › Blood Count (CBC) › White Cell Differential" when a group exists. */
+export function groupPathLabel(categoryKey, subKey, groupKey, lang = "en") {
+  const base = groupLabel(categoryKey, subKey, lang);
+  const group = subgroupLabel(categoryKey, subKey, groupKey, lang);
+  return group ? `${base} › ${group}` : base;
 }
 
 /** Markers that are part of the catalogue (they count towards totals). */
@@ -120,7 +152,15 @@ function subOrder(categoryKey, subKey) {
   return i === -1 ? 998 : i;
 }
 
-/** Catalogue order: category, sub-category, then the marker's display order. */
+/** Ungrouped items come first, then the sub-category's groups in tree order. */
+function subgroupOrder(categoryKey, subKey, groupKey) {
+  if (!groupKey) return -1;
+  const groups = subcategoryInfo(categoryKey, subKey)?.groups || [];
+  const i = groups.findIndex((g) => g.key === groupKey);
+  return i === -1 ? 998 : i;
+}
+
+/** Catalogue order: category, sub-category, group, then the marker's display order. */
 export function compareMarkers(a, b) {
   const ca = categoryInfo(a.category).order;
   const cb = categoryInfo(b.category).order;
@@ -128,6 +168,9 @@ export function compareMarkers(a, b) {
   const sa = subOrder(a.category, a.subcategory);
   const sb = subOrder(b.category, b.subcategory);
   if (sa !== sb) return sa - sb;
+  const ga = subgroupOrder(a.category, a.subcategory, a.group_key);
+  const gb = subgroupOrder(b.category, b.subcategory, b.group_key);
+  if (ga !== gb) return ga - gb;
   const da = Number(a.display_order) || 0;
   const db = Number(b.display_order) || 0;
   if (da !== db) return da - db;
@@ -232,33 +275,111 @@ export function markerForResult(result, markers, index) {
 
 // ------------------------------------------------------------------ units
 
+// Laboratories spell the same scale many ways. Every unit is folded to a
+// normalised key, keys that mean the same scale share one canonical name, and
+// "Thousands / cmm", "10^3/uL" and "x10^9/L" all come out as the catalogue's
+// x10^9/L. A raw count per microlitre ("4380 /cmm", "6500 cells/uL") is divided
+// into the catalogue's cell-count base.
 const UNIT_GROUPS = [
-  ["x10^9/l", "10^9/l", "x10^3/ul", "10^3/ul", "x10^3/mm3", "10^3/mm3", "k/ul", "thou/ul", "thousand/ul", "giga/l", "g/l(cells)", "x1000/ul", "x103/ul", "103/ul", "x109/l", "109/l"],
-  ["x10^12/l", "10^12/l", "x10^6/ul", "10^6/ul", "x10^6/mm3", "m/ul", "mill/ul", "million/ul", "x106/ul", "106/ul", "x1012/l", "1012/l"],
-  ["uiu/ml", "uu/ml", "miu/l", "mu/l", "μiu/ml"],
-  ["mmol/l", "meq/l"],
-  ["ug/dl", "mcg/dl"],
-  ["ug/l", "mcg/l", "ng/ml"],
-  ["ml/min/1.73m2", "ml/min/1.73m^2", "ml/min/1.73m²", "ml/min/1.73", "ml/min"],
+  ["x10^9/L", "10^9/l", "x10^3/ul", "10^3/ul", "x10^3/mm3", "10^3/mm3", "k/ul", "thou/ul", "thousand/ul", "thousands/ul", "giga/l", "g/l(cells)", "x1000/ul", "x103/ul", "103/ul", "x109/l", "109/l"],
+  ["x10^12/L", "10^12/l", "x10^6/ul", "10^6/ul", "x10^6/mm3", "m/ul", "mill/ul", "million/ul", "millions/ul", "x106/ul", "106/ul", "x1012/l", "1012/l"],
+  ["uIU/mL", "uu/ml", "miu/l", "mu/l", "μiu/ml"],
+  ["mmol/L", "meq/l"],
+  ["ug/dL", "mcg/dl"],
+  ["ug/L", "mcg/l", "ng/ml"],
+  ["mL/min/1.73m2", "ml/min/1.73m^2", "ml/min/1.73m²", "ml/min/1.73", "ml/min"],
   ["mm/hr", "mm/h", "mm/1sthr", "mm/1sthour"],
-  ["iu/ml", "u/ml", "ku/l"],
-  ["u/l", "iu/l"],
-  ["index", "", "ratio"],
+  ["IU/mL", "u/ml", "ku/l"],
+  ["U/L", "iu/l"],
+  ["index", "ratio"],
 ];
 
+/** Counts printed per microlitre: "/cmm", "/mm3", "/uL", "cells/uL". */
+const RAW_COUNT_KEYS = new Set(["/ul", "ul", "cells/ul", "cell/ul", "no/ul", "count/ul", "rpc/ul"]);
+/** The two cell-count bases the catalogue uses, and the factor from a raw count. */
+const CELL_BASES = { perBillion: "x109/l", perTrillion: "x1012/l" };
+const RAW_TO_CELL_BASE = { [CELL_BASES.perBillion]: 1 / 1000, [CELL_BASES.perTrillion]: 1 / 1000000 };
+
 function unitKey(unit) {
-  return fold(unit).replace(/\s+/g, "").replace(/mcg/g, "ug").replace(/\*/g, "x");
+  return fold(unit)
+    .replace(/\s+/g, "")
+    .replace(/[×*]/g, "x")
+    .replace(/\^/g, "")
+    .replace(/³/g, "3")
+    .replace(/²/g, "2")
+    .replace(/(cumm|cmm|cu\.?mm|mm3)/g, "ul")
+    .replace(/mcg/g, "ug")
+    .replace(/^10/, "x10");
+}
+
+const UNIT_CANON = new Map();
+for (const group of UNIT_GROUPS) {
+  const canon = unitKey(group[0]);
+  for (const spelling of group) {
+    const k = unitKey(spelling);
+    if (k) UNIT_CANON.set(k, canon);
+  }
+}
+
+/** The catalogue-scale name of a printed unit, or its normalised key when unknown. */
+export function canonicalUnit(unit) {
+  const k = unitKey(unit);
+  if (!k) return "";
+  return UNIT_CANON.get(k) || k;
 }
 
 /** True when two printed units mean the same measurement scale. */
 export function unitsMatch(a, b) {
-  const ka = unitKey(a);
-  const kb = unitKey(b);
-  if (ka === kb) return true;
-  return UNIT_GROUPS.some((group) => {
-    const g = group.map(unitKey);
-    return g.includes(ka) && g.includes(kb);
-  });
+  const ka = canonicalUnit(a);
+  return Boolean(ka) && ka === canonicalUnit(b);
+}
+
+/**
+ * The factor that turns a printed unit into the catalogue unit, or null when the
+ * two are not the same measurement — then nothing is converted and the member is
+ * asked to check the unit instead.
+ */
+export function unitFactor(printed, target) {
+  const kp = unitKey(printed);
+  const kt = unitKey(target);
+  if (!kp || !kt) return null;
+  if (kp === kt) return 1;
+  const ct = canonicalUnit(target);
+  if (canonicalUnit(printed) === ct) return 1;
+  if (RAW_COUNT_KEYS.has(kp) && RAW_TO_CELL_BASE[ct] != null) return RAW_TO_CELL_BASE[ct];
+  return null;
+}
+
+/**
+ * A printed value in the catalogue unit, with the printed form kept for display.
+ * Returns null when the unit is unknown or belongs to another measurement.
+ */
+export function convertToCatalogueUnit(value, printed, target) {
+  const factor = unitFactor(printed, target);
+  const v = Number(value);
+  if (factor == null || !Number.isFinite(v)) return null;
+  return {
+    value: Number((v * factor).toPrecision(12)),
+    factor,
+    printedValue: v,
+    printedUnit: printed || "",
+    unit: target
+  };
+}
+
+/** True for a percentage ("%", "pct", "Percent Values"). */
+export function unitIsPercent(unit) {
+  const k = unitKey(unit);
+  return k === "%" || k === "percent" || k === "pct" || k === "pc" || k === "proportion";
+}
+
+/** True for a cell count in any of its printed spellings. */
+export function unitIsCellCount(unit) {
+  const k = unitKey(unit);
+  if (!k) return false;
+  if (RAW_COUNT_KEYS.has(k)) return true;
+  const c = UNIT_CANON.get(k);
+  return c === CELL_BASES.perBillion || c === CELL_BASES.perTrillion;
 }
 
 /** Units offered for a marker on manual entry: the catalogue unit first. */
@@ -304,9 +425,11 @@ export function standardLimitsForUnit(marker, gender, unit) {
 // ------------------------------------------------------------------ grouping & counts
 
 /**
- * Groups items into Category > Sub-category in catalogue order.
- * getGroup(item) -> { category, subcategory }. Empty groups are never returned.
+ * Groups items into Category > Sub-category > group in catalogue order.
+ * getGroup(item) -> { category, subcategory, group }. Empty groups are never returned.
  * Other / Uncategorized always comes last.
+ * Each sub-category carries `items` (everything in it) and `groups` (the same
+ * items split by their third-level group, ungrouped first).
  */
 export function groupByCategory(items, getGroup) {
   const buckets = new Map();
@@ -314,11 +437,15 @@ export function groupByCategory(items, getGroup) {
     const g = getGroup(item) || {};
     const category = cleanCategory(g.category);
     const subcategory = category === OTHER_CATEGORY ? null : g.subcategory || null;
+    const subKey = subcategory || "";
+    const groupKey = subcategory ? g.group || item?.group_key || null : null;
     if (!buckets.has(category)) buckets.set(category, new Map());
     const subs = buckets.get(category);
-    const subKey = subcategory || "";
-    if (!subs.has(subKey)) subs.set(subKey, []);
-    subs.get(subKey).push(item);
+    if (!subs.has(subKey)) subs.set(subKey, new Map());
+    const groups = subs.get(subKey);
+    const gKey = groupKey || "";
+    if (!groups.has(gKey)) groups.set(gKey, []);
+    groups.get(gKey).push(item);
   }
   return [...buckets.entries()]
     .sort((a, b) => categoryInfo(a[0]).order - categoryInfo(b[0]).order)
@@ -326,27 +453,40 @@ export function groupByCategory(items, getGroup) {
       category,
       subcategories: [...subs.entries()]
         .sort((a, b) => subOrder(category, a[0] || null) - subOrder(category, b[0] || null) || a[0].localeCompare(b[0]))
-        .map(([key, list]) => ({ key: key || null, items: list })),
+        .map(([key, groups]) => ({
+          key: key || null,
+          items: [...groups.values()].flat(),
+          groups: [...groups.entries()]
+            .sort(
+              (a, b) =>
+                subgroupOrder(category, key || null, a[0] || null) - subgroupOrder(category, key || null, b[0] || null) ||
+                String(a[0] || "").localeCompare(String(b[0] || ""))
+            )
+            .map(([gKey, gItems]) => ({ key: gKey || null, items: gItems })),
+        })),
     }));
 }
 
 /** Group of a marker or a result. */
 export function groupOf(item) {
-  return { category: item?.category, subcategory: item?.subcategory };
+  return { category: item?.category, subcategory: item?.subcategory, group: item?.group_key || null };
 }
 
 /**
- * Status counts over the catalogue: total is always the catalogue size.
- * statusOf(marker) -> OPTIMAL | SLIGHTLY_OUTSIDE | NEEDS_ATTENTION | NOT_TESTED
+ * Status counts over the catalogue: total is always the catalogue size, and a
+ * family (a cell type with an absolute count and a percentage) counts once.
+ * Accepts marker rows or the units from catalogueUnits.
+ * statusOf(unitOrMarker) -> OPTIMAL | SLIGHTLY_OUTSIDE | NEEDS_ATTENTION | NOT_TESTED
  */
-export function catalogueCounts(markers, statusOf) {
-  const list = catalogueMarkers(markers);
+export function catalogueCounts(input, statusOf) {
+  const units = Array.isArray(input) && input[0]?.members ? input : catalogueUnits(input);
   const empty = () => ({ total: 0, tested: 0, OPTIMAL: 0, SLIGHTLY_OUTSIDE: 0, NEEDS_ATTENTION: 0, NOT_TESTED: 0, outOfRange: 0 });
   const overall = empty();
   const byCategory = Object.fromEntries(CATALOGUE_CATEGORY_KEYS.map((k) => [k, empty()]));
-  for (const m of list) {
-    const status = statusOf(m) || "NOT_TESTED";
-    for (const bucket of [overall, byCategory[m.category]]) {
+  for (const unit of units) {
+    const status = statusOf(unit) || "NOT_TESTED";
+    const category = unit.marker?.category;
+    for (const bucket of [overall, byCategory[category]]) {
       if (!bucket) continue;
       bucket.total += 1;
       bucket[status] = (bucket[status] || 0) + 1;
@@ -355,6 +495,115 @@ export function catalogueCounts(markers, statusOf) {
     }
   }
   return { overall, byCategory };
+}
+
+// ------------------------------------------------------------------ families
+
+/** The family a marker belongs to ("neutrophils"), or null for standalone markers. */
+export function familyKeyOf(marker) {
+  return marker?.family_key || null;
+}
+
+/**
+ * Family index: family key -> { absolute, percent, members }. Built once per
+ * marker list so extraction and review can find the other form of a cell type.
+ */
+export function buildFamilyIndex(markers) {
+  const index = new Map();
+  for (const m of catalogueMarkers(markers)) {
+    const key = familyKeyOf(m);
+    if (!key) continue;
+    let entry = index.get(key);
+    if (!entry) {
+      entry = { key, absolute: null, percent: null, members: [] };
+      index.set(key, entry);
+    }
+    entry.members.push(m);
+    if (m.marker_form === "absolute" && !entry.absolute) entry.absolute = m;
+    if (m.marker_form === "percent" && !entry.percent) entry.percent = m;
+  }
+  return index;
+}
+
+/**
+ * One entry per marker as the member sees and counts it: a standalone marker, or
+ * one cell type whose absolute count and percentage are shown together (the
+ * absolute count first). A family is ONE marker in every total.
+ */
+export function catalogueUnits(markers) {
+  const units = [];
+  const byFamily = new Map();
+  for (const m of catalogueMarkers(markers)) {
+    const key = familyKeyOf(m);
+    if (!key) {
+      units.push({ kind: "marker", key: m.id, marker: m, members: [m], absolute: null, percent: null });
+      continue;
+    }
+    let unit = byFamily.get(key);
+    if (!unit) {
+      unit = { kind: "family", key, marker: m, members: [], absolute: null, percent: null };
+      byFamily.set(key, unit);
+      units.push(unit);
+    }
+    unit.members.push(m);
+    if (m.marker_form === "absolute" && !unit.absolute) unit.absolute = m;
+    if (m.marker_form === "percent" && !unit.percent) unit.percent = m;
+  }
+  for (const unit of units) {
+    if (unit.kind === "family") unit.marker = unit.absolute || unit.percent || unit.members[0];
+  }
+  return units;
+}
+
+/**
+ * The result a unit is counted by. A family is counted by its newest result, and
+ * when the absolute count and the percentage come from the same report the
+ * absolute count wins; a percentage on its own still counts.
+ */
+export function countingResultFor(unit, history) {
+  if (!unit) return null;
+  if (unit.kind !== "family") {
+    const list = history?.get(unit.marker?.id);
+    return list && list.length ? { result: list[list.length - 1], marker: unit.marker } : null;
+  }
+  let best = null;
+  for (const m of unit.members) {
+    const list = history?.get(m.id);
+    if (!list || !list.length) continue;
+    const r = list[list.length - 1];
+    const rank = `${String(r.test_date || "")}|${m.marker_form === "absolute" ? "b" : "a"}`;
+    if (!best || rank > best.rank) best = { rank, result: r, marker: m };
+  }
+  return best ? { result: best.result, marker: best.marker } : null;
+}
+
+/** The status of a unit: the status of its counting result, or NOT_TESTED. */
+export function unitStatus(unit, history) {
+  const counting = countingResultFor(unit, history);
+  return counting ? statusForResult(counting.result, counting.marker) : "NOT_TESTED";
+}
+
+/** Which member of a family is the counting one; every other one is "supporting". */
+export function familyRoles(unit, history) {
+  const roles = new Map();
+  const counting = countingResultFor(unit, history);
+  for (const m of unit?.members || []) roles.set(m.id, "supporting");
+  if (counting?.marker?.id) roles.set(counting.marker.id, "counting");
+  return roles;
+}
+
+/** The family name without its "(Absolute)" / "(%)" ending ("Neutrophils"). */
+export function formlessName(name) {
+  return String(name || "").replace(/\s*[(（](Absolute|مطلقة|%|٪)[)）]\s*$/, "").trim();
+}
+
+/** The family name without its "(Absolute)" / "(%)" ending ("Neutrophils"). */
+export function unitLabel(unit, lang = "en") {
+  if (!unit?.marker) return "";
+  const base = unit.kind === "family" ? unit.absolute || unit.percent || unit.marker : unit.marker;
+  const name = lang === "ar" ? base.name_ar || base.name : base.name;
+  if (unit.kind !== "family") return name;
+  return formlessName(name) || name;
 }
 
 // ------------------------------------------------------------------ results

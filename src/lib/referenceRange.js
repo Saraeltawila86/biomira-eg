@@ -25,6 +25,13 @@ const toNum = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
+// A lower limit of 0 means "no lower limit": nothing can be below zero, so a
+// printed or stored 0 never narrows the band.
+const lowerBound = (v) => {
+  const n = toNum(v);
+  return n != null && n > 0 ? n : null;
+};
+
 export function referenceTypeFor(lowerLimit, upperLimit) {
   const low = toNum(lowerLimit);
   const high = toNum(upperLimit);
@@ -49,7 +56,7 @@ export function calculateStatusFromLimits(value, lowerLimit, upperLimit) {
   const v = toNum(value);
   if (v == null) return "NEEDS_ATTENTION";
 
-  const low = toNum(lowerLimit);
+  const low = lowerBound(lowerLimit);
   const high = toNum(upperLimit);
   if (low == null && high == null) return "NEEDS_ATTENTION";
 
@@ -93,7 +100,7 @@ function legacyTiers(list) {
  */
 export function resolveLimits(source, marker = null) {
   const result = source || {};
-  const storedLow = toNum(result.lower_limit);
+  const storedLow = lowerBound(result.lower_limit);
   const storedHigh = toNum(result.upper_limit);
 
   if (storedLow != null || storedHigh != null) {
@@ -113,7 +120,7 @@ export function resolveLimits(source, marker = null) {
   const normal = legacyTiers(result.reference_tiers).find((tier) => tier.is_normal);
   if (normal) {
     return {
-      lowerLimit: normal.min,
+      lowerLimit: lowerBound(normal.min),
       upperLimit: normal.max,
       referenceType: result.reference_tiers?.length > 1 ? REFERENCE_TYPES.CATEGORIZED : referenceTypeFor(normal.min, normal.max),
       referenceLabel: result.reference_range || normal.label || "",
@@ -125,7 +132,7 @@ export function resolveLimits(source, marker = null) {
   }
 
   // Older results: a flat printed range.
-  const flatLow = toNum(result.reference_lower);
+  const flatLow = lowerBound(result.reference_lower);
   const flatHigh = toNum(result.reference_upper);
   if (flatLow != null || flatHigh != null) {
     return {
@@ -142,7 +149,7 @@ export function resolveLimits(source, marker = null) {
 
   // Nothing on the result: fall back to the app's standard range for the marker.
   return {
-    lowerLimit: toNum(marker?.optimal_lower),
+    lowerLimit: lowerBound(marker?.optimal_lower),
     upperLimit: toNum(marker?.optimal_upper),
     referenceType: referenceTypeFor(marker?.optimal_lower, marker?.optimal_upper),
     referenceLabel: "",
@@ -202,5 +209,5 @@ export function toLimitFields(result, marker = null) {
 
 /** True when a result still needs at least one limit before it can be saved. */
 export function hasLimit(result) {
-  return toNum(result?.lower_limit) != null || toNum(result?.upper_limit) != null;
+  return lowerBound(result?.lower_limit) != null || toNum(result?.upper_limit) != null;
 }

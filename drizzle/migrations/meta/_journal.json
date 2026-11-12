@@ -50,6 +50,13 @@
       "when": 1794502879239,
       "tag": "0006_biomarker_catalogue",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794510689679,
+      "tag": "0007_marker_families_and_printed_units",
+      "breakpoints": true
     }
   ]
 }

@@ -23,7 +23,7 @@ Printed reference text (context only): ${referenceLabel || 'not printed'}
 Recent test results (most recent first):
 ${results.map((r: any) => `  - ${r.test_date}: ${r.value} ${r.unit} | app status: ${r.status} | limits: ${r.lowerLimit != null ? `lower ${r.lowerLimit}` : ''}${r.upperLimit != null ? `upper ${r.upperLimit}` : ''}`).join('\n')}
 
-Use ONLY the limits and statuses given above. Never invent, widen or narrow a limit and never re-classify a result; the printed reference text is context only.
+Use ONLY the limits and statuses given above. Never invent, widen or narrow a limit and never re-classify a result; the printed reference text is context only. A missing lower limit (or a lower limit of 0) means there is NO lower limit: never call a value low because of it.
 
 Return 3-4 short bullet points covering the three categories above. If a result needs attention, phrase it as "consult your doctor about X" rather than naming a condition or medication. Return as a JSON object with an "insights" array of strings.`;
 
@@ -74,10 +74,22 @@ export async function collectiveInsights(body: any) {
               .filter(Boolean)
               .join(', ');
             const printed = f.referenceLabel ? ` | printed reference text: "${f.referenceLabel}"` : '';
-            const group = f.category ? ` [${[f.category, f.subcategory].filter(Boolean).join(' › ')}]` : '';
+            const group = f.category ? ` [${[f.category, f.subcategory, f.groupKey].filter(Boolean).join(' › ')}]` : '';
+            const form =
+              f.markerForm === 'absolute'
+                ? ' | form: absolute count (this is the counted result of its family)'
+                : f.markerForm === 'percent'
+                  ? ' | form: percentage (this is the counted result of its family)'
+                  : '';
+            const support =
+              Array.isArray(f.supporting) && f.supporting.length
+                ? ` | other form of the SAME cell type, supporting data only and never counted again: ${f.supporting
+                    .map((s: any) => `${s.form} ${s.value} ${s.unit || ''} (${s.status})`)
+                    .join(', ')}`
+                : '';
             return `- ${f.marker}${group}: ${f.value} ${f.unit || ''} | reference limits given by the app: ${
               bounds || 'none stored'
-            }${printed} | app status: ${f.status}${distance} | result date: ${f.testDate}`;
+            }${printed} | app status: ${f.status}${distance} | result date: ${f.testDate}${form}${support}`;
           })
           .join('\n')
       : 'None. Every tested marker is inside its reference limits.';
@@ -105,7 +117,14 @@ export async function collectiveInsights(body: any) {
     const dqBlock = dq.length ? dq.join('\n') : 'No data quality problems were detected.';
 
     const markersBlock = (Array.isArray(markers) ? markers : [])
-      .map((m: any) => `- ${m.name} (${m.group || m.category}): ${m.unit || ''}`)
+      .map(
+        (m: any) =>
+          `- ${m.name} (${m.group || m.category}): ${m.unit || ''}${
+            m.family
+              ? ` [ONE marker printed in two forms: absolute ${m.forms?.absolute || '—'} / percentage ${m.forms?.percent || '—'}]`
+              : ''
+          }`
+      )
       .join('\n');
 
     const age = Number(patient?.age);
@@ -143,6 +162,9 @@ ${langDirective}
 
 STRICT RULES (follow every one of them):
 - Never diagnose or suggest a specific disease or condition as the likely cause. Use wording such as "can be associated with many factors" and "discuss with your doctor".
+- Some markers are FAMILIES: one cell type (Neutrophils, Lymphocytes, Monocytes, Eosinophils, Basophils) printed both as an ABSOLUTE COUNT and as a PERCENTAGE. A family is ONE marker and is counted ONCE, by the result the app marks as the counted one. Never present the two forms as two separate markers, never count a supporting result a second time, and never convert one form into the other.
+- A reference range with no lower limit (or a lower limit of 0) means there is NO lower limit: never describe a value as low because of a zero lower limit.
+- Laboratory comments are not part of this data. Never quote, paraphrase or infer a comment written by a laboratory.
 - Never recommend, name, or dose any medicine, supplement, or treatment.
 - Use ONLY the user's real saved data and reference ranges. Never invent values, ranges, dates, or marker counts. You may use the PATIENT CONTEXT age and sex only to keep the general education appropriate for that age and sex; never infer a condition from them.
 - Use ONLY the lower limit, upper limit and status given by the app. Never invent, widen, narrow or re-classify them, and never describe a result as normal, borderline or high based on any other range. You may quote the printed reference text for context only, without drawing a different conclusion from it.

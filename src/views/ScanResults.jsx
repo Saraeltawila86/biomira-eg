@@ -6,8 +6,8 @@ import TopBar from "@/components/instahealth/TopBar";
 import ScanReviewItem from "@/components/instahealth/ScanReviewItem";
 import AIDisclaimer from "@/components/instahealth/AIDisclaimer";
 import StatusLegend from "@/components/instahealth/StatusLegend";
-import { CategoryHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
-import { OTHER_CATEGORY, cleanCategory, cleanSubcategory, groupByCategory } from "@/lib/catalogue";
+import { CategoryHeader, GroupHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import { OTHER_CATEGORY, cleanCategory, cleanSubcategory, formlessName, groupByCategory } from "@/lib/catalogue";
 import { toLimitFields } from "@/lib/referenceRange";
 import { namesLikelyMatch } from "@/lib/nameMatch";
 import { resultErrors, countInvalid } from "@/lib/reviewValidation";
@@ -76,8 +76,48 @@ export default function ScanResults() {
 
   const updateResult = (row, next) => setResults((rs) => rs.map((r) => (r._row === row ? next : r)));
   const removeResult = (row) => setResults((rs) => rs.filter((r) => r._row !== row));
-  // Review list grouped Category > Sub-category; unknown tests come last under Other.
-  const groups = groupByCategory(results, (r) => ({ category: r.category, subcategory: r.subcategory }));
+  // Review list grouped Category > Sub-category > group; unknown tests come last under Other.
+  const groups = groupByCategory(results, (r) => ({ category: r.category, subcategory: r.subcategory, group: r.group_key }));
+
+  const reviewItem = (r) => (
+    <ScanReviewItem
+      key={r._row}
+      result={r}
+      errors={resultErrors(r)}
+      onChange={(next) => updateResult(r._row, next)}
+      onRemove={() => removeResult(r._row)}
+    />
+  );
+
+  // The two forms of one cell type are reviewed together, absolute count first.
+  const renderRows = (items) => {
+    const out = [];
+    const done = new Set();
+    for (const r of items) {
+      if (!r.family_key) {
+        out.push(reviewItem(r));
+        continue;
+      }
+      if (done.has(r.family_key)) continue;
+      done.add(r.family_key);
+      const pair = items
+        .filter((x) => x.family_key === r.family_key)
+        .sort((a, b) => (a.marker_form === "absolute" ? 0 : 1) - (b.marker_form === "absolute" ? 0 : 1));
+      if (pair.length < 2) {
+        out.push(reviewItem(pair[0]));
+        continue;
+      }
+      out.push(
+        <div key={`family-${r.family_key}`} className="flex flex-col gap-2 rounded-2xl bg-slate-100/70 p-2">
+          <p className="px-1 text-[11px] font-semibold text-slate-600" dir="auto">
+            {formlessName(pair[0].matched_marker_name || pair[0].marker_name)}
+          </p>
+          {pair.map(reviewItem)}
+        </div>
+      );
+    }
+    return out;
+  };
 
   const invalidCount = countInvalid(results);
   const canSave = results.length > 0 && !!reportDate && invalidCount === 0;
@@ -98,6 +138,10 @@ export default function ScanResults() {
           subcategory: r.marker_id ? r.subcategory || null : cleanSubcategory(category, r.subcategory),
           value: Number(r.value),
           unit: r.unit || "",
+          printed_value: r.printed_value != null ? Number(r.printed_value) : Number(r.value),
+          printed_unit: r.printed_unit || r.unit || "",
+          unit_note: r.unit_note || "",
+          lab_comment: r.lab_comment || "",
           test_date: reportDate,
           ...limits,
           reference_uncertain: !!r.reference_uncertain,
@@ -225,14 +269,13 @@ export default function ScanResults() {
                     {g.subcategories.map((sub) => (
                       <div key={sub.key || "none"} className="flex flex-col gap-2">
                         <SubcategoryHeader category={g.category} subcategory={sub.key} />
-                        {sub.items.map((r) => (
-                          <ScanReviewItem
-                            key={r._row}
-                            result={r}
-                            errors={resultErrors(r)}
-                            onChange={(next) => updateResult(r._row, next)}
-                            onRemove={() => removeResult(r._row)}
-                          />
+                        {sub.groups.map((gr) => (
+                          <div key={gr.key || "none"} className="flex flex-col gap-2">
+                            {gr.key && (
+                              <GroupHeader category={g.category} subcategory={sub.key} group={gr.key} />
+                            )}
+                            {renderRows(gr.items)}
+                          </div>
                         ))}
                       </div>
                     ))}

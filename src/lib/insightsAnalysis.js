@@ -3,7 +3,7 @@
 // AI as data) — the AI never decides counts or classifications.
 
 import { resolveLimits, statusForResult } from "./referenceRange";
-import { catalogueMarkers, linkResults } from "./catalogue";
+import { catalogueMarkers, catalogueUnits, countingResultFor, linkResults } from "./catalogue";
 
 const STATUS_RANK = { NEEDS_ATTENTION: 2, SLIGHTLY_OUTSIDE: 1, OPTIMAL: 0 };
 
@@ -22,32 +22,47 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
   const markers = catalogueMarkers(allMarkers);
   // Results linked to catalogue markers by id or name / alias (oldest first).
   const linked = linkResults(allMarkers, results);
-  const grouped = new Map();
-  for (const m of markers) {
-    const list = linked.history.get(m.id);
-    if (list && list.length) grouped.set(m.id, list);
-  }
+  // One entry per marker as it is counted: a cell type with an absolute count and
+  // a percentage is ONE marker, counted by its newest result (absolute wins a tie).
+  const units = catalogueUnits(markers);
 
   const counts = { optimal: 0, slightlyOutside: 0, attention: 0 };
   const keyFindings = [];
   const trends = [];
   let uncertainCount = 0;
   let oldestDate = null;
+  let testedMarkers = 0;
 
-  for (const marker of markers) {
-    const list = grouped.get(marker.id);
-    if (!list || !list.length) continue;
+  for (const unit of units) {
+    const counting = countingResultFor(unit, linked.history);
+    if (!counting) continue;
+    testedMarkers += 1;
+    const marker = counting.marker;
+    const list = linked.history.get(marker.id) || [];
+    const latest = counting.result;
+    // The other form of the same cell type: passed to the model as supporting
+    // data, never counted a second time.
+    const supporting = unit.kind === "family"
+      ? unit.members
+          .filter(m => m.id !== marker.id)
+          .map(m => {
+            const r = (linked.history.get(m.id) || []).slice(-1)[0];
+            return r ? { marker: m.name, form: m.marker_form, value: r.value, unit: r.unit, status: statusForResult(r, m) } : null;
+          })
+          .filter(Boolean)
+      : [];
 
-    const latest = list[list.length - 1];
     const latestStatus = statusForResult(latest, marker);
     if (latestStatus === "NEEDS_ATTENTION") counts.attention += 1;
     else if (latestStatus === "SLIGHTLY_OUTSIDE") counts.slightlyOutside += 1;
     else if (latestStatus === "OPTIMAL") counts.optimal += 1;
 
-    for (const r of list) {
-      if (r.uncertain) uncertainCount += 1;
-      const date = toDate(r.test_date);
-      if (date && (!oldestDate || date < oldestDate)) oldestDate = date;
+    for (const m of unit.members) {
+      for (const r of linked.history.get(m.id) || []) {
+        if (r.uncertain) uncertainCount += 1;
+        const date = toDate(r.test_date);
+        if (date && (!oldestDate || date < oldestDate)) oldestDate = date;
+      }
     }
 
     // The same two limits and status the app shows everywhere else.
@@ -69,6 +84,11 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
         marker: marker.name,
         category: marker.category,
         subcategory: marker.subcategory || null,
+        groupKey: marker.group_key || null,
+        familyKey: unit.kind === "family" ? unit.key : null,
+        markerForm: marker.marker_form || null,
+        role: "counting",
+        supporting,
         value: latest.value,
         unit,
         status: latestStatus,
@@ -89,6 +109,9 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
         marker: marker.name,
         category: marker.category,
         subcategory: marker.subcategory || null,
+        familyKey: unit.kind === "family" ? unit.key : null,
+        markerForm: marker.marker_form || null,
+        role: "counting",
         unit,
         direction,
         latest: { value: latest.value, date: latest.test_date },
@@ -97,18 +120,16 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
     }
   }
 
-  const testedMarkers = grouped.size;
-
   keyFindings.sort((a, b) => (STATUS_RANK[b.status] ?? 0) - (STATUS_RANK[a.status] ?? 0));
 
   return {
-    totalMarkers: markers.length,
+    totalMarkers: units.length,
     testedMarkers,
     counts,
     keyFindings,
     trends,
     dataQuality: {
-      missingMarkers: Math.max(0, markers.length - testedMarkers),
+      missingMarkers: Math.max(0, units.length - testedMarkers),
       oldestDate: oldestDate ? oldestDate.toISOString().slice(0, 10) : null,
       uncertainCount
     }

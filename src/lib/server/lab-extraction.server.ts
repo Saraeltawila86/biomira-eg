@@ -8,11 +8,16 @@ import type { Database } from "@/integrations/supabase/types";
 import { invokeLLM, type LlmAttachment } from "./ai.server";
 import {
   OTHER_CATEGORY,
+  buildFamilyIndex,
   buildMarkerIndex,
   catalogueMarkers,
+  convertToCatalogueUnit,
   matchMarker,
   nameKey,
   standardLimitsForUnit,
+  unitIsCellCount,
+  unitIsPercent,
+  unitsMatch,
 } from "@/lib/catalogue";
 import { formatLimits } from "@/lib/referenceRange";
 
@@ -69,6 +74,18 @@ MAPPING: map each test to ONE canonical catalogue name using the printed name, i
 - If it matches, set matched_marker_name to that exact canonical name.
 - If no catalogue entry is the same test, set matched_marker_name to null. Do NOT force a match and never invent a catalogue name (e.g. random glucose is not "Fasting Glucose" unless the report says fasting).
 
+WHITE CELL DIFFERENTIAL — a report often prints the same cell type TWICE: once as an ABSOLUTE COUNT (e.g. "Neutrophils 4.38 x10^9/L", under a heading like "Absolute Values") and once as a PERCENTAGE (e.g. "Neutrophils 62 %", under a heading like "Percent Values").
+- Extract BOTH rows, each with its own unit and its own printed reference range.
+- Return "form": "absolute" for a count per litre (x10^9/L, x10^3/uL, /cmm, /mm3, cells/uL) and "form": "percent" for a percentage (%).
+- Return "column_heading": the heading or column the value came from, exactly as printed ("Absolute Values", "Percent Values"), or "" when there is none.
+- NEVER calculate one form from the other. If the report prints only one of them, return only that one.
+- If you cannot tell which form a value is, still return it and set "uncertain": true.
+- The cell types are Neutrophils, Lymphocytes, Monocytes, Eosinophils and Basophils; the catalogue name carries the form, e.g. "Neutrophils (Absolute)" and "Neutrophils (%)". Match the form you actually found.
+
+LAB FLAGS AND COMMENTS:
+- Arrows, "H"/"L", "high"/"low", bold or coloured text and anything else the laboratory uses to flag a result are NOT values and NOT reference limits. Ignore them completely.
+- If the report has a comment / interpretation / note section written by the laboratory, return it once as "lab_comment", exactly as printed. Otherwise null.
+
 REPORT HEADER (applies to the whole report, return once):
 - report_date: the report / collection date printed on the report, as YYYY-MM-DD ("Date", "Report date", "تاريخ التقرير"). Complete a partial date when the year is obvious. null if not visible.
 - patient_name: the patient's full name exactly as printed. Never the doctor's or the laboratory's name. null if not visible.
@@ -114,6 +131,7 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
           report_date: { type: ['string', 'null'] },
           patient_name: { type: ['string', 'null'] },
           laboratory_name: { type: ['string', 'null'] },
+          lab_comment: { type: ['string', 'null'] },
           results: {
             type: 'array',
             items: {
@@ -121,6 +139,8 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
               properties: {
                 marker_name: { type: 'string' },
                 matched_marker_name: { type: ['string', 'null'] },
+                form: { type: ['string', 'null'] },
+                column_heading: { type: ['string', 'null'] },
                 value: { type: 'number' },
                 unit: { type: 'string' },
                 lower_limit: { type: ['number', 'null'] },
@@ -162,6 +182,15 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
         .filter((c: any) => c.label || c.min != null || c.max != null)
         .sort((a: any, b: any) => (a.min ?? -Infinity) - (b.min ?? -Infinity));
 
+    const families = buildFamilyIndex(catalogue);
+    const labComment = text(result?.lab_comment) || null;
+    // The other form of a family, so the review screen can offer the switch.
+    const otherForm = (marker: any, family: any) => {
+      const other =
+        marker?.marker_form === "absolute" ? family.percent : marker?.marker_form === "percent" ? family.absolute : null;
+      return other ? { id: other.id, name: other.name, unit: other.unit, form: other.marker_form } : null;
+    };
+
     const seen = new Set<string>();
     const enriched = (result?.results || [])
       .filter((r: any) => num(r?.value) != null && text(r?.marker_name))
@@ -169,14 +198,58 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
         const byCanonical = r.matched_marker_name
           ? catalogue.find((m: any) => nameKey(m.name) === nameKey(r.matched_marker_name))
           : null;
-        const known: any = byCanonical || matchMarker(r.marker_name, index);
-        const unit = text(r.unit) || known?.unit || '';
+        let known: any = byCanonical || matchMarker(r.marker_name, index);
+        const printedUnit = text(r.unit);
+        const columnHeading = text(r.column_heading);
+        const formHint = text(r.form).toLowerCase();
+        let unit = printedUnit || known?.unit || "";
+        let value = num(r.value);
+
+        // A cell type printed twice: keep the family member this value belongs to.
+        let formUncertain = false;
+        const family = known?.family_key ? families.get(known.family_key) : null;
+        if (family && (family.absolute || family.percent)) {
+          const heading = `${columnHeading} ${r.marker_name}`.toLowerCase();
+          const wantsPercent = unitIsPercent(unit) || formHint === "percent" || /percent|نسبة/.test(heading);
+          const wantsAbsolute = unitIsCellCount(unit) || formHint === "absolute" || /absolute|مطلق/.test(heading);
+          if (wantsPercent && family.percent) known = family.percent;
+          else if (wantsAbsolute && family.absolute) known = family.absolute;
+          else if (family.absolute && family.percent) formUncertain = true;
+        }
+
+        // The printed unit becomes the catalogue unit when the two are the same
+        // measurement; the printed value and unit are kept for display.
+        const catalogueUnit = known?.unit || "";
+        const converted = known ? convertToCatalogueUnit(value, unit, catalogueUnit) : null;
+        let printedValue = value;
+        let printedUnitOut = unit;
+        let unitNote = "";
+        let unitUnknown = false;
+        if (converted && converted.unit) {
+          printedValue = converted.printedValue;
+          printedUnitOut = converted.printedUnit;
+          if (converted.factor !== 1) {
+            value = converted.value;
+            unitNote = `${converted.printedValue} ${converted.printedUnit} = ${converted.value} ${converted.unit}`;
+          }
+          unit = converted.unit;
+        } else if (known && catalogueUnit && !unitsMatch(unit, catalogueUnit)) {
+          // A unit the app doesn't know: nothing is converted, nothing is assumed.
+          unitUnknown = true;
+        }
+
         let lower = num(r.lower_limit);
         let upper = num(r.upper_limit);
         let rangeSource = 'report';
         let referenceLabel = text(r.reference_label);
         let referenceUncertain = lower == null && upper == null ? true : !!r.reference_uncertain;
         let unitMismatch = false;
+        // A printed range moves with the same factor as the value.
+        const factor = converted && converted.factor !== 1 ? converted.factor : 1;
+        if (factor !== 1) {
+          if (lower != null) lower = Number((lower * factor).toPrecision(12));
+          if (upper != null) upper = Number((upper * factor).toPrecision(12));
+        }
         // No range printed: fall back to the catalogue's standard range, only in the catalogue unit.
         if (known && lower == null && upper == null) {
           const std: any = standardLimitsForUnit(known, gender, unit);
@@ -199,11 +272,21 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
           is_uncategorized: !known,
           category: known ? known.category : OTHER_CATEGORY,
           subcategory: known ? known.subcategory : null,
+          group_key: known ? known.group_key || null : null,
+          family_key: known ? known.family_key || null : null,
+          marker_form: known ? known.marker_form || null : null,
+          sibling: family ? otherForm(known, family) : null,
           subtitle: known ? known.subtitle : null,
           catalogue_unit: known ? known.unit : null,
           unit_mismatch: unitMismatch,
-          value: num(r.value),
+          unit_unknown: unitUnknown,
+          form_uncertain: formUncertain,
+          value,
           unit,
+          printed_value: printedValue,
+          printed_unit: printedUnitOut,
+          unit_note: unitNote,
+          lab_comment: labComment,
           lower_limit: lower,
           upper_limit: upper,
           reference_type: referenceType,
@@ -218,7 +301,8 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
           range_source: rangeSource,
         };
       })
-      // The same test printed twice (e.g. two units) is kept once.
+      // The same test printed twice (e.g. two units) is kept once. Different
+      // forms of one cell type are different markers, so both are kept.
       .filter((r: any) => {
         const key = r.marker_id || `other:${nameKey(r.matched_marker_name)}`;
         if (seen.has(key)) return false;
@@ -234,7 +318,8 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
       report: {
         report_date: reportDate,
         patient_name: result?.patient_name || null,
-        laboratory_name: result?.laboratory_name || null
+        laboratory_name: result?.laboratory_name || null,
+        lab_comment: labComment
       },
       results: enriched
     };

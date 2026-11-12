@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { useI18n } from "@/lib/i18n";
 import { STATUS_LABELS } from "@/lib/healthUtils";
 import { resolveLimits, formatLimits, statusForResult } from "@/lib/referenceRange";
-import { catalogueMarkers, groupByCategory, groupOf, groupLabel, linkResults } from "@/lib/catalogue";
+import { catalogueMarkers, catalogueUnits, groupByCategory, groupLabel, groupPathLabel, groupOf, linkResults, unitStatus } from "@/lib/catalogue";
 import { BRAND_LOGO_URL } from "@/lib/brandAssets";
 import { toast } from "@/components/ui/use-toast";
 
@@ -37,26 +37,39 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   const historyByMarker = Object.fromEntries(linked.history);
   const statusOf = (m) => (latestByMarker[m.id] ? statusForResult(latestByMarker[m.id], m) : "NOT_TESTED");
 
+  // Totals count marker families once (a cell type with an absolute count and a
+  // percentage is one marker), like every other screen.
+  const units = catalogueUnits(markers);
+  const unitStatusOf = (u) => unitStatus(u, linked.history);
+  const totalMarkers = units.length;
+
   const counts = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 0, NEEDS_ATTENTION: 0, NOT_TESTED: 0 };
-  for (const m of markers) counts[statusOf(m)]++;
-  const testedCount = markers.length - counts.NOT_TESTED;
+  for (const u of units) counts[unitStatusOf(u)]++;
+  const testedCount = totalMarkers - counts.NOT_TESTED;
 
   const findings = [];
-  const attention = markers.filter(m => statusOf(m) === "NEEDS_ATTENTION");
-  const suboptimal = markers.filter(m => statusOf(m) === "SLIGHTLY_OUTSIDE");
-  findings.push(`${testedCount} of ${markers.length} catalogue markers tested in the last 12 months`);
+  const attention = units.filter(u => unitStatusOf(u) === "NEEDS_ATTENTION").map(u => u.marker);
+  const suboptimal = units.filter(u => unitStatusOf(u) === "SLIGHTLY_OUTSIDE").map(u => u.marker);
+  findings.push(`${testedCount} of ${totalMarkers} catalogue markers tested in the last 12 months`);
   if (attention.length > 0) findings.push(`${attention.length} marker(s) need attention: ${attention.map(m => m.name).join(", ")}`);
   if (suboptimal.length > 0) findings.push(`${suboptimal.length} marker(s) slightly outside the reference range: ${suboptimal.map(m => m.name).join(", ")}`);
   if (counts.OPTIMAL > 0) findings.push(`${counts.OPTIMAL} marker(s) are within the reference range`);
   if (linked.customMarkers.length > 0) findings.push(`${linked.customMarkers.length} other test(s) not in the catalogue are listed under Other / Uncategorized`);
 
-  // Detailed results: tested markers only, grouped Category > Sub-category (empty groups hidden).
+  // Detailed results: tested markers only, grouped Category > Sub-category >
+  // group (empty groups hidden), the absolute form before its percentage.
   const tableMarkers = [...markers.filter(m => latestByMarker[m.id]), ...linked.customMarkers];
   const tableRows = [];
   for (const g of groupByCategory(tableMarkers, groupOf)) {
     for (const sub of g.subcategories) {
-      tableRows.push({ type: "group", key: `${g.category}-${sub.key || ""}`, label: groupLabel(g.category, sub.key, "en") });
-      for (const m of sub.items) tableRows.push({ type: "marker", key: m.id, marker: m });
+      for (const gr of sub.groups) {
+        tableRows.push({
+          type: "group",
+          key: `${g.category}-${sub.key || ""}-${gr.key || ""}`,
+          label: gr.key ? groupPathLabel(g.category, sub.key, gr.key, "en") : groupLabel(g.category, sub.key, "en")
+        });
+        for (const m of gr.items) tableRows.push({ type: "marker", key: m.id, marker: m });
+      }
     }
   }
 
@@ -166,7 +179,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     <div style={{ display: "flex", gap: "24px", padding: "12px 16px", background: "#f8f9fa", borderRadius: "8px", marginBottom: "24px", fontSize: "13px" }}>
       <span><strong>Name:</strong> {userName}</span>
       <span><strong>Report Period:</strong> {periodLabel}</span>
-      <span><strong>Markers tested:</strong> {testedCount} of {markers.length}</span>
+      <span><strong>Markers tested:</strong> {testedCount} of {totalMarkers}</span>
     </div>
   );
 
@@ -196,7 +209,18 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     return (
       <tr key={m.id}>
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{m.name}</td>
-        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{latest ? `${latest.value} ${latest.unit}` : "—"}</td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
+          {latest ? (
+            <>
+              {`${latest.value} ${latest.unit}`}
+              {latest.printed_unit && latest.printed_unit !== latest.unit && (
+                <span style={{ display: "block", fontSize: "10px", color: "#666" }}>
+                  as printed: {latest.printed_value ?? latest.value} {latest.printed_unit}
+                </span>
+              )}
+            </>
+          ) : "—"}
+        </td>
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{(() => {
           const limits = resolveLimits(latest, m);
           const text = formatLimits(limits.lowerLimit, limits.upperLimit);
@@ -243,7 +267,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
       <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
         {summaryCards.map(c => (
           <div key={c.label} style={{ flex: 1, border: `2px solid ${c.color}`, borderRadius: "8px", padding: "10px", textAlign: "center" }}>
-            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>{c.value}<span style={{ fontSize: "12px", color: "#666" }}>/{markers.length}</span></p>
+            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>{c.value}<span style={{ fontSize: "12px", color: "#666" }}>/{totalMarkers}</span></p>
             <p style={{ fontSize: "11px", color: "#666", margin: "4px 0 0" }}>{c.label}</p>
           </div>
         ))}

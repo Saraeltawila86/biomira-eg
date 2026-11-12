@@ -6,13 +6,14 @@ import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
 import StatusBadge from "@/components/instahealth/StatusBadge";
 import CategoryBadge from "@/components/instahealth/CategoryBadge";
-import { CategoryHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import { CategoryHeader, GroupHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
 import { openAttachment } from "@/lib/attachment";
 import { catalogueMarkers, groupByCategory, linkResults } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
 import { referenceDisplay, statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
+import { fillText } from "@/lib/i18nCatalogue";
 
 /** One entry per uploaded lab report file, with its results grouped Category > Sub-category. */
 export default function Reports() {
@@ -44,11 +45,13 @@ export default function Reports() {
           const marker = byId[linked.markerIdOf(r)] || null;
           const entry =
             grouped.get(r.attachment_url) ||
-            { url: r.attachment_url, rows: [], first: r.test_date, last: r.test_date, lab: "" };
+            { url: r.attachment_url, rows: [], first: r.test_date, last: r.test_date, lab: "", comment: "" };
           entry.rows.push({ result: r, marker });
           if (r.test_date && r.test_date < entry.first) entry.first = r.test_date;
           if (r.test_date && r.test_date > entry.last) entry.last = r.test_date;
           if (!entry.lab && r.laboratory_name) entry.lab = r.laboratory_name;
+          // The laboratory's own comment section, shown once for the report.
+          if (!entry.comment && r.lab_comment) entry.comment = r.lab_comment;
           grouped.set(r.attachment_url, entry);
         }
         setReports([...grouped.values()].sort((a, b) => (a.last < b.last ? 1 : -1)));
@@ -88,7 +91,8 @@ export default function Reports() {
               const open = openUrl === report.url;
               const groups = groupByCategory(report.rows, (row) => ({
                 category: row.marker?.category || row.result.category,
-                subcategory: row.marker ? row.marker.subcategory : row.result.subcategory
+                subcategory: row.marker ? row.marker.subcategory : row.result.subcategory,
+                group: row.marker?.group_key || null
               }));
               return (
                 <div key={report.url} className="bg-white rounded-2xl overflow-hidden">
@@ -120,31 +124,50 @@ export default function Reports() {
                       >
                         <ExternalLink className="w-4 h-4" /> {t("reports.openFile")}
                       </button>
+                      {report.comment && (
+                        <div className="rounded-xl bg-slate-50 p-3">
+                          <p className="text-[11px] font-semibold text-slate-700">{t("reports.labComment")}</p>
+                          <p className="text-xs text-slate-600 mt-1 leading-relaxed" dir="auto">{report.comment}</p>
+                          <p className="text-[10px] text-slate-400 mt-1.5">{t("reports.labCommentBy")}</p>
+                        </div>
+                      )}
                       {groups.map((g) => (
                         <section key={g.category}>
                           <CategoryHeader category={g.category} note={g.subcategories.reduce((n, s) => n + s.items.length, 0)} className="mb-2" />
                           <div className="space-y-2.5">
                             {g.subcategories.map((sub) => (
-                              <div key={sub.key || "none"}>
+                              <div key={sub.key || "none"} className="space-y-1.5">
                                 <SubcategoryHeader category={g.category} subcategory={sub.key} className="mb-1" />
-                                <div className="rounded-xl border border-slate-100 divide-y divide-slate-50">
-                                  {sub.items.map(({ result: r, marker }) => (
-                                    <button
-                                      key={r.id}
-                                      onClick={() => marker && navigate(`/marker/${encodeURIComponent(marker.id)}`)}
-                                      className="w-full flex items-center gap-2 px-3 py-2.5 text-start"
-                                    >
-                                      <span className="flex-1 min-w-0">
-                                        <span className="block text-sm font-medium text-slate-900 truncate" dir="auto">{marker?.name || r.marker_name}</span>
-                                        <span className="block text-[11px] text-slate-400 truncate">
-                                          {r.value} {r.unit} · {referenceDisplay(r, marker)} {r.unit}
-                                        </span>
-                                        {!marker?.catalogue_key && <CategoryBadge category={g.category} subcategory={sub.key} className="mt-0.5" />}
-                                      </span>
-                                      <StatusBadge status={statusForResult(r, marker)} />
-                                    </button>
-                                  ))}
-                                </div>
+                                {sub.groups.map((gr) => (
+                                  <div key={gr.key || "none"} className="space-y-1">
+                                    {gr.key && (
+                                      <GroupHeader category={g.category} subcategory={sub.key} group={gr.key} className="mb-1" />
+                                    )}
+                                    <div className="rounded-xl border border-slate-100 divide-y divide-slate-50">
+                                      {gr.items.map(({ result: r, marker }) => (
+                                        <button
+                                          key={r.id}
+                                          onClick={() => marker && navigate(`/marker/${encodeURIComponent(marker.id)}`)}
+                                          className="w-full flex items-center gap-2 px-3 py-2.5 text-start"
+                                        >
+                                          <span className="flex-1 min-w-0">
+                                            <span className="block text-sm font-medium text-slate-900 truncate" dir="auto">{marker?.name || r.marker_name}</span>
+                                            <span className="block text-[11px] text-slate-400 truncate">
+                                              {r.value} {r.unit} · {referenceDisplay(r, marker)} {r.unit}
+                                            </span>
+                                            {r.printed_unit && r.printed_unit !== r.unit && (
+                                              <span className="block text-[10px] text-slate-400 truncate">
+                                                {fillText(t("scan.asPrinted"), { value: r.printed_value ?? r.value, unit: r.printed_unit })}
+                                              </span>
+                                            )}
+                                            {!marker?.catalogue_key && <CategoryBadge category={g.category} subcategory={sub.key} className="mt-0.5" />}
+                                          </span>
+                                          <StatusBadge status={statusForResult(r, marker)} />
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             ))}
                           </div>

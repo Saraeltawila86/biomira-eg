@@ -5,10 +5,11 @@ import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
 import MarkerCard from "@/components/instahealth/MarkerCard";
-import { CategoryHeader, Disclosure, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import { CategoryHeader, Disclosure, GroupHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
 import {
-  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, categoryLabel, cleanCategory,
-  groupByCategory, groupOf, linkResults, markerMatchesSearch
+  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, catalogueUnits, categoryLabel,
+  cleanCategory, countingResultFor, groupByCategory, groupOf, linkResults, markerMatchesSearch,
+  unitLabel, unitStatus
 } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
 import { statusForResult } from "@/lib/referenceRange";
@@ -18,6 +19,11 @@ import { fillText } from "@/lib/i18nCatalogue";
 
 const STATUS_FILTERS = ["OPTIMAL", "SLIGHTLY_OUTSIDE", "NEEDS_ATTENTION", "NOT_TESTED"];
 const subKeyOf = (category, sub) => `${category}|${sub || ""}`;
+const groupKeyOf = (category, sub, group) => `${category}|${sub || ""}|${group || ""}`;
+
+// A test the catalogue doesn't have is shown as its own single-marker unit, so
+// the list and the counts treat it the same way as everything else.
+const unitOfMarker = (m) => ({ kind: "marker", key: m.id, marker: m, members: [m], absolute: null, percent: null });
 
 export default function MarkerList() {
   const { t, lang } = useI18n();
@@ -35,6 +41,7 @@ export default function MarkerList() {
   // starts fully collapsed, and a group only opens when its member taps "Expand".
   const [openCats, setOpenCats] = useState({});
   const [openSubs, setOpenSubs] = useState({});
+  const [openGroups, setOpenGroups] = useState({});
   const searching = query.trim() !== "";
 
   // Searching opens the groups that hold a match; clearing it collapses everything.
@@ -42,6 +49,7 @@ export default function MarkerList() {
     if (!searching) {
       setOpenCats({});
       setOpenSubs({});
+      setOpenGroups({});
     }
   }, [searching]);
 
@@ -65,21 +73,26 @@ export default function MarkerList() {
 
   const catalogue = catalogueMarkers(markers);
   const linked = linkResults(markers, results);
-  const latestOf = (m) => linked.latest.get(m.id);
-  const historyOf = (m) => linked.history.get(m.id) || [];
-  const getStatus = (m) => (latestOf(m) ? statusForResult(latestOf(m), m) : "NOT_TESTED");
-  const summary = catalogueCounts(catalogue, getStatus);
+  // One entry per marker as the member counts it: a family (one cell type with an
+  // absolute count and a percentage) is a single row and a single marker.
+  const units = [...catalogueUnits(catalogue), ...linked.customMarkers.map(unitOfMarker)];
+  const historyOf = (unit) => linked.history.get(countingResultFor(unit, linked.history)?.marker?.id) || [];
+  const getStatus = (unit) => unitStatus(unit, linked.history);
 
-  // "3 of 8 tested" per group, over everything the page can show (catalogue markers
+  const summary = catalogueCounts(units, getStatus);
+
+  // "3 of 8 tested" per group, over everything the page can show (catalogue units
   // plus the member's uncategorized tests), so it holds whatever filter is on.
   const catCounts = new Map();
   const subCounts = new Map();
-  for (const m of [...catalogue, ...linked.customMarkers]) {
-    const g = groupOf(m);
+  const groupCounts = new Map();
+  for (const unit of units) {
+    const g = groupOf(unit.marker);
     const cat = cleanCategory(g.category);
     const sub = cat === OTHER_CATEGORY ? null : g.subcategory || null;
-    const tested = getStatus(m) !== "NOT_TESTED";
-    for (const [map, key] of [[catCounts, cat], [subCounts, subKeyOf(cat, sub)]]) {
+    const group = sub ? g.group || null : null;
+    const tested = getStatus(unit) !== "NOT_TESTED";
+    for (const [map, key] of [[catCounts, cat], [subCounts, subKeyOf(cat, sub)], [groupCounts, groupKeyOf(cat, sub, group)]]) {
       const entry = map.get(key) || { tested: 0, total: 0 };
       entry.total += 1;
       if (tested) entry.tested += 1;
@@ -91,28 +104,31 @@ export default function MarkerList() {
     return entry ? fillText(t("catalogue.testedOfGroup"), { n: entry.tested, total: entry.total }) : "";
   };
 
-  // Catalogue markers plus the member's uncategorized tests (shown, never counted).
-  let list = [...catalogue, ...linked.customMarkers];
+  // Catalogue units plus the member's uncategorized tests (shown, never counted).
+  let list = units;
   let title = t("dash.allMarkers");
   if (filter === "tested") {
-    list = list.filter(m => getStatus(m) !== "NOT_TESTED");
+    list = list.filter(u => getStatus(u) !== "NOT_TESTED");
     title = t("dash.testedMarkers");
   } else if (STATUS_FILTERS.includes(filter)) {
-    list = list.filter(m => getStatus(m) === filter);
+    list = list.filter(u => getStatus(u) === filter);
     title = t(`status.${filter}`);
   }
   const statusFiltered = list;
-  if (category !== "all") list = list.filter(m => m.category === category);
-  list = list.filter(m => markerMatchesSearch(m, query));
-  const groups = groupByCategory(list, groupOf);
+  if (category !== "all") list = list.filter(u => u.marker.category === category);
+  // Searching matches either form of a family ("Neutrophils" finds both rows).
+  list = list.filter(u => u.members.some(m => markerMatchesSearch(m, query)));
+  const groups = groupByCategory(list, (u) => groupOf(u.marker));
 
-  const hasOther = statusFiltered.some(m => m.category === OTHER_CATEGORY);
+  const hasOther = statusFiltered.some(u => u.marker.category === OTHER_CATEGORY);
   const chips = ["all", ...CATALOGUE_CATEGORY_KEYS, ...(hasOther ? [OTHER_CATEGORY] : [])];
 
   const catOpen = (key) => (searching ? openCats[key] !== false : openCats[key] === true);
   const subOpen = (key) => (searching ? openSubs[key] !== false : openSubs[key] === true);
+  const groupOpen = (key) => (searching ? openGroups[key] !== false : openGroups[key] === true);
 
-  // Collapsing a category forgets its sub-categories, so reopening shows them closed.
+  // Collapsing a category forgets its sub-categories and groups, so reopening
+  // shows them closed.
   const toggleCategory = (key, open) => {
     setOpenCats(prev => ({ ...prev, [key]: !open }));
     if (open) {
@@ -121,21 +137,72 @@ export default function MarkerList() {
         for (const k of Object.keys(next)) if (k.startsWith(`${key}|`)) delete next[k];
         return next;
       });
+      setOpenGroups(prev => {
+        const next = { ...prev };
+        for (const k of Object.keys(next)) if (k.startsWith(`${key}|`)) delete next[k];
+        return next;
+      });
     }
   };
 
   const allOpen = groups.length > 0 && groups.every(g =>
-    catOpen(g.category) && g.subcategories.every(s => !s.key || subOpen(subKeyOf(g.category, s.key)))
+    catOpen(g.category) && g.subcategories.every(s =>
+      (!s.key || subOpen(subKeyOf(g.category, s.key))) &&
+      s.groups.every(gr => !gr.key || groupOpen(groupKeyOf(g.category, s.key, gr.key)))
+    )
   );
   const setAllOpen = (value) => {
     const cats = {};
     const subs = {};
+    const grps = {};
     for (const g of groups) {
       cats[g.category] = value;
-      for (const s of g.subcategories) if (s.key) subs[subKeyOf(g.category, s.key)] = value;
+      for (const s of g.subcategories) {
+        if (s.key) subs[subKeyOf(g.category, s.key)] = value;
+        for (const gr of s.groups) if (gr.key) grps[groupKeyOf(g.category, s.key, gr.key)] = value;
+      }
     }
     setOpenCats(cats);
     setOpenSubs(subs);
+    setOpenGroups(grps);
+  };
+
+  // A family is one row showing both forms; anything else is a plain marker row.
+  const renderUnit = (unit) => {
+    const counting = countingResultFor(unit, linked.history);
+    if (unit.kind === "family") {
+      return (
+        <MarkerCard
+          key={unit.key}
+          marker={unit.marker}
+          status={getStatus(unit)}
+          history={historyOf(unit)}
+          neutral
+          family={{
+            label: unitLabel(unit, lang),
+            members: unit.members.map(m => {
+              const r = linked.latest.get(m.id) || null;
+              return {
+                marker: m,
+                result: r,
+                status: r ? statusForResult(r, m) : "NOT_TESTED",
+                role: m.marker_form
+              };
+            })
+          }}
+        />
+      );
+    }
+    return (
+      <MarkerCard
+        key={unit.key}
+        marker={unit.marker}
+        latestResult={counting?.result || null}
+        history={historyOf(unit)}
+        status={getStatus(unit)}
+        neutral
+      />
+    );
   };
 
   return (
@@ -220,16 +287,31 @@ export default function MarkerList() {
                               )}
                               <Disclosure open={sOpen}>
                                 <div className="space-y-2 pt-0.5">
-                                  {sub.items.map(m => (
-                                    <MarkerCard
-                                      key={m.id}
-                                      marker={m}
-                                      latestResult={latestOf(m)}
-                                      history={historyOf(m)}
-                                      status={getStatus(m)}
-                                      neutral
-                                    />
-                                  ))}
+                                  {sub.groups.map(gr => {
+                                    const gKey = groupKeyOf(g.category, sub.key, gr.key);
+                                    const hasGroup = Boolean(gr.key);
+                                    const gOpen = hasGroup ? groupOpen(gKey) : true;
+                                    return (
+                                      <div key={gKey} className="space-y-1.5">
+                                        {hasGroup && (
+                                          <GroupHeader
+                                            category={g.category}
+                                            subcategory={sub.key}
+                                            group={gr.key}
+                                            note={countNote(groupCounts, gKey)}
+                                            open={gOpen}
+                                            onToggle={() => setOpenGroups(prev => ({ ...prev, [gKey]: !gOpen }))}
+                                            className="px-1 -mx-1"
+                                          />
+                                        )}
+                                        <Disclosure open={gOpen}>
+                                          <div className="space-y-2 pt-0.5">
+                                            {gr.items.map(renderUnit)}
+                                          </div>
+                                        </Disclosure>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               </Disclosure>
                             </div>

@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { buildInsightsAnalysis } from "./insightsAnalysis";
 import { resolveLimits, statusForResult, formatLimits } from "./referenceRange";
 import { ageFromDob } from "./profile";
-import { catalogueMarkers, groupLabel } from "./catalogue";
+import { catalogueMarkers, catalogueUnits, groupPathLabel, unitLabel } from "./catalogue";
 
 const LOCALES = { en: enUS, ar };
 
@@ -138,7 +138,19 @@ export async function generateCollectiveInsights({ markers, results, lang = "en"
     keyFindings: analysis.keyFindings,
     trends: analysis.trends,
     dataQuality: analysis.dataQuality,
-    markers: catalogueMarkers(markers).map(m => ({ name: m.name, category: m.category, subcategory: m.subcategory || null, group: groupLabel(m.category, m.subcategory, "en"), unit: m.unit }))
+    // Families are sent as one marker carrying both forms, so the model can never
+    // count the absolute count and the percentage as two markers.
+    markers: catalogueUnits(catalogueMarkers(markers)).map(u => ({
+      name: unitLabel(u, "en"),
+      category: u.marker.category,
+      subcategory: u.marker.subcategory || null,
+      group: groupPathLabel(u.marker.category, u.marker.subcategory, u.marker.group_key, "en"),
+      unit: u.marker.unit,
+      family: u.kind === "family" ? u.key : null,
+      forms: u.kind === "family"
+        ? { absolute: u.absolute?.name || null, percent: u.percent?.name || null }
+        : null
+    }))
   });
 
   const narrative = res?.data;

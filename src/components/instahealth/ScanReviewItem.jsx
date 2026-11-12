@@ -46,6 +46,24 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
     });
   };
 
+  // The value printed on the report belongs to one form of the cell type; this
+  // moves the row to the other form and asks the member to check the limits.
+  const switchForm = () => {
+    const sib = result.sibling;
+    if (!sib) return;
+    onChange({
+      ...result,
+      marker_id: sib.id,
+      matched_marker_name: sib.name,
+      marker_form: sib.form,
+      catalogue_unit: sib.unit,
+      sibling: { id: result.marker_id, name: result.matched_marker_name, unit: result.catalogue_unit, form: result.marker_form },
+      reference_uncertain: true,
+      form_uncertain: false,
+      range_source: result.range_source === "standard" ? "manual" : result.range_source
+    });
+  };
+
   // "Upper limit 200" / "Lower limit 30, Upper limit 100" for the grey note.
   const limitWords = [];
   if (numOrNull(result.lower_limit) != null) limitWords.push(`${t("scan.lowerLimit")} ${result.lower_limit}`);
@@ -60,6 +78,11 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <p className="font-semibold text-slate-900 truncate" dir="auto">{result.matched_marker_name || result.marker_name}</p>
+            {(result.marker_form === "absolute" || result.marker_form === "percent") && (
+              <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
+                {result.marker_form === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}
+              </span>
+            )}
             <button onClick={onRemove} className="text-slate-300 hover:text-rose-500 shrink-0" aria-label={t("scan.removeTier")}>
               <Trash2 className="w-4 h-4" />
             </button>
@@ -199,6 +222,43 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
         )}
         {result.unit_mismatch && result.catalogue_unit && (
           <p className="text-[10px] font-semibold text-amber-700">{fillText(t("scan.unitDiffers"), { unit: result.catalogue_unit })}</p>
+        )}
+        {result.unit_unknown && (
+          <p className="text-[10px] font-semibold text-amber-700">{t("scan.unitUnknown")}</p>
+        )}
+        {result.unit_note && (
+          <p className="text-[10px] font-semibold text-sky-700">
+            {fillText(t("scan.converted"), { value: result.printed_value ?? result.value, unit: result.printed_unit || "" })}
+          </p>
+        )}
+        {!result.unit_note && result.printed_unit && result.printed_unit !== result.unit && (
+          <p className="text-[10px] text-slate-500">
+            {fillText(t("scan.asPrinted"), { value: result.printed_value ?? result.value, unit: result.printed_unit })}
+          </p>
+        )}
+        {(result.sibling || result.form_uncertain) && (
+          <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+            {result.form_uncertain && (
+              <span className="text-[10px] font-semibold text-amber-700">{t("scan.verifyForm")}</span>
+            )}
+            <span className="ms-auto inline-flex rounded-full bg-slate-100 p-0.5">
+              {[
+                { form: "absolute", label: t("scan.formAbsolute") },
+                { form: "percent", label: t("scan.formPercent") }
+              ].map((o) => (
+                <button
+                  key={o.form}
+                  type="button"
+                  onClick={() => o.form !== result.marker_form && switchForm()}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition ${
+                    result.marker_form === o.form ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </span>
+          </div>
         )}
         {printed && (
           <p className="text-[10px] leading-relaxed text-slate-500" dir="auto">

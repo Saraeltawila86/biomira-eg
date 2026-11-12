@@ -1,10 +1,10 @@
 import { groupByCategory } from "@/lib/catalogue";
-import { CategoryHeader } from "../GroupHeaders";
+import { CategoryHeader, GroupHeader, SubcategoryHeader } from "../GroupHeaders";
 
-/** An insight card whose entries are organised by category. items: [{ category, text }] */
+/** An insight card whose entries are organised by category (and group when known). items: [{ category, text }] */
 export default function InsightGroupedSection({ icon: Icon, title, items = [], tone = "text-primary", bg = "bg-primary/10" }) {
   if (!items.length) return null;
-  const groups = groupByCategory(items, (item) => ({ category: item.category }));
+  const groups = groupByCategory(items, (item) => ({ category: item.category, subcategory: item.subcategory, group: item.group }));
   return (
     <div className="bg-white rounded-2xl p-4">
       <div className="flex items-center gap-2 mb-3">
@@ -17,14 +17,26 @@ export default function InsightGroupedSection({ icon: Icon, title, items = [], t
         {groups.map((g) => (
           <section key={g.category}>
             <CategoryHeader category={g.category} className="mb-1.5" />
-            <ul className="space-y-2">
-              {g.subcategories.flatMap((s) => s.items).map((item, index) => (
-                <li key={index} className="text-sm text-slate-600 flex items-start gap-2">
-                  <span className="text-slate-300 mt-0.5">•</span>
-                  <span dir="auto">{item.text}</span>
-                </li>
+            <div className="space-y-2">
+              {g.subcategories.map((s) => (
+                <div key={s.key || "none"} className="space-y-1.5">
+                  {s.key && <SubcategoryHeader category={g.category} subcategory={s.key} className="mb-1" />}
+                  {s.groups.map((gr) => (
+                    <div key={gr.key || "none"} className="space-y-1.5">
+                      {gr.key && <GroupHeader category={g.category} subcategory={s.key} group={gr.key} className="mb-1" />}
+                      <ul className="space-y-2">
+                        {gr.items.map((item, index) => (
+                          <li key={index} className="text-sm text-slate-600 flex items-start gap-2">
+                            <span className="text-slate-300 mt-0.5">•</span>
+                            <span dir="auto">{item.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         ))}
       </div>

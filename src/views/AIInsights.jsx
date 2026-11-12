@@ -55,7 +55,7 @@ export default function AIInsights() {
   // Places a finding / education entry in its catalogue group (also for insights saved before categories existed).
   const groupOfMarker = (markerId, name) => {
     const m = catalogueRows.find((x) => x.id === markerId) || matchMarker(name, markerIndex);
-    return m ? { category: m.category, subcategory: m.subcategory } : { category: OTHER_CATEGORY };
+    return m ? { category: m.category, subcategory: m.subcategory, group: m.group_key || null } : { category: OTHER_CATEGORY };
   };
 
   const profile = { date_of_birth: user?.date_of_birth || null, gender: user?.gender || null };
@@ -151,7 +151,7 @@ export default function AIInsights() {
 
   const narrative = payload?.narrative || {};
   const education = (narrative.education || []).map((entry) => ({
-    category: groupOfMarker(null, entry.marker).category,
+    ...groupOfMarker(null, entry.marker),
     text: `${entry.marker}: ${entry.explanation}`
   }));
   // Newer insights tag each related-markers note with its category; older ones are plain text.

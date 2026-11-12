@@ -32,6 +32,11 @@ export default function ManualEntry() {
   const [saving, setSaving] = useState(false);
 
   const selected = catalogue.find(m => m.id === form.markerId);
+  // A cell type with an absolute count and a percentage: both forms are picked
+  // here, so the member chooses which one the result is.
+  const forms = selected?.family_key
+    ? catalogue.filter(m => m.family_key === selected.family_key)
+    : [];
   const limits = {
     lower: form.refLower === "" ? null : Number(form.refLower),
     upper: form.refUpper === "" ? null : Number(form.refUpper)
@@ -92,6 +97,8 @@ export default function ManualEntry() {
         subcategory: selected.subcategory,
         value: Number(form.value),
         unit: form.unit || selected.unit,
+        printed_value: Number(form.value),
+        printed_unit: form.unit || selected.unit,
         test_date: form.test_date,
         status,
         source: "MANUAL",
@@ -137,6 +144,25 @@ export default function ManualEntry() {
               <div>
                 <label className="text-sm font-medium text-slate-700">{t("manual.biomarker")}</label>
                 <MarkerPicker markers={catalogue} value={form.markerId} onChange={pickMarker} placeholder={t("manual.selectMarker")} />
+                {forms.length > 1 && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] font-medium text-slate-400">{t("scan.formAbsolute")} / {t("scan.formPercent")}</span>
+                    <span className="ms-auto inline-flex rounded-full bg-slate-100 p-0.5">
+                      {forms.map(m => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => pickMarker(m)}
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition ${
+                            m.id === form.markerId ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+                          }`}
+                        >
+                          {m.marker_form === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div>

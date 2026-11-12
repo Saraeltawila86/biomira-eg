@@ -17,7 +17,7 @@ import StatusLegend from "@/components/instahealth/StatusLegend";
 import DoctorReport from "@/components/instahealth/DoctorReport";
 import GuestBanner from "@/components/instahealth/GuestBanner";
 import ContactStrip from "@/components/instahealth/ContactStrip";
-import { CATALOGUE_CATEGORY_KEYS, catalogueCounts, catalogueMarkers, linkResults } from "@/lib/catalogue";
+import { CATALOGUE_CATEGORY_KEYS, catalogueCounts, catalogueMarkers, catalogueUnits, countingResultFor, linkResults, unitStatus } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
 import { statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
@@ -102,7 +102,12 @@ export default function Dashboard() {
     return latest ? statusForResult(latest, m) : "NOT_TESTED";
   };
 
-  const summary = catalogueCounts(catalogue, getStatus);
+  // One entry per marker as the member counts it: a cell type with an absolute
+  // count and a percentage is a single marker, counted by its absolute count.
+  const units = catalogueUnits(catalogue);
+  const unitStatusOf = (unit) => unitStatus(unit, linked.history);
+
+  const summary = catalogueCounts(units, unitStatusOf);
   const counts = {
     OPTIMAL: summary.overall.OPTIMAL,
     SLIGHTLY_OUTSIDE: summary.overall.SLIGHTLY_OUTSIDE,
@@ -129,7 +134,9 @@ export default function Dashboard() {
   // Category breakdown: markers tested out of the category's catalogue total.
   const categoryData = CATALOGUE_CATEGORY_KEYS.map(cat => {
     const c = summary.byCategory[cat];
-    const catMarkers = catalogue.filter(m => m.category === cat).map(m => ({ ...m, status: getStatus(m) }));
+    const catMarkers = units
+      .filter(u => u.marker.category === cat)
+      .map(u => ({ ...u.marker, status: unitStatusOf(u) }));
     return {
       name: cat,
       markers: catMarkers,
@@ -140,9 +147,10 @@ export default function Dashboard() {
     };
   });
 
-  // Priority focus: markers needing attention or slightly outside
-  const priorityMarkers = catalogue
-    .map(m => ({ marker: m, result: latestByMarkerId[m.id], status: getStatus(m) }))
+  // Priority focus: markers needing attention or slightly outside (one entry per
+  // marker family, showing the result it is counted by).
+  const priorityMarkers = units
+    .map(u => ({ marker: u.marker, result: countingResultFor(u, linked.history)?.result || null, status: unitStatusOf(u) }))
     .filter(({ status }) => status === "NEEDS_ATTENTION" || status === "SLIGHTLY_OUTSIDE")
     .sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3))
     .slice(0, 3);

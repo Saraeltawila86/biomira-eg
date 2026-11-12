@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { categoryLabel, subcategoryLabel } from "@/lib/catalogue";
+import { categoryLabel, subcategoryLabel, subgroupLabel } from "@/lib/catalogue";
 import { useI18n } from "@/lib/i18n";
 import { NEUTRAL_HEADING, NEUTRAL_TONE, categoryIcon, categoryTone } from "./catalogueStyle";
 
@@ -85,9 +85,39 @@ export function CategoryHeader({ category, note, open, onToggle, neutral = false
 }
 
 /**
- * Sub-category heading. Collapsible (with `onToggle`) on the markers page, plain
- * elsewhere; `neutral` renders it in dark grey instead of the light grey default.
+ * Third-level group heading (e.g. "White Cell Differential" inside Blood Count
+ * (CBC)). Collapsible like the sub-category heading, slightly stronger wording.
  */
+export function GroupHeader({ category, subcategory, group, note, open, onToggle, className = "" }) {
+  const { lang } = useI18n();
+  if (!group) return null;
+  const label = subgroupLabel(category, subcategory, group, lang);
+  const hasNote = note != null && note !== "";
+
+  if (onToggle) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={!!open}
+        className={`w-full flex items-center gap-2 min-h-[40px] px-2 py-1.5 rounded-lg text-start transition active:bg-gray-100 dark:active:bg-gray-700/60 ${className}`}
+      >
+        <span className="flex-1 min-w-0 text-start">
+          <span className="block text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300 truncate">{label}</span>
+          {hasNote && <span className="block text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{note}</span>}
+        </span>
+        <ToggleLabel open={open} compact />
+      </button>
+    );
+  }
+
+  return (
+    <div className={`flex items-center justify-between gap-2 px-1 ${className}`}>
+      <span className="text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300">{label}</span>
+      {hasNote && <span className="text-[10px] text-gray-500 dark:text-gray-400">{note}</span>}
+    </div>
+  );
+}
 export function SubcategoryHeader({ category, subcategory, note, open, onToggle, neutral = false, className = "" }) {
   const { lang } = useI18n();
   if (!subcategory) return null;

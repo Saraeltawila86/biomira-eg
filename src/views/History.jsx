@@ -12,10 +12,10 @@ import StatusLegend from "@/components/instahealth/StatusLegend";
 import { getTrendColor } from "@/lib/healthUtils";
 import { referenceDisplay, statusForResult } from "@/lib/referenceRange";
 import CategoryBadge from "@/components/instahealth/CategoryBadge";
-import { SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import { GroupHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
 import {
-  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, categoryLabel, groupByCategory, groupOf,
-  linkResults, markerMatchesSearch
+  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, catalogueUnits, categoryLabel,
+  groupByCategory, groupOf, linkResults, markerMatchesSearch, unitStatus
 } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
 import { openAttachment } from "@/lib/attachment";
@@ -64,7 +64,9 @@ export default function History() {
   const tabs = [...CATALOGUE_CATEGORY_KEYS, ...(hasOther ? [OTHER_CATEGORY] : [])];
   const tabLabel = (tab) => categoryLabel(tab, lang);
   const statusOf = (m) => (linked.latest.get(m.id) ? statusForResult(linked.latest.get(m.id), m) : "NOT_TESTED");
-  const summary = catalogueCounts(catalogue, statusOf);
+  // Totals count marker families once (a cell type with an absolute count and a
+  // percentage is one marker), exactly like the Dashboard and the markers page.
+  const summary = catalogueCounts(catalogueUnits(catalogue), (u) => unitStatus(u, linked.history));
 
   // Searching looks across every category (names and aliases); otherwise one tab at a time.
   const filtered = shown.filter(m => (query ? markerMatchesSearch(m, query) : m.category === activeCat));
@@ -74,7 +76,10 @@ export default function History() {
     if (query) groupedFiltered.push({ type: "category", category: g.category });
     for (const sub of g.subcategories) {
       if (sub.key) groupedFiltered.push({ type: "header", category: g.category, subcategory: sub.key });
-      for (const m of sub.items) groupedFiltered.push({ type: "marker", marker: m });
+      for (const gr of sub.groups) {
+        if (gr.key) groupedFiltered.push({ type: "group", category: g.category, subcategory: sub.key, group: gr.key });
+        for (const m of gr.items) groupedFiltered.push({ type: "marker", marker: m });
+      }
     }
   }
 
@@ -187,6 +192,9 @@ export default function History() {
               }
               if (item.type === "header") {
                 return <SubcategoryHeader key={`h-${gi}`} category={item.category} subcategory={item.subcategory} className="mt-4 mb-1" />;
+              }
+              if (item.type === "group") {
+                return <GroupHeader key={`g-${gi}`} category={item.category} subcategory={item.subcategory} group={item.group} className="mt-3 mb-1" />;
               }
               const m = item.marker;
               const rs = resultsFor(m);

@@ -3,9 +3,9 @@ import { useI18n } from "@/lib/i18n";
 import { fill, statusClassName, statusLabel, useNumberFormat } from "./insightFormat";
 import { formatLimits } from "@/lib/referenceRange";
 import { groupByCategory } from "@/lib/catalogue";
-import { CategoryHeader, SubcategoryHeader } from "../GroupHeaders";
+import { CategoryHeader, GroupHeader, SubcategoryHeader } from "../GroupHeaders";
 
-/** Key findings grouped Category > Sub-category (older payloads are placed via the catalogue). */
+/** Key findings grouped Category > Sub-category > group (older payloads are placed via the catalogue). */
 export default function InsightFindings({ findings = [], groupOfMarker = () => ({}) }) {
   const { t, formatDate } = useI18n();
   const fmt = useNumberFormat();
@@ -21,16 +21,26 @@ export default function InsightFindings({ findings = [], groupOfMarker = () => (
       </div>
 
       <div className="space-y-4">
-        {groupByCategory(findings, (f) => (f.category ? { category: f.category, subcategory: f.subcategory } : groupOfMarker(f.markerId, f.marker))).map((g) => (
+        {groupByCategory(findings, (f) => (f.category ? { category: f.category, subcategory: f.subcategory, group: f.groupKey || null } : groupOfMarker(f.markerId, f.marker))).map((g) => (
         <section key={g.category}>
         <CategoryHeader category={g.category} className="mb-2" />
         {g.subcategories.map((sub) => (
         <div key={sub.key || "none"} className="space-y-2.5 mb-2.5">
         <SubcategoryHeader category={g.category} subcategory={sub.key} />
-        {sub.items.map((finding) => (
+        {sub.groups.map((gr) => (
+        <div key={gr.key || "none"} className="space-y-2.5">
+        {gr.key && <GroupHeader category={g.category} subcategory={sub.key} group={gr.key} className="mb-1" />}
+        {gr.items.map((finding) => (
           <div key={`${finding.markerId}-${finding.testDate}`} className="rounded-xl border border-slate-100 p-3">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-semibold text-slate-900">{finding.marker}</p>
+              <p className="text-sm font-semibold text-slate-900">
+                {finding.marker}
+                {(finding.markerForm === "absolute" || finding.markerForm === "percent") && (
+                  <span className="ms-1.5 text-[10px] font-semibold text-slate-400">
+                    {finding.markerForm === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}
+                  </span>
+                )}
+              </p>
               <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${statusClassName(finding.status)}`}>
                 {statusLabel(t, finding.status)}
               </span>
@@ -58,7 +68,16 @@ export default function InsightFindings({ findings = [], groupOfMarker = () => (
                 {formatDate(finding.testDate, { day: "numeric", month: "short", year: "numeric" })}
               </p>
             )}
+            {Array.isArray(finding.supporting) && finding.supporting.length > 0 && (
+              <p className="text-[11px] text-slate-400 mt-1" dir="auto">
+                {finding.supporting
+                  .map((s) => `${s.form === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}: ${s.value} ${s.unit || ""}`.trim())
+                  .join(" · ")}
+              </p>
+            )}
           </div>
+        ))}
+        </div>
         ))}
         </div>
         ))}

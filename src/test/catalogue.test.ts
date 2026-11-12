@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogueCounts, defaultRangeRow, linkResults, matchMarker, normalizeRangeInput, standardLimitsFor, standardLimitsForUnit,
+  catalogueCounts, catalogueUnits, defaultRangeRow, linkResults, matchMarker, normalizeRangeInput, standardLimitsFor, standardLimitsForUnit,
 } from "@/lib/catalogue";
 
 const marker = (over: Record<string, unknown>) => ({
@@ -73,7 +73,9 @@ describe("counts come from the catalogue only", () => {
   });
 
   it("totals ignore uncategorized tests and old non-catalogue markers", () => {
-    const counts = catalogueCounts(all, (m: { id: string }) => (linked.latest.get(m.id) ? "NEEDS_ATTENTION" : "NOT_TESTED"));
+    const counts = catalogueCounts(catalogueUnits(all), (u: { marker: { id: string } }) =>
+      linked.latest.get(u.marker.id) ? "NEEDS_ATTENTION" : "NOT_TESTED"
+    );
     expect(counts.overall.total).toBe(4);
     expect(counts.overall.tested).toBe(1);
     expect(counts.byCategory["Core"]).toMatchObject({ total: 2, tested: 1, outOfRange: 1 });
