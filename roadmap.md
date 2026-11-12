@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Brand existing sign-in, signup and password pages for Biomira; verified public site access, mobile layout, real invalid-password rejection and existing member History access without replacing authentication
 - [x] Base44 dependency audit (code, backend, DB, auth, storage, functions, env, deploy)
 - [x] Replace runtime Base44 dependencies (last image fallback; AI moved to Gemini)
 - [x] Data migration status reviewed

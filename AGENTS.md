@@ -31,6 +31,7 @@ use the editor.
 
 ## Project rules (Biomira, migrated from Base44)
 
+- Account screens reuse the existing auth API adapter and shared AuthLayout; branding changes must not replace session handling or OAuth integrations, so member credentials and provider login remain compatible.
 - Screens live in `src/views/` and are mounted by thin TanStack route files in `src/routes/`; migrated code imports routing helpers from `@/lib/router` (a react-router-style shim over TanStack) so source screens stay unchanged.
 - All data access goes through `src/api/client.js`, which keeps the old Base44 call shapes over Lovable Cloud tables; add new entity mappings there rather than calling the database ad hoc in screens.
 - AI calls go through `src/lib/server/ai.server.ts` (single Gemini model constant, chat-completions surface) so every AI feature shares one server-side model choice.

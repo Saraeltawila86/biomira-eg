@@ -118,7 +118,7 @@ export default function Register() {
     return (
       <AuthLayout
         icon={Mail}
-        title="Verify your email"
+        title="Verify your Biomira email"
         subtitle={`We sent a verification email to ${email}. Open the link in it, or enter the 6-digit code if your email shows one.`}
       >
         {error && (
@@ -171,8 +171,8 @@ export default function Register() {
   return (
     <AuthLayout
       icon={UserPlus}
-      title="Create your account"
-      subtitle="Sign up to get started"
+      title="Create your Biomira account"
+      subtitle="Keep your lab results and health journey together"
       footer={
         <>
           Already have an account?{" "}
@@ -180,7 +180,7 @@ export default function Register() {
             to={"/login" + (safeReturnTo() !== "/" ? "?returnTo=" + encodeURIComponent(safeReturnTo()) : "")}
             className="text-primary font-medium hover:underline"
           >
-            Log in
+            Sign in to Biomira
           </Link>
         </>
       }
