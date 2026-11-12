@@ -2,8 +2,11 @@ import { Stethoscope } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { fill, statusClassName, statusLabel, useNumberFormat } from "./insightFormat";
 import { formatLimits } from "@/lib/referenceRange";
+import { groupByCategory } from "@/lib/catalogue";
+import { CategoryHeader, SubcategoryHeader } from "../GroupHeaders";
 
-export default function InsightFindings({ findings = [] }) {
+/** Key findings grouped Category > Sub-category (older payloads are placed via the catalogue). */
+export default function InsightFindings({ findings = [], groupOfMarker = () => ({}) }) {
   const { t, formatDate } = useI18n();
   const fmt = useNumberFormat();
   if (!findings.length) return null;
@@ -17,8 +20,14 @@ export default function InsightFindings({ findings = [] }) {
         <h2 className="font-bold text-slate-900 text-sm">{t("insights.keyFindings")}</h2>
       </div>
 
-      <div className="space-y-2.5">
-        {findings.map((finding) => (
+      <div className="space-y-4">
+        {groupByCategory(findings, (f) => (f.category ? { category: f.category, subcategory: f.subcategory } : groupOfMarker(f.markerId, f.marker))).map((g) => (
+        <section key={g.category}>
+        <CategoryHeader category={g.category} className="mb-2" />
+        {g.subcategories.map((sub) => (
+        <div key={sub.key || "none"} className="space-y-2.5 mb-2.5">
+        <SubcategoryHeader category={g.category} subcategory={sub.key} />
+        {sub.items.map((finding) => (
           <div key={`${finding.markerId}-${finding.testDate}`} className="rounded-xl border border-slate-100 p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-semibold text-slate-900">{finding.marker}</p>
@@ -50,6 +59,10 @@ export default function InsightFindings({ findings = [] }) {
               </p>
             )}
           </div>
+        ))}
+        </div>
+        ))}
+        </section>
         ))}
       </div>
     </div>

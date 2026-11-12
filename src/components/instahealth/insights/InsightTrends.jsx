@@ -1,6 +1,8 @@
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { fill, useNumberFormat } from "./insightFormat";
+import { groupByCategory } from "@/lib/catalogue";
+import { CategoryHeader, SubcategoryHeader } from "../GroupHeaders";
 
 const DIRECTIONS = {
   up: { Icon: TrendingUp, color: "text-rose-500", key: "insights.trendUp" },
@@ -8,7 +10,7 @@ const DIRECTIONS = {
   stable: { Icon: Minus, color: "text-slate-400", key: "insights.trendSame" }
 };
 
-export default function InsightTrends({ trends = [] }) {
+export default function InsightTrends({ trends = [], groupOfMarker = () => ({}) }) {
   const { t, formatDate } = useI18n();
   const fmt = useNumberFormat();
   if (!trends.length) return null;
@@ -24,8 +26,14 @@ export default function InsightTrends({ trends = [] }) {
         <h2 className="font-bold text-slate-900 text-sm">{t("insights.trends")}</h2>
       </div>
 
-      <div className="space-y-2.5">
-        {trends.map((trend) => {
+      <div className="space-y-4">
+        {groupByCategory(trends, (tr) => (tr.category ? { category: tr.category, subcategory: tr.subcategory } : groupOfMarker(tr.markerId, tr.marker))).map((g) => (
+        <section key={g.category}>
+        <CategoryHeader category={g.category} className="mb-2" />
+        {g.subcategories.map((sub) => (
+        <div key={sub.key || "none"} className="space-y-2.5 mb-2.5">
+        <SubcategoryHeader category={g.category} subcategory={sub.key} />
+        {sub.items.map((trend) => {
           const direction = DIRECTIONS[trend.direction] || DIRECTIONS.stable;
           const Icon = direction.Icon;
           return (
@@ -45,6 +53,10 @@ export default function InsightTrends({ trends = [] }) {
             </div>
           );
         })}
+        </div>
+        ))}
+        </section>
+        ))}
       </div>
     </div>
   );

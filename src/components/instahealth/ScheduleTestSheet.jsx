@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { api } from "@/api/client";
+import MarkerPicker from "./MarkerPicker";
+import { loadMarkers } from "@/lib/catalogueClient";
+import { catalogueMarkers } from "@/lib/catalogue";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -15,10 +18,8 @@ export default function ScheduleTestSheet({ open, onClose, onSaved }) {
 
   useEffect(() => {
     if (open) {
-      api.entities.Marker.list("display_order", 50).then(m => {
-        setMarkers(m);
-        if (m.length && !markerId) setMarkerId(m[0].id);
-      });
+      // Every catalogue marker, chosen through the grouped, searchable picker.
+      loadMarkers().then(all => setMarkers(catalogueMarkers(all)));
       setDate(new Date().toISOString().slice(0, 10));
       setTime("08:00");
     }
@@ -60,12 +61,7 @@ export default function ScheduleTestSheet({ open, onClose, onSaved }) {
         <div className="px-5 py-5 space-y-4">
           <div>
             <label className="text-sm font-medium text-slate-700">{t("schedule.marker")}</label>
-            <div className="relative mt-1.5">
-              <select value={markerId} onChange={e => setMarkerId(e.target.value)}
-                className="w-full appearance-none px-4 py-3 pr-10 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white">
-                {markers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </div>
+            <MarkerPicker markers={markers} value={markerId} onChange={(m) => setMarkerId(m.id)} />
           </div>
           <div>
             <label className="text-sm font-medium text-slate-700">{t("schedule.date")}</label>

@@ -117,6 +117,14 @@ export default function Settings() {
             {t("settings.adminConsole")}
           </button>
         )}
+        {canAdmin && (
+          <button
+            onClick={() => navigate("/admin/ranges")}
+            className="w-full mt-2 py-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-semibold text-sm"
+          >
+            {t("settings.standardRanges")}
+          </button>
+        )}
 
         {!isAuthenticated && (
           <button

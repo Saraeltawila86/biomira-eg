@@ -2,6 +2,7 @@
 export const CATALOGUE_STRINGS = {
   en: {
     "catalogue.search": "Search by name or alias",
+    "settings.standardRanges": "Standard Reference Ranges",
     "catalogue.all": "All",
     "catalogue.testedOf": "{tested} of {total} tested",
     "catalogue.ofTotal": "{n} of {total}",
@@ -37,6 +38,7 @@ export const CATALOGUE_STRINGS = {
   },
   ar: {
     "catalogue.search": "ابحث بالاسم أو الاسم البديل",
+    "settings.standardRanges": "النطاقات المرجعية القياسية",
     "catalogue.all": "الكل",
     "catalogue.testedOf": "تم فحص {tested} من {total}",
     "catalogue.ofTotal": "{n} من {total}",

@@ -4,7 +4,7 @@
 import { invokeLLM } from "./ai.server";
 
 export async function healthInsights(body: any) {
-    const { markerName, markerUnit, optimalLower, optimalUpper, referenceLabel, results, language } = body;
+    const { markerName, markerGroup, markerUnit, optimalLower, optimalUpper, referenceLabel, results, language } = body;
     const langDirective = language === 'ar' ? 'Respond only in Arabic.' : 'Respond only in English.';
 
     const prompt = `You are a wellness information assistant, NOT a doctor. You must NEVER diagnose any medical condition and NEVER suggest, name, or recommend any medication, supplement dosage, or treatment. Stay strictly within these three categories:
@@ -15,7 +15,7 @@ export async function healthInsights(body: any) {
 ${langDirective}
 Use ONLY the results listed below, which come from this user's own uploaded lab reports. Never invent, assume, guess or add a result, a value or a date that is not present below.
 
-Marker: ${markerName}
+Marker: ${markerName}${markerGroup ? ` (${markerGroup})` : ''}
 Unit: ${markerUnit}
 Reference limits supplied by the app: ${optimalLower != null ? `lower ${optimalLower} ` : ''}${optimalUpper != null ? `upper ${optimalUpper}` : ''}${optimalLower == null && optimalUpper == null ? 'none stored' : ''} ${markerUnit}
 Printed reference text (context only): ${referenceLabel || 'not printed'}
@@ -74,7 +74,8 @@ export async function collectiveInsights(body: any) {
               .filter(Boolean)
               .join(', ');
             const printed = f.referenceLabel ? ` | printed reference text: "${f.referenceLabel}"` : '';
-            return `- ${f.marker}: ${f.value} ${f.unit || ''} | reference limits given by the app: ${
+            const group = f.category ? ` [${[f.category, f.subcategory].filter(Boolean).join(' › ')}]` : '';
+            return `- ${f.marker}${group}: ${f.value} ${f.unit || ''} | reference limits given by the app: ${
               bounds || 'none stored'
             }${printed} | app status: ${f.status}${distance} | result date: ${f.testDate}`;
           })
@@ -86,7 +87,7 @@ export async function collectiveInsights(body: any) {
       ? trendList
           .map(
             (tr: any) =>
-              `- ${tr.marker}: ${tr.direction} (previous ${tr.previous?.value} ${tr.unit || ''} on ${
+              `- ${tr.marker}${tr.category ? ` [${[tr.category, tr.subcategory].filter(Boolean).join(' › ')}]` : ''}: ${tr.direction} (previous ${tr.previous?.value} ${tr.unit || ''} on ${
                 tr.previous?.date
               } → latest ${tr.latest?.value} ${tr.unit || ''} on ${tr.latest?.date})`
           )
@@ -104,7 +105,7 @@ export async function collectiveInsights(body: any) {
     const dqBlock = dq.length ? dq.join('\n') : 'No data quality problems were detected.';
 
     const markersBlock = (Array.isArray(markers) ? markers : [])
-      .map((m: any) => `- ${m.name} (${m.category}): ${m.unit || ''}`)
+      .map((m: any) => `- ${m.name} (${m.group || m.category}): ${m.unit || ''}`)
       .join('\n');
 
     const age = Number(patient?.age);
@@ -118,7 +119,7 @@ export async function collectiveInsights(body: any) {
     const prompt = `You write educational health information for a patient, using ONLY data the app has already computed below. You are not a doctor and you do not give medical advice.
 
 APP-COMPUTED SUMMARY (these numbers are final — never change, recompute or estimate them):
-- Supported markers the app tracks: ${total}
+- Supported markers in the Biomira catalogue: ${total} (the only total you may mention)
 - Markers tested (distinct supported markers with at least one saved result): ${tested}
 - Normal: ${optimal}
 - Slightly outside the reference range: ${slightlyOutside}
@@ -135,7 +136,7 @@ ${dqBlock}
 
 ${patientBlock}
 
-SUPPORTED MARKERS (name, category, unit):
+SUPPORTED MARKERS (name, category › sub-category, unit):
 ${markersBlock}
 
 ${langDirective}
@@ -152,7 +153,7 @@ STRICT RULES (follow every one of them):
 Write exactly these fields:
 1. "overview": two to four calm sentences summarising the picture. Say that ${tested} of ${total} supported markers have been tested (never a different total), mention how many are normal, slightly outside and needing attention using only the summary above. End with the note described in the rules.
 2. "education": one entry per marker listed under KEY FINDINGS. Explain in one or two simple sentences what that marker generally measures and what it can commonly be associated with, as general information only (for example "Ferritin reflects the body's iron stores"). Never conclude a cause.
-3. "relatedMarkers": short notes where several results together are worth discussing with a doctor (for example two related markers both low), without concluding what the cause is. Empty array if nothing applies.
+3. "relatedMarkers": short notes where several results together are worth discussing with a doctor (for example two related markers both low), without concluding what the cause is. Each entry has "category" (the catalogue category of the markers involved: Core, Lipids or Nutrients) and "note". Use the marker names exactly as listed above. Empty array if nothing applies.
 4. "lifestyle": general, non-prescriptive wellbeing and nutrition information only (for example "foods commonly rich in iron include..."). No doses, no treatment plans, no supplements.
 5. "questions": three to five short questions the patient can bring to a consultation with their doctor.
 6. "followUp": when to consider retesting or speaking to a healthcare professional, including a clear recommendation to see a doctor promptly for any result marked "Needs attention".
@@ -177,7 +178,17 @@ Return only the JSON object described by the schema.`;
               required: ['marker', 'explanation']
             }
           },
-          relatedMarkers: { type: 'array', items: { type: 'string' } },
+          relatedMarkers: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                category: { type: 'string', enum: ['Core', 'Lipids', 'Nutrients'] },
+                note: { type: 'string' }
+              },
+              required: ['category', 'note']
+            }
+          },
           lifestyle: { type: 'array', items: { type: 'string' } },
           questions: { type: 'array', items: { type: 'string' } },
           followUp: { type: 'array', items: { type: 'string' } }

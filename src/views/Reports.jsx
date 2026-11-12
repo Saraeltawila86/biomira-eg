@@ -1,20 +1,27 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router";
-import { FileText, Loader2, UploadCloud } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, Loader2, UploadCloud } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
+import StatusBadge from "@/components/instahealth/StatusBadge";
+import CategoryBadge from "@/components/instahealth/CategoryBadge";
+import { CategoryHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
 import { openAttachment } from "@/lib/attachment";
+import { catalogueMarkers, groupByCategory, linkResults } from "@/lib/catalogue";
+import { loadMarkers } from "@/lib/catalogueClient";
+import { referenceDisplay, statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 
-/** One entry per uploaded lab report file, built from the results it produced. */
+/** One entry per uploaded lab report file, with its results grouped Category > Sub-category. */
 export default function Reports() {
   const navigate = useNavigate();
   const { t, formatDate } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [openUrl, setOpenUrl] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -24,17 +31,21 @@ export default function Reports() {
           setReports([]);
           return;
         }
-        const page = await api.entities.TestResult.filter(
-          { created_by_id: user?.id },
-          { sort: "-test_date", limit: 500 }
-        );
+        const [markers, page] = await Promise.all([
+          loadMarkers(),
+          api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
+        ]);
+        const items = page.items || [];
+        const linked = linkResults(markers, items);
+        const byId = Object.fromEntries([...catalogueMarkers(markers), ...linked.customMarkers].map(m => [m.id, m]));
         const grouped = new Map();
-        for (const r of page.items || []) {
+        for (const r of items) {
           if (!r.attachment_url) continue;
+          const marker = byId[linked.markerIdOf(r)] || null;
           const entry =
             grouped.get(r.attachment_url) ||
-            { url: r.attachment_url, count: 0, first: r.test_date, last: r.test_date, lab: "" };
-          entry.count += 1;
+            { url: r.attachment_url, rows: [], first: r.test_date, last: r.test_date, lab: "" };
+          entry.rows.push({ result: r, marker });
           if (r.test_date && r.test_date < entry.first) entry.first = r.test_date;
           if (r.test_date && r.test_date > entry.last) entry.last = r.test_date;
           if (!entry.lab && r.laboratory_name) entry.lab = r.laboratory_name;
@@ -73,27 +84,77 @@ export default function Reports() {
           </div>
         ) : (
           <div className="mt-5 space-y-2.5">
-            {reports.map((report) => (
-              <button
-                key={report.url}
-                onClick={() => openAttachment(report.url)}
-                className="w-full bg-white rounded-2xl p-4 flex items-center gap-3 text-start"
-              >
-                <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-primary" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-semibold text-slate-900">
-                    {report.lab || t("reports.title")}
-                  </span>
-                  <span className="block text-xs text-slate-400 mt-0.5">
-                    {formatDate(report.last, { month: "short", day: "numeric", year: "numeric" })} ·{" "}
-                    {report.count} {t("reports.resultCount")}
-                  </span>
-                </span>
-                <span className="text-xs font-medium text-primary shrink-0">{t("reports.open")}</span>
-              </button>
-            ))}
+            {reports.map((report) => {
+              const open = openUrl === report.url;
+              const groups = groupByCategory(report.rows, (row) => ({
+                category: row.marker?.category || row.result.category,
+                subcategory: row.marker ? row.marker.subcategory : row.result.subcategory
+              }));
+              return (
+                <div key={report.url} className="bg-white rounded-2xl overflow-hidden">
+                  <button
+                    onClick={() => setOpenUrl(open ? null : report.url)}
+                    aria-expanded={open}
+                    className="w-full p-4 flex items-center gap-3 text-start"
+                  >
+                    <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                      <FileText className="w-5 h-5 text-primary" />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-semibold text-slate-900 truncate">
+                        {report.lab || t("reports.title")}
+                      </span>
+                      <span className="block text-xs text-slate-400 mt-0.5">
+                        {formatDate(report.last, { month: "short", day: "numeric", year: "numeric" })} ·{" "}
+                        {report.rows.length} {t("reports.resultCount")}
+                      </span>
+                    </span>
+                    <span className="text-xs font-medium text-primary shrink-0">{open ? t("reports.hideResults") : t("reports.showResults")}</span>
+                    <ChevronDown className={`w-4 h-4 text-slate-300 transition ${open ? "rotate-180" : ""}`} />
+                  </button>
+                  {open && (
+                    <div className="px-4 pb-4 border-t border-slate-50 pt-3 space-y-4">
+                      <button
+                        onClick={() => openAttachment(report.url)}
+                        className="w-full py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-primary inline-flex items-center justify-center gap-2"
+                      >
+                        <ExternalLink className="w-4 h-4" /> {t("reports.openFile")}
+                      </button>
+                      {groups.map((g) => (
+                        <section key={g.category}>
+                          <CategoryHeader category={g.category} note={g.subcategories.reduce((n, s) => n + s.items.length, 0)} className="mb-2" />
+                          <div className="space-y-2.5">
+                            {g.subcategories.map((sub) => (
+                              <div key={sub.key || "none"}>
+                                <SubcategoryHeader category={g.category} subcategory={sub.key} className="mb-1" />
+                                <div className="rounded-xl border border-slate-100 divide-y divide-slate-50">
+                                  {sub.items.map(({ result: r, marker }) => (
+                                    <button
+                                      key={r.id}
+                                      onClick={() => marker && navigate(`/marker/${encodeURIComponent(marker.id)}`)}
+                                      className="w-full flex items-center gap-2 px-3 py-2.5 text-start"
+                                    >
+                                      <span className="flex-1 min-w-0">
+                                        <span className="block text-sm font-medium text-slate-900 truncate" dir="auto">{marker?.name || r.marker_name}</span>
+                                        <span className="block text-[11px] text-slate-400 truncate">
+                                          {r.value} {r.unit} · {referenceDisplay(r, marker)} {r.unit}
+                                        </span>
+                                        {!marker?.catalogue_key && <CategoryBadge category={g.category} subcategory={sub.key} className="mt-0.5" />}
+                                      </span>
+                                      <StatusBadge status={statusForResult(r, marker)} />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

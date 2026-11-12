@@ -3,7 +3,8 @@ import { Download, Loader2 } from "lucide-react";
 import { api } from "@/api/client";
 import { useI18n } from "@/lib/i18n";
 import { STATUS_LABELS } from "@/lib/healthUtils";
-import { resolveLimits, formatLimits } from "@/lib/referenceRange";
+import { resolveLimits, formatLimits, statusForResult } from "@/lib/referenceRange";
+import { catalogueMarkers, groupByCategory, groupOf, groupLabel, linkResults } from "@/lib/catalogue";
 import { BRAND_LOGO_URL } from "@/lib/brandAssets";
 import { toast } from "@/components/ui/use-toast";
 
@@ -11,7 +12,7 @@ const PAGE_WIDTH = 794;
 const PAGE_HEIGHT = 1123;
 const PADDING = 40;
 
-export default function DoctorReport({ markers, results }) {
+export default function DoctorReport({ markers: allMarkers, results }) {
   const { t, formatDate } = useI18n();
   const [generating, setGenerating] = useState(false);
   const [user, setUser] = useState(null);
@@ -29,43 +30,35 @@ export default function DoctorReport({ markers, results }) {
     return !isNaN(d.getTime()) && d >= yearAgo && d <= now;
   });
 
-  // Resolve each result to a marker the same way the Dashboard does: by stable
-  // marker_id first, falling back to marker_name. Keying by the resolved
-  // marker's id (instead of r.marker_id || r.marker_name) keeps the lookup
-  // consistent with the `m.id` references below even when the stored
-  // marker_id is stale or was saved as a name.
-  const markerByName = {};
-  for (const m of markers) markerByName[m.name] = m;
-  const markerForResult = (r) => markers.find(m => m.id === r.marker_id) || markerByName[r.marker_name];
-
-  const latestByMarker = {};
-  const historyByMarker = {};
-  for (const r of reportResults) {
-    const m = markerForResult(r);
-    if (!m) continue;
-    const key = m.id;
-    if (!historyByMarker[key]) historyByMarker[key] = [];
-    historyByMarker[key].push(r);
-    if (!latestByMarker[key] || new Date(r.test_date) > new Date(latestByMarker[key].test_date)) {
-      latestByMarker[key] = r;
-    }
-  }
+  // Linked to the catalogue the same way as the Dashboard; the catalogue is the total.
+  const markers = catalogueMarkers(allMarkers);
+  const linked = linkResults(allMarkers, reportResults);
+  const latestByMarker = Object.fromEntries(linked.latest);
+  const historyByMarker = Object.fromEntries(linked.history);
+  const statusOf = (m) => (latestByMarker[m.id] ? statusForResult(latestByMarker[m.id], m) : "NOT_TESTED");
 
   const counts = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 0, NEEDS_ATTENTION: 0, NOT_TESTED: 0 };
-  for (const m of markers) {
-    const status = latestByMarker[m.id]?.status || "NOT_TESTED";
-    counts[status]++;
-  }
-
-  const untestedMarkers = markers.filter(m => !latestByMarker[m.id]);
+  for (const m of markers) counts[statusOf(m)]++;
+  const testedCount = markers.length - counts.NOT_TESTED;
 
   const findings = [];
-  const attention = markers.filter(m => latestByMarker[m.id]?.status === "NEEDS_ATTENTION");
-  const suboptimal = markers.filter(m => latestByMarker[m.id]?.status === "SLIGHTLY_OUTSIDE");
+  const attention = markers.filter(m => statusOf(m) === "NEEDS_ATTENTION");
+  const suboptimal = markers.filter(m => statusOf(m) === "SLIGHTLY_OUTSIDE");
+  findings.push(`${testedCount} of ${markers.length} catalogue markers tested in the last 12 months`);
   if (attention.length > 0) findings.push(`${attention.length} marker(s) need attention: ${attention.map(m => m.name).join(", ")}`);
-  if (suboptimal.length > 0) findings.push(`${suboptimal.length} marker(s) slightly outside optimal range: ${suboptimal.map(m => m.name).join(", ")}`);
-  if (counts.OPTIMAL > 0) findings.push(`${counts.OPTIMAL} marker(s) are within optimal range`);
-  if (counts.NOT_TESTED > 0) findings.push(`${counts.NOT_TESTED} marker(s) have not been tested yet`);
+  if (suboptimal.length > 0) findings.push(`${suboptimal.length} marker(s) slightly outside the reference range: ${suboptimal.map(m => m.name).join(", ")}`);
+  if (counts.OPTIMAL > 0) findings.push(`${counts.OPTIMAL} marker(s) are within the reference range`);
+  if (linked.customMarkers.length > 0) findings.push(`${linked.customMarkers.length} other test(s) not in the catalogue are listed under Other / Uncategorized`);
+
+  // Detailed results: tested markers only, grouped Category > Sub-category (empty groups hidden).
+  const tableMarkers = [...markers.filter(m => latestByMarker[m.id]), ...linked.customMarkers];
+  const tableRows = [];
+  for (const g of groupByCategory(tableMarkers, groupOf)) {
+    for (const sub of g.subcategories) {
+      tableRows.push({ type: "group", key: `${g.category}-${sub.key || ""}`, label: groupLabel(g.category, sub.key, "en") });
+      for (const m of sub.items) tableRows.push({ type: "marker", key: m.id, marker: m });
+    }
+  }
 
   const getTrend = (markerId) => {
     const rs = historyByMarker[markerId]?.sort((a, b) => new Date(b.test_date) - new Date(a.test_date));
@@ -75,7 +68,7 @@ export default function DoctorReport({ markers, results }) {
 
   const recommendations = [];
   if (attention.length > 0) recommendations.push(`Consult your physician about: ${attention.map(m => m.name).join(", ")}`);
-  if (counts.NOT_TESTED > 0) recommendations.push(`Consider testing: ${untestedMarkers.map(m => m.name).join(", ")}`);
+  if (counts.NOT_TESTED > 0) recommendations.push(`${counts.NOT_TESTED} catalogue markers have no result yet; ask your doctor which are relevant for you`);
   recommendations.push("Maintain a balanced diet and regular exercise");
   recommendations.push("Schedule follow-up tests as recommended by your doctor");
 
@@ -173,7 +166,7 @@ export default function DoctorReport({ markers, results }) {
     <div style={{ display: "flex", gap: "24px", padding: "12px 16px", background: "#f8f9fa", borderRadius: "8px", marginBottom: "24px", fontSize: "13px" }}>
       <span><strong>Name:</strong> {userName}</span>
       <span><strong>Report Period:</strong> {periodLabel}</span>
-      <span><strong>Markers:</strong> {markers.length}</span>
+      <span><strong>Markers tested:</strong> {testedCount} of {markers.length}</span>
     </div>
   );
 
@@ -188,7 +181,15 @@ export default function DoctorReport({ markers, results }) {
     </tr>
   );
 
-  const renderTableRow = (m) => {
+  const renderTableRow = (row) => {
+    if (row.type === "group") {
+      return (
+        <tr key={row.key}>
+          <td colSpan={6} style={{ padding: "6px 8px", border: "1px solid #ddd", background: "#eef6ff", fontWeight: "bold", fontSize: "11px" }}>{row.label}</td>
+        </tr>
+      );
+    }
+    const m = row.marker;
     const latest = latestByMarker[m.id];
     const trend = getTrend(m.id);
     const history = historyByMarker[m.id] || [];
@@ -199,13 +200,13 @@ export default function DoctorReport({ markers, results }) {
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{(() => {
           const limits = resolveLimits(latest, m);
           const text = formatLimits(limits.lowerLimit, limits.upperLimit);
-          return text ? `${text} ${m.unit}` : "—";
+          return text ? `${text} ${latest?.unit || m.unit}` : "—";
         })()}</td>
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
           {latest ? (
             <>
-              <span style={{ padding: "2px 8px", borderRadius: "12px", background: statusColor(latest.status), color: "#fff", fontSize: "11px" }}>
-                {STATUS_LABELS[latest.status] || latest.status}
+              <span style={{ padding: "2px 8px", borderRadius: "12px", background: statusColor(statusOf(m)), color: "#fff", fontSize: "11px" }}>
+                {STATUS_LABELS[statusOf(m)] || latest.status}
               </span>
               {(latest.reference_label || latest.category_used) && (
                 <span style={{ display: "block", marginTop: "2px", fontSize: "10px", color: "#666" }}>
@@ -219,19 +220,21 @@ export default function DoctorReport({ markers, results }) {
         </td>
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{latest ? trendArrow(trend) : "—"}</td>
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
-          {history.length >= 2 ? <Sparkline data={history} color={statusColor(latest?.status)} /> : "—"}
+          {history.length >= 2 ? <Sparkline data={history} color={statusColor(statusOf(m))} /> : "—"}
         </td>
       </tr>
     );
   };
 
-  const page1RowCount = Math.min(Math.ceil(markers.length / 2), 11);
-  const page1Rows = markers.slice(0, page1RowCount);
-  const page2Rows = markers.slice(page1RowCount);
+  // Page 1 holds the summary and the first rows; further pages continue the table.
+  const PAGE1_ROWS = 12;
+  const PAGE_ROWS = 34;
+  const page1Rows = tableRows.slice(0, PAGE1_ROWS);
+  const restRows = [];
+  for (let i = PAGE1_ROWS; i < tableRows.length; i += PAGE_ROWS) restRows.push(tableRows.slice(i, i + PAGE_ROWS));
 
   const pages = [];
 
-  // Page 1: Header + Patient Info + Summary + Findings + Recommendations + Next Steps + start of Detailed Results
   pages.push(
     <div key="p1" style={pageStyle}>
       {headerBlock}
@@ -240,7 +243,7 @@ export default function DoctorReport({ markers, results }) {
       <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
         {summaryCards.map(c => (
           <div key={c.label} style={{ flex: 1, border: `2px solid ${c.color}`, borderRadius: "8px", padding: "10px", textAlign: "center" }}>
-            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>{c.value}</p>
+            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>{c.value}<span style={{ fontSize: "12px", color: "#666" }}>/{markers.length}</span></p>
             <p style={{ fontSize: "11px", color: "#666", margin: "4px 0 0" }}>{c.label}</p>
           </div>
         ))}
@@ -264,29 +267,31 @@ export default function DoctorReport({ markers, results }) {
         </div>
       </div>
       <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px", marginTop: "8px" }}>5. Detailed Results</h2>
-      <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
-        <thead>{tableHeaderRow}</thead>
-        <tbody>{page1Rows.map(renderTableRow)}</tbody>
-      </table>
+      {page1Rows.length === 0 ? (
+        <p style={{ fontSize: "13px", color: "#666" }}>No results in the last 12 months.</p>
+      ) : (
+        <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
+          <thead>{tableHeaderRow}</thead>
+          <tbody>{page1Rows.map(renderTableRow)}</tbody>
+        </table>
+      )}
+      {restRows.length === 0 && footerBlock}
     </div>
   );
 
-  // Page 2: Detailed Results (continued) + Footer
-  pages.push(
-    <div key="p2" style={pageStyle}>
-      {headerBlock}
-      {page2Rows.length > 0 && (
+  restRows.forEach((rows, i) => {
+    pages.push(
+      <div key={`p${i + 2}`} style={pageStyle}>
+        {headerBlock}
         <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>5. Detailed Results (continued)</h2>
-      )}
-      {page2Rows.length > 0 && (
         <table style={{ width: "100%", fontSize: "12px", borderCollapse: "collapse" }}>
           <thead>{tableHeaderRow}</thead>
-          <tbody>{page2Rows.map(renderTableRow)}</tbody>
+          <tbody>{rows.map(renderTableRow)}</tbody>
         </table>
-      )}
-      {footerBlock}
-    </div>
-  );
+        {i === restRows.length - 1 && footerBlock}
+      </div>
+    );
+  });
 
   const downloadPDF = async () => {
     setGenerating(true);
@@ -296,7 +301,7 @@ export default function DoctorReport({ markers, results }) {
       const pdf = new jsPDF("p", "mm", "a4");
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      for (let i = 0; i < pageRefs.current.length; i++) {
+      for (let i = 0; i < pages.length; i++) {
         const el = pageRefs.current[i];
         if (!el) continue;
         const canvas = await html2canvas(el, {

@@ -14,6 +14,7 @@ import {
   ShieldAlert
 } from "lucide-react";
 import { api } from "@/api/client";
+import { loadMarkers } from "@/lib/catalogueClient";
 import {
   getCollectiveInsight,
   generateCollectiveInsights,
@@ -29,6 +30,9 @@ import InsightOverview from "@/components/instahealth/insights/InsightOverview";
 import InsightFindings from "@/components/instahealth/insights/InsightFindings";
 import InsightTrends from "@/components/instahealth/insights/InsightTrends";
 import InsightSection from "@/components/instahealth/insights/InsightSection";
+import InsightGroupedSection from "@/components/instahealth/insights/InsightGroupedSection";
+import { OTHER_CATEGORY, matchMarker } from "@/lib/catalogue";
+import { useCatalogue } from "@/lib/catalogueClient";
 import GeneratedAt from "@/components/instahealth/insights/GeneratedAt";
 import { fill, useNumberFormat } from "@/components/instahealth/insights/insightFormat";
 import { useAuth } from "@/lib/AuthContext";
@@ -47,13 +51,20 @@ export default function AIInsights() {
   const [error, setError] = useState(false);
   const [runStatus, setRunStatus] = useState("idle");
 
+  const { markers: catalogueRows, index: markerIndex } = useCatalogue();
+  // Places a finding / education entry in its catalogue group (also for insights saved before categories existed).
+  const groupOfMarker = (markerId, name) => {
+    const m = catalogueRows.find((x) => x.id === markerId) || matchMarker(name, markerIndex);
+    return m ? { category: m.category, subcategory: m.subcategory } : { category: OTHER_CATEGORY };
+  };
+
   const profile = { date_of_birth: user?.date_of_birth || null, gender: user?.gender || null };
 
   const fetchAll = async () => {
     const [markers, resultsPage] = await Promise.all([
-      api.entities.Marker.list("display_order", 200),
+      loadMarkers(),
       isAuthenticated
-        ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 500 })
+        ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
         : { items: [] }
     ]);
     return { markers, results: resultsPage.items || [] };
@@ -139,7 +150,14 @@ export default function AIInsights() {
   };
 
   const narrative = payload?.narrative || {};
-  const education = (narrative.education || []).map((entry) => `${entry.marker}: ${entry.explanation}`);
+  const education = (narrative.education || []).map((entry) => ({
+    category: groupOfMarker(null, entry.marker).category,
+    text: `${entry.marker}: ${entry.explanation}`
+  }));
+  // Newer insights tag each related-markers note with its category; older ones are plain text.
+  const related = (narrative.relatedMarkers || []).map((entry) =>
+    typeof entry === "string" ? { category: OTHER_CATEGORY, text: entry } : { category: entry?.category || OTHER_CATEGORY, text: entry?.note || "" }
+  ).filter((entry) => entry.text);
 
   const dataQuality = [];
   if (payload?.dataQuality?.missingMarkers) {
@@ -265,19 +283,19 @@ export default function AIInsights() {
             ) : (
               <div className="space-y-4 mt-5">
                 <InsightOverview stats={payload.stats} overview={narrative.overview} />
-                <InsightFindings findings={payload.keyFindings} />
-                <InsightTrends trends={payload.trends} />
-                <InsightSection
+                <InsightFindings findings={payload.keyFindings} groupOfMarker={groupOfMarker} />
+                <InsightTrends trends={payload.trends} groupOfMarker={groupOfMarker} />
+                <InsightGroupedSection
                   icon={BookOpen}
                   title={t("insights.education")}
                   items={education}
                   tone="text-blue-500"
                   bg="bg-blue-50"
                 />
-                <InsightSection
+                <InsightGroupedSection
                   icon={Link2}
                   title={t("insights.related")}
-                  items={narrative.relatedMarkers}
+                  items={related}
                   tone="text-purple-500"
                   bg="bg-purple-50"
                 />

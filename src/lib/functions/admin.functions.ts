@@ -8,7 +8,13 @@ const withinDays = (value: unknown, days: number) => {
   return Number.isFinite(time) && Date.now() - time <= days * DAY;
 };
 
-type AdminInput = { action?: string; account?: Record<string, unknown>; id?: string; config?: unknown };
+type AdminInput = {
+  action?: string;
+  account?: Record<string, unknown>;
+  id?: string;
+  config?: unknown;
+  range?: Record<string, unknown>;
+};
 
 /** Admin portal backend (ported from the Base44 `adminApi` function). Every action re-checks access. */
 export const adminApi = createServerFn({ method: "POST" })
@@ -194,6 +200,43 @@ export const adminApi = createServerFn({ method: "POST" })
             },
           ],
         };
+      }
+
+      // Standard reference ranges: the catalogue defaults used for manual entry
+      // and as the report fallback. Defaults themselves are never changed here.
+      case "saveRange":
+      case "resetRange": {
+        const { normalizeRangeInput, defaultRangeRow } = await import("@/lib/catalogue");
+        const id = String(body.id || "");
+        const { data: marker } = await admin.from("markers").select("*").eq("id", id).maybeSingle();
+        if (!marker || !(marker as any).catalogue_key) throw new Error("Marker not found");
+        let row: Record<string, unknown> | null;
+        if (action === "resetRange") {
+          row = defaultRangeRow(marker) ?? null;
+        } else {
+          const res = normalizeRangeInput(marker, body.range || {});
+          if (!res.ok) throw new Error(res.error);
+          row = res.row ?? null;
+        }
+        if (!row) throw new Error("This marker has no default range");
+        const { data, error } = await admin.from("markers").update(row as never).eq("id", id).select().single();
+        if (error) throw new Error(error.message);
+        return { marker: data };
+      }
+
+      case "resetAllRanges": {
+        const { defaultRangeRow } = await import("@/lib/catalogue");
+        const { data: rows, error } = await admin.from("markers").select("*").not("catalogue_key", "is", null);
+        if (error) throw new Error(error.message);
+        let reset = 0;
+        for (const marker of rows ?? []) {
+          const row = defaultRangeRow(marker);
+          if (!row) continue;
+          const { error: updateError } = await admin.from("markers").update(row as never).eq("id", marker.id);
+          if (updateError) throw new Error(updateError.message);
+          reset++;
+        }
+        return { reset };
       }
 
       default:

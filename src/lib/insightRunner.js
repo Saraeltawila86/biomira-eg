@@ -1,4 +1,5 @@
 import { api } from "@/api/client";
+import { loadMarkers } from "@/lib/catalogueClient";
 import { generateCollectiveInsights } from "@/lib/insightCache";
 
 const LOCK_KEY = "biomira_insight_run_at";
@@ -40,8 +41,8 @@ function lockIsFree() {
 
 async function loadInputs(me) {
   const [markers, page] = await Promise.all([
-    api.entities.Marker.list("display_order", 200),
-    api.entities.TestResult.filter({ created_by_id: me.id }, { sort: "-test_date", limit: 500 })
+    loadMarkers(),
+    api.entities.TestResult.filter({ created_by_id: me.id }, { sort: "-test_date", limit: 1000 })
   ]);
   return {
     markers,

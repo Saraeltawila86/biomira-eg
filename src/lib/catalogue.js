@@ -421,3 +421,68 @@ export function linkResults(markers, results) {
 export function customMarkerFromResults(id, markers, results) {
   return linkResults(markers, results).customMarkers.find((m) => m.id === id) || null;
 }
+
+// ---------------------------------------------------------------------------
+// Editing standard reference ranges (admin Settings → Standard Reference Ranges)
+
+const RANGE_FIELDS = ["male_lower", "male_upper", "female_lower", "female_upper"];
+
+/**
+ * Validates an edited standard range for one marker and returns the row to
+ * save. Blank = no limit on that side. Sex-specific markers keep separate male
+ * and female limits; other markers use one range for everyone.
+ * Returns { ok: true, row } or { ok: false, error }.
+ */
+export function normalizeRangeInput(marker, input = {}) {
+  const read = (key) => {
+    const raw = input[key];
+    if (raw === "" || raw == null) return { value: null };
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return { error: "Limits must be numbers" };
+    if (n < 0) return { error: "Limits can't be negative" };
+    return { value: n };
+  };
+  const values = {};
+  for (const key of RANGE_FIELDS) {
+    const r = read(key);
+    if (r.error) return { ok: false, error: r.error };
+    values[key] = r.value;
+  }
+  if (!marker?.sex_specific) {
+    // One range for everyone: female mirrors male.
+    values.female_lower = values.male_lower;
+    values.female_upper = values.male_upper;
+  }
+  for (const sex of ["male", "female"]) {
+    const lo = values[`${sex}_lower`];
+    const hi = values[`${sex}_upper`];
+    if (lo != null && hi != null && lo > hi) return { ok: false, error: "The lower limit must not be above the upper limit" };
+  }
+  return {
+    ok: true,
+    row: {
+      ...values,
+      // The single range older screens read; empty for sex-specific markers.
+      optimal_lower: marker?.sex_specific ? null : values.male_lower,
+      optimal_upper: marker?.sex_specific ? null : values.male_upper
+    }
+  };
+}
+
+/** The original catalogue default range for a marker, as a row to save. */
+export function defaultRangeRow(marker) {
+  const res = normalizeRangeInput(marker, {
+    male_lower: marker?.default_male_lower,
+    male_upper: marker?.default_male_upper,
+    female_lower: marker?.default_female_lower,
+    female_upper: marker?.default_female_upper
+  });
+  return res.ok ? res.row : null;
+}
+
+/** True when the marker's current range differs from its catalogue default. */
+export function rangeIsEdited(marker) {
+  const def = defaultRangeRow(marker);
+  if (!def) return false;
+  return RANGE_FIELDS.some((key) => num(marker?.[key]) !== def[key]);
+}

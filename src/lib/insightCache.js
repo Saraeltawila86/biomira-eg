@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { buildInsightsAnalysis } from "./insightsAnalysis";
 import { resolveLimits, statusForResult, formatLimits } from "./referenceRange";
 import { ageFromDob } from "./profile";
+import { catalogueMarkers, groupLabel } from "./catalogue";
 
 const LOCALES = { en: enUS, ar };
 
@@ -26,13 +27,15 @@ export function computeMarkerFingerprint(marker, results, lang = "en") {
   );
   return hashString(JSON.stringify({
     l: lang,
-    m: `${marker.optimal_lower}|${marker.optimal_upper}|${marker.unit}`,
+    m: `${marker.optimal_lower}|${marker.optimal_upper}|${marker.unit}|${marker.category}|${marker.subcategory || ""}`,
     r: sorted.map(r => `${r.id}|${r.value}|${r.test_date}|${r.status}|${r.unit}`)
   }));
 }
 
-export function computeCollectiveFingerprint(markers, results, lang = "en", profile = null) {
-  const sm = [...markers].sort((a, b) => (a.id || "").localeCompare(b.id || ""));
+export function computeCollectiveFingerprint(allMarkers, results, lang = "en", profile = null) {
+  // The catalogue (its size, groups and standard ranges) is part of the input,
+  // so a catalogue change shows the "data has changed" banner.
+  const sm = catalogueMarkers(allMarkers).sort((a, b) => (a.id || "").localeCompare(b.id || ""));
   const sr = [...results].sort(
     (a, b) => (a.test_date || "").localeCompare(b.test_date || "") || (a.id || "").localeCompare(b.id || "")
   );
@@ -40,7 +43,7 @@ export function computeCollectiveFingerprint(markers, results, lang = "en", prof
     l: lang,
     p: profile ? `${profile.date_of_birth || ""}|${profile.gender || ""}` : "",
     n: sm.length,
-    m: sm.map(m => `${m.id}|${m.optimal_lower}|${m.optimal_upper}|${m.unit}`),
+    m: sm.map(m => `${m.id}|${m.category}|${m.subcategory || ""}|${m.male_lower}|${m.male_upper}|${m.female_lower}|${m.female_upper}|${m.unit}`),
     r: sr.map(r => `${r.id}|${r.value}|${r.test_date}|${r.status}|${r.unit}|${r.marker_name}`)
   }));
 }
@@ -77,6 +80,7 @@ export async function loadOrGenerateMarkerInsights(marker, results, { force = fa
   const newestLimits = resolveLimits(newest, marker);
   const res = await api.functions.invoke("generateHealthInsights", {
     markerName: marker.name,
+    markerGroup: groupLabel(marker.category, marker.subcategory, "en"),
     markerUnit: marker.unit,
     optimalLower: newestLimits.lowerLimit,
     optimalUpper: newestLimits.upperLimit,
@@ -134,7 +138,7 @@ export async function generateCollectiveInsights({ markers, results, lang = "en"
     keyFindings: analysis.keyFindings,
     trends: analysis.trends,
     dataQuality: analysis.dataQuality,
-    markers: markers.map(m => ({ name: m.name, category: m.category, unit: m.unit }))
+    markers: catalogueMarkers(markers).map(m => ({ name: m.name, category: m.category, subcategory: m.subcategory || null, group: groupLabel(m.category, m.subcategory, "en"), unit: m.unit }))
   });
 
   const narrative = res?.data;

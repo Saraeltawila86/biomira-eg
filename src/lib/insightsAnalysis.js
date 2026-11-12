@@ -3,6 +3,7 @@
 // AI as data) — the AI never decides counts or classifications.
 
 import { resolveLimits, statusForResult } from "./referenceRange";
+import { catalogueMarkers, linkResults } from "./catalogue";
 
 const STATUS_RANK = { NEEDS_ATTENTION: 2, SLIGHTLY_OUTSIDE: 1, OPTIMAL: 0 };
 
@@ -13,24 +14,18 @@ function toDate(value) {
 }
 
 /**
- * @param markers every supported marker the app tracks (single source of truth
- *                for the total count, e.g. 30)
+ * @param allMarkers the marker rows; only catalogue markers count (the
+ *                   catalogue is the single source of truth for the total)
  * @param results the signed-in user's saved results
  */
-export function buildInsightsAnalysis(markers = [], results = []) {
-  const byId = new Map(markers.map((m) => [m.id, m]));
-  const byName = new Map(markers.map((m) => [m.name, m]));
-
-  // Group the user's results by the supported marker they belong to.
+export function buildInsightsAnalysis(allMarkers = [], results = []) {
+  const markers = catalogueMarkers(allMarkers);
+  // Results linked to catalogue markers by id or name / alias (oldest first).
+  const linked = linkResults(allMarkers, results);
   const grouped = new Map();
-  for (const r of results) {
-    const marker = byId.get(r.marker_id) || byName.get(r.marker_name);
-    if (!marker) continue;
-    if (!grouped.has(marker.id)) grouped.set(marker.id, []);
-    grouped.get(marker.id).push(r);
-  }
-  for (const list of grouped.values()) {
-    list.sort((a, b) => String(a.test_date || "").localeCompare(String(b.test_date || "")));
+  for (const m of markers) {
+    const list = linked.history.get(m.id);
+    if (list && list.length) grouped.set(m.id, list);
   }
 
   const counts = { optimal: 0, slightlyOutside: 0, attention: 0 };
@@ -72,6 +67,8 @@ export function buildInsightsAnalysis(markers = [], results = []) {
       keyFindings.push({
         markerId: marker.id,
         marker: marker.name,
+        category: marker.category,
+        subcategory: marker.subcategory || null,
         value: latest.value,
         unit,
         status: latestStatus,
@@ -90,6 +87,8 @@ export function buildInsightsAnalysis(markers = [], results = []) {
       trends.push({
         markerId: marker.id,
         marker: marker.name,
+        category: marker.category,
+        subcategory: marker.subcategory || null,
         unit,
         direction,
         latest: { value: latest.value, date: latest.test_date },

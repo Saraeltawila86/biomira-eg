@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "@/lib/router";
-import { ChevronDown, TrendingUp, TrendingDown, Minus, Paperclip, Trash2, MoreVertical } from "lucide-react";
+import { ChevronDown, TrendingUp, TrendingDown, Minus, Paperclip, Trash2, MoreVertical, Search } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
@@ -9,19 +9,27 @@ import MarkerIcon from "@/components/instahealth/MarkerIcon";
 import StatusBadge from "@/components/instahealth/StatusBadge";
 import TrendChart from "@/components/instahealth/TrendChart";
 import StatusLegend from "@/components/instahealth/StatusLegend";
-import { CATEGORIES, getTrendColor } from "@/lib/healthUtils";
-import { referenceDisplay } from "@/lib/referenceRange";
+import { getTrendColor } from "@/lib/healthUtils";
+import { referenceDisplay, statusForResult } from "@/lib/referenceRange";
+import CategoryBadge from "@/components/instahealth/CategoryBadge";
+import { SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import {
+  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, categoryLabel, groupByCategory, groupOf,
+  linkResults, markerMatchesSearch
+} from "@/lib/catalogue";
+import { loadMarkers } from "@/lib/catalogueClient";
 import { openAttachment } from "@/lib/attachment";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 
 export default function History() {
   const navigate = useNavigate();
-  const { t, formatDate } = useI18n();
+  const { t, lang, formatDate } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const [markers, setMarkers] = useState([]);
   const [results, setResults] = useState([]);
-  const [activeCat, setActiveCat] = useState("Core");
+  const [activeCat, setActiveCat] = useState(CATALOGUE_CATEGORY_KEYS[0]);
+  const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -34,9 +42,9 @@ export default function History() {
       try {
         // Guests browse the marker catalog; results load only for a signed-in account.
         const [m, rPage] = await Promise.all([
-          api.entities.Marker.list("display_order", 50),
+          loadMarkers(),
           isAuthenticated
-            ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 200 })
+            ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
             : { items: [] }
         ]);
         setMarkers(m);
@@ -47,27 +55,30 @@ export default function History() {
     })();
   }, []);
 
-  const tabs = [...CATEGORIES];
-  const tabLabel = (tab) => t(`cat.${tab}`);
+  // Results are linked to catalogue markers by id or name / alias; tests the
+  // catalogue doesn't have appear as their own rows under their chosen group.
+  const catalogue = catalogueMarkers(markers);
+  const linked = linkResults(markers, results);
+  const shown = [...catalogue, ...linked.customMarkers];
+  const hasOther = shown.some(m => m.category === OTHER_CATEGORY);
+  const tabs = [...CATALOGUE_CATEGORY_KEYS, ...(hasOther ? [OTHER_CATEGORY] : [])];
+  const tabLabel = (tab) => categoryLabel(tab, lang);
+  const statusOf = (m) => (linked.latest.get(m.id) ? statusForResult(linked.latest.get(m.id), m) : "NOT_TESTED");
+  const summary = catalogueCounts(catalogue, statusOf);
 
-  const filtered = markers.filter(m => CATEGORIES.includes(activeCat) ? m.category === activeCat : true);
-
-  // Group Core markers by sub-category
+  // Searching looks across every category (names and aliases); otherwise one tab at a time.
+  const filtered = shown.filter(m => (query ? markerMatchesSearch(m, query) : m.category === activeCat));
+  const groups = groupByCategory(filtered, groupOf);
   const groupedFiltered = [];
-  let lastSub = null;
-  for (const m of filtered) {
-    if (m.subcategory && m.subcategory !== lastSub) {
-      groupedFiltered.push({ type: "header", label: m.subcategory });
-      lastSub = m.subcategory;
+  for (const g of groups) {
+    if (query) groupedFiltered.push({ type: "category", category: g.category });
+    for (const sub of g.subcategories) {
+      if (sub.key) groupedFiltered.push({ type: "header", category: g.category, subcategory: sub.key });
+      for (const m of sub.items) groupedFiltered.push({ type: "marker", marker: m });
     }
-    groupedFiltered.push({ type: "marker", marker: m });
   }
 
-  // Match by stable id, falling back to name (same linking as Dashboard/MarkerDetail)
-  const resultsFor = (marker) => results
-    .filter(r => r.marker_id === marker.id || r.marker_name === marker.name)
-    .sort((a, b) => new Date(b.test_date) - new Date(a.test_date));
-
+  const resultsFor = (marker) => [...(linked.history.get(marker.id) || [])].reverse();
   const trend = (marker) => {
     const rs = resultsFor(marker);
     if (rs.length < 2) return { dir: "stable", pct: 0 };
@@ -132,16 +143,29 @@ export default function History() {
           <span className="text-xs text-slate-400">{t("history.tapHint")}</span>
         </div>
 
-        <div className="flex gap-2 mt-4 overflow-x-auto pb-1">
+        <label className="mt-4 flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2.5">
+          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+          <input
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setExpanded(null); }}
+            placeholder={t("catalogue.search")}
+            className="flex-1 min-w-0 text-sm bg-transparent focus:outline-none"
+          />
+        </label>
+
+        <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
           {tabs.map(tab => (
             <button
               key={tab}
-              onClick={() => { setActiveCat(tab); setExpanded(null); }}
+              onClick={() => { setActiveCat(tab); setQuery(""); setExpanded(null); }}
               className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition ${
-                activeCat === tab ? "bg-primary text-white" : "bg-white text-slate-500 border border-slate-200"
+                activeCat === tab && !query ? "bg-primary text-white" : "bg-white text-slate-500 border border-slate-200"
               }`}
             >
               {tabLabel(tab)}
+              {summary.byCategory[tab] && (
+                <span className="ms-1.5 text-[10px] opacity-80">{summary.byCategory[tab].tested}/{summary.byCategory[tab].total}</span>
+              )}
             </button>
           ))}
         </div>
@@ -154,9 +178,15 @@ export default function History() {
           <div className="space-y-3 mt-4">{[1, 2, 3].map(i => <div key={i} className="h-16 bg-white rounded-2xl animate-pulse" />)}</div>
         ) : (
           <div className="space-y-2.5 mt-4">
+            {groupedFiltered.length === 0 && (
+              <p className="text-sm text-slate-400 text-center py-8">{query ? t("catalogue.noMatch") : t("catalogue.emptyGroup")}</p>
+            )}
             {groupedFiltered.map((item, gi) => {
+              if (item.type === "category") {
+                return <p key={`c-${gi}`} className="text-sm font-bold text-slate-900 mt-4 px-1">{categoryLabel(item.category, lang)}</p>;
+              }
               if (item.type === "header") {
-                return <div key={`h-${gi}`} className="text-xs font-semibold text-slate-400 uppercase tracking-wide mt-4 mb-1 px-1">{item.label}</div>;
+                return <SubcategoryHeader key={`h-${gi}`} category={item.category} subcategory={item.subcategory} className="mt-4 mb-1" />;
               }
               const m = item.marker;
               const rs = resultsFor(m);
@@ -169,10 +199,10 @@ export default function History() {
                     onClick={() => setExpanded(isOpen ? null : m.id)}
                     className="w-full flex items-center gap-3 p-3.5 text-left"
                   >
-                    <MarkerIcon name={m.name} />
+                    <MarkerIcon marker={m} />
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-slate-900 text-sm">{m.name}</p>
-                      <p className="text-xs text-slate-400">{m.subtitle}</p>
+                      <p className="font-semibold text-slate-900 text-sm" dir="auto">{m.name}</p>
+                      {m.subtitle ? <p className="text-xs text-slate-400">{m.subtitle}</p> : <CategoryBadge category={m.category} subcategory={m.subcategory} />}
                     </div>
                     {latest && (
                       <div className="text-right">
@@ -193,6 +223,10 @@ export default function History() {
                         <p className="text-sm text-slate-400 py-2">{t("history.noResults")}</p>
                       ) : (
                         <>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <CategoryBadge category={m.category} subcategory={m.subcategory} />
+                            <span className="text-[10px] text-slate-400">{rs.length} {t("reports.resultCount")}</span>
+                          </div>
                           {rs.length >= 2 && (
                             <div className="mb-3">
                               <TrendChart results={rs} optimalLower={m.optimal_lower} optimalUpper={m.optimal_upper} unit={m.unit} markerName={m.name} formatDate={formatDate} />
@@ -208,7 +242,7 @@ export default function History() {
                                   {r.category_used && <p className="text-[11px] font-medium text-slate-600" dir="auto">{r.category_used}</p>}
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  <StatusBadge status={r.status} />
+                                  <StatusBadge status={statusForResult(r, m)} />
                                   {r.attachment_url && (
                                     <button onClick={() => handleAttachmentClick(r)} className="p-1.5 text-primary hover:text-primary/80" title={t("detail.viewAttachment")}>
                                       <Paperclip className="w-4 h-4 text-primary" />

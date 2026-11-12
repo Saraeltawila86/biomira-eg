@@ -1,0 +1,33 @@
+import { groupByCategory } from "@/lib/catalogue";
+import { CategoryHeader } from "../GroupHeaders";
+
+/** An insight card whose entries are organised by category. items: [{ category, text }] */
+export default function InsightGroupedSection({ icon: Icon, title, items = [], tone = "text-primary", bg = "bg-primary/10" }) {
+  if (!items.length) return null;
+  const groups = groupByCategory(items, (item) => ({ category: item.category }));
+  return (
+    <div className="bg-white rounded-2xl p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <span className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center`}>
+          {Icon && <Icon className={`w-4 h-4 ${tone}`} />}
+        </span>
+        <h2 className="font-bold text-slate-900 text-sm">{title}</h2>
+      </div>
+      <div className="space-y-3">
+        {groups.map((g) => (
+          <section key={g.category}>
+            <CategoryHeader category={g.category} className="mb-1.5" />
+            <ul className="space-y-2">
+              {g.subcategories.flatMap((s) => s.items).map((item, index) => (
+                <li key={index} className="text-sm text-slate-600 flex items-start gap-2">
+                  <span className="text-slate-300 mt-0.5">•</span>
+                  <span dir="auto">{item.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

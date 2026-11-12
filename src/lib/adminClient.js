@@ -19,3 +19,6 @@ export const publishDraft = () => call("publishDraft");
 export const discardDraft = () => call("discardDraft");
 
 export const getAnalytics = () => call("analytics");
+export const saveStandardRange = (id, range) => call("saveRange", { id, range });
+export const resetStandardRange = (id) => call("resetRange", { id });
+export const resetAllStandardRanges = () => call("resetAllRanges");
