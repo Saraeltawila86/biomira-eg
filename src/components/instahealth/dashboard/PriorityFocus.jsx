@@ -1,6 +1,8 @@
 import { useNavigate } from "@/lib/router";
 import { ChevronRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { referenceDisplay } from "@/lib/referenceRange";
+import CategoryBadge from "../CategoryBadge";
 
 const PILL_STYLES = {
   OPTIMAL: "bg-emerald-50 text-emerald-600",
@@ -18,12 +20,9 @@ export default function PriorityFocus({ markers }) {
     <div>
       <h2 className="text-sm font-semibold text-slate-900 mb-2 px-1">{t("dash.priorityFocus")}</h2>
       <div className="space-y-2">
-        {markers.map(({ marker, result }) => {
-          const status = result?.status || "NOT_TESTED";
-          const refRange = result?.reference_range
-            || (result?.reference_lower != null && result?.reference_upper != null
-              ? `${result.reference_lower} - ${result.reference_upper}`
-              : `${marker.optimal_lower} - ${marker.optimal_upper}`);
+        {markers.map(({ marker, result, status: computed }) => {
+          const status = computed || result?.status || "NOT_TESTED";
+          const refRange = referenceDisplay(result, marker);
           return (
             <button
               key={marker.id}
@@ -37,6 +36,7 @@ export default function PriorityFocus({ markers }) {
                     {t(`status.${status}`)}
                   </span>
                 </div>
+                <CategoryBadge category={marker.category} subcategory={marker.subcategory} className="mb-1" />
                 {result && (
                   <div className="flex items-center gap-2 text-[11px] text-slate-500">
                     <span className="font-medium text-slate-700">{result.value} {result.unit}</span>

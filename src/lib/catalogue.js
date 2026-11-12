@@ -356,3 +356,68 @@ export function catalogueCounts(markers, statusOf) {
   }
   return { overall, byCategory };
 }
+
+// ------------------------------------------------------------------ results
+
+const byDateAsc = (a, b) => String(a.test_date || "").localeCompare(String(b.test_date || "")) || String(a.id || "").localeCompare(String(b.id || ""));
+
+/**
+ * Links a member's results to the catalogue.
+ * - history / latest: per catalogue marker id (oldest -> newest history)
+ * - customMarkers: results the catalogue doesn't have, grouped by printed name
+ *   into "virtual" markers (id "custom:<name>") under the group the member chose
+ *   or Other / Uncategorized. They are shown but never counted in totals.
+ */
+export function linkResults(markers, results) {
+  const index = buildMarkerIndex(markers || []);
+  const byId = new Map((markers || []).map((m) => [m.id, m]));
+  const history = new Map();
+  const customs = new Map();
+  const markerIdOfResult = new Map();
+
+  for (const r of results || []) {
+    const m = byId.get(r.marker_id) || matchMarker(r.marker_name, index);
+    if (m && isCatalogueMarker(m)) {
+      if (!history.has(m.id)) history.set(m.id, []);
+      history.get(m.id).push(r);
+      markerIdOfResult.set(r.id, m.id);
+      continue;
+    }
+    const id = `custom:${nameKey(r.marker_name) || "test"}`;
+    if (!customs.has(id)) {
+      const category = cleanCategory(m ? m.category : r.category || OTHER_CATEGORY);
+      customs.set(id, {
+        id,
+        custom: true,
+        name: r.marker_name || "",
+        subtitle: "",
+        category,
+        subcategory: category === OTHER_CATEGORY ? null : cleanSubcategory(category, r.subcategory),
+        unit: r.unit || m?.unit || "",
+        catalogue_key: null,
+        good_direction: m?.good_direction || "neutral",
+        display_order: 10000,
+      });
+      history.set(id, []);
+    }
+    history.get(id).push(r);
+    markerIdOfResult.set(r.id, id);
+  }
+
+  const latest = new Map();
+  for (const [id, list] of history) {
+    list.sort(byDateAsc);
+    latest.set(id, list[list.length - 1]);
+  }
+  return {
+    history,
+    latest,
+    customMarkers: sortMarkers([...customs.values()]),
+    markerIdOf: (r) => markerIdOfResult.get(r?.id) || null,
+  };
+}
+
+/** Rebuilds a virtual marker from its id ("custom:<name>") and the member's results. */
+export function customMarkerFromResults(id, markers, results) {
+  return linkResults(markers, results).customMarkers.find((m) => m.id === id) || null;
+}

@@ -195,7 +195,7 @@ export function toLimitFields(result, marker = null) {
     reference_range: label,
     category_used: limits.categoryUsed || "",
     full_reference_text: limits.fullReferenceText || limits.referenceLabel || "",
-    range_source: limits.rangeSource === "standard" ? "standard" : "report",
+    range_source: ["standard", "manual"].includes(limits.rangeSource) ? limits.rangeSource : "report",
     status: calculateStatusFromLimits(result?.value, limits.lowerLimit, limits.upperLimit)
   };
 }

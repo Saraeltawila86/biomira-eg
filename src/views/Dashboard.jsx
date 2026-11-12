@@ -17,7 +17,8 @@ import StatusLegend from "@/components/instahealth/StatusLegend";
 import DoctorReport from "@/components/instahealth/DoctorReport";
 import GuestBanner from "@/components/instahealth/GuestBanner";
 import ContactStrip from "@/components/instahealth/ContactStrip";
-import { CATEGORIES } from "@/lib/healthUtils";
+import { CATALOGUE_CATEGORY_KEYS, catalogueCounts, catalogueMarkers, linkResults } from "@/lib/catalogue";
+import { loadMarkers } from "@/lib/catalogueClient";
 import { statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
@@ -41,8 +42,8 @@ export default function Dashboard() {
   const loadData = async () => {
     try {
       const [m, r, rem] = await Promise.all([
-        api.entities.Marker.list("display_order", 50),
-        isAuthenticated ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 200 }) : { items: [] },
+        loadMarkers(),
+        isAuthenticated ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 }) : { items: [] },
         isAuthenticated ? api.entities.TestReminder.list("-test_date", 100) : []
       ]);
       setMarkers(m);
@@ -83,29 +84,17 @@ export default function Dashboard() {
     return unsubscribe;
   }, [isAuthenticated]);
 
-  // Link each result to a marker by stable id, falling back to marker name when
-  // the stored marker_id is stale (markers were recreated). This is the single
-  // source of truth for result→marker matching across the Dashboard (score,
-  // counts, categories, priority, recent changes) so every card agrees.
-  const markerByName = {};
-  for (const m of markers) markerByName[m.name] = m;
-  const markerForResult = (r) => markers.find(m => m.id === r.marker_id) || markerByName[r.marker_name];
-
-  // Latest result + full history per resolved marker id
-  const latestByMarkerId = {};
-  const historyByMarkerId = {};
-  for (const r of results) {
-    const m = markerForResult(r);
-    if (!m) continue;
-    if (!historyByMarkerId[m.id]) historyByMarkerId[m.id] = [];
-    historyByMarkerId[m.id].push(r);
-    if (!latestByMarkerId[m.id] || new Date(r.test_date) > new Date(latestByMarkerId[m.id].test_date)) {
-      latestByMarkerId[m.id] = r;
-    }
-  }
-  for (const key in historyByMarkerId) {
-    historyByMarkerId[key].sort((a, b) => (a.test_date > b.test_date ? 1 : a.test_date < b.test_date ? -1 : 0));
-  }
+  // Results are linked to the catalogue by marker id, else by name / alias
+  // (@/lib/catalogue). Every card below — counts, categories, priority, recent
+  // changes — reads from this one linking so they always agree. Totals come from
+  // the catalogue, never from the results.
+  const catalogue = catalogueMarkers(markers);
+  const linked = linkResults(markers, results);
+  const latestByMarkerId = Object.fromEntries(linked.latest);
+  const historyByMarkerId = Object.fromEntries(linked.history);
+  const shownMarkers = [...catalogue, ...linked.customMarkers];
+  const markerById = Object.fromEntries(shownMarkers.map(m => [m.id, m]));
+  const markerForResult = (r) => markerById[linked.markerIdOf(r)];
 
   // Recalculated with the shared status rule so the counts always match the rest of the app.
   const getStatus = (m) => {
@@ -113,12 +102,15 @@ export default function Dashboard() {
     return latest ? statusForResult(latest, m) : "NOT_TESTED";
   };
 
-  // Overall counts
-  const counts = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 0, NEEDS_ATTENTION: 0, NOT_TESTED: 0 };
-  for (const m of markers) counts[getStatus(m)]++;
-
-  const total = markers.length;
-  const testedCount = markers.filter(m => getStatus(m) !== "NOT_TESTED").length;
+  const summary = catalogueCounts(catalogue, getStatus);
+  const counts = {
+    OPTIMAL: summary.overall.OPTIMAL,
+    SLIGHTLY_OUTSIDE: summary.overall.SLIGHTLY_OUTSIDE,
+    NEEDS_ATTENTION: summary.overall.NEEDS_ATTENTION,
+    NOT_TESTED: summary.overall.NOT_TESTED
+  };
+  const total = summary.overall.total;
+  const testedCount = summary.overall.tested;
   const testedPct = total ? Math.round((testedCount / total) * 100) : 0;
   const optimalPct = total ? Math.round((counts.OPTIMAL / total) * 100) : 0;
   const attentionPct = total ? Math.round((counts.NEEDS_ATTENTION / total) * 100) : 0;
@@ -134,22 +126,25 @@ export default function Dashboard() {
   const dueCount = reminders.filter(r => r.status === "DUE" || r.status === "OVERDUE").length;
   const upcomingCount = reminders.filter(r => r.status === "UPCOMING").length;
 
-  // Category breakdown
-  const categoryData = CATEGORIES.map(cat => {
-    const catMarkers = markers.filter(m => m.category === cat).map(m => ({ ...m, status: getStatus(m) }));
-    const tested = catMarkers.filter(m => m.status !== "NOT_TESTED").length;
+  // Category breakdown: markers tested out of the category's catalogue total.
+  const categoryData = CATALOGUE_CATEGORY_KEYS.map(cat => {
+    const c = summary.byCategory[cat];
+    const catMarkers = catalogue.filter(m => m.category === cat).map(m => ({ ...m, status: getStatus(m) }));
     return {
       name: cat,
       markers: catMarkers,
-      pct: catMarkers.length ? Math.round((tested / catMarkers.length) * 100) : 0
+      tested: c.tested,
+      total: c.total,
+      outOfRange: c.outOfRange,
+      pct: c.total ? Math.round((c.tested / c.total) * 100) : 0
     };
   });
 
   // Priority focus: markers needing attention or slightly outside
-  const priorityMarkers = markers
-    .map(m => ({ marker: m, result: latestByMarkerId[m.id] }))
-    .filter(({ result }) => result?.status === "NEEDS_ATTENTION" || result?.status === "SLIGHTLY_OUTSIDE")
-    .sort((a, b) => (STATUS_ORDER[a.result.status] ?? 3) - (STATUS_ORDER[b.result.status] ?? 3))
+  const priorityMarkers = catalogue
+    .map(m => ({ marker: m, result: latestByMarkerId[m.id], status: getStatus(m) }))
+    .filter(({ status }) => status === "NEEDS_ATTENTION" || status === "SLIGHTLY_OUTSIDE")
+    .sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3))
     .slice(0, 3);
 
   // Recent changes with trend
@@ -273,6 +268,9 @@ export default function Dashboard() {
               key={cat.name}
               category={cat.name}
               markers={cat.markers}
+              tested={cat.tested}
+              total={cat.total}
+              outOfRange={cat.outOfRange}
               onClick={() => navigate(`/markers?filter=${cat.name}`)}
             />
           ))}

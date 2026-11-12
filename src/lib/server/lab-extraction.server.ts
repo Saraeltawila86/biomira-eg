@@ -1,10 +1,20 @@
 // Reads a lab report (photo, scan or PDF) and returns the report header plus one
-// row per known biomarker: value, unit, and a reference reduced to ONE or TWO
-// limits (lower_limit / upper_limit taken from the favourable band only).
-// Ported from the Base44 function `extractLabResults`.
+// row per test: value, unit, and a reference reduced to ONE or TWO limits
+// (lower_limit / upper_limit taken from the favourable band only).
+// Each test is mapped to a catalogue marker by name, alias and unit; tests the
+// catalogue doesn't have are kept as "Other / Uncategorized", never invented.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { invokeLLM, type LlmAttachment } from "./ai.server";
+import {
+  OTHER_CATEGORY,
+  buildMarkerIndex,
+  catalogueMarkers,
+  matchMarker,
+  nameKey,
+  standardLimitsForUnit,
+} from "@/lib/catalogue";
+import { formatLimits } from "@/lib/referenceRange";
 
 const BUCKET = "lab-reports";
 
@@ -15,24 +25,6 @@ function toBase64(bytes: Uint8Array): string {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(binary);
-}
-
-/** Definition for a test the report has but the app's test list doesn't yet. */
-export function newMarkerFrom(r: any, lower: number | null, upper: number | null) {
-  const nm = r?.new_marker || {};
-  const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-  const category = ['Core', 'Lipids', 'Nutrients'].includes(nm.category) ? nm.category : 'Core';
-  const direction = ['increase_good', 'increase_bad', 'neutral'].includes(nm.good_direction) ? nm.good_direction : 'neutral';
-  return {
-    name: clip(nm.name, 80) || clip(r?.marker_name, 80),
-    category,
-    subcategory: clip(nm.subcategory, 40) || null,
-    subtitle: clip(nm.subtitle, 80) || null,
-    unit: clip(r?.unit, 30),
-    optimal_lower: lower,
-    optimal_upper: upper,
-    good_direction: direction,
-  };
 }
 
 export async function extractFromReport(
@@ -52,24 +44,30 @@ export async function extractFromReport(
     ? { kind: "image", dataUrl }
     : { kind: "file", dataUrl, filename };
 
-  const { data: markerRows, error: markerError } = await supabase.from("markers").select("*");
+  const [{ data: markerRows, error: markerError }, { data: profile }] = await Promise.all([
+    supabase.from("markers").select("*"),
+    supabase.from("profiles").select("gender").eq("id", userId).maybeSingle(),
+  ]);
   if (markerError) throw new Error(markerError.message);
-  const markers: any[] = markerRows ?? [];
-  const markerNames = markers.map((m: any) => m.name);
+  const catalogue: any[] = catalogueMarkers(markerRows ?? []);
+  const index = buildMarkerIndex(catalogue);
+  const gender = profile?.gender || null;
+  const catalogueLines = catalogue
+    .map((m: any) => `- ${m.name} | ${[m.name_ar, ...(m.aliases || []).slice(0, 8)].filter(Boolean).join(", ")} | ${m.unit}`)
+    .join("\n");
 
     const prompt = `You are a medical lab report parser. Carefully examine the attached lab report (photo, scan or PDF).
 
 HANDWRITING: The report may be a photo of a sheet with handwritten values. Read handwritten digits and Arabic or English handwriting character by character. Only set "uncertain": true when you are genuinely unsure about a value, a decimal point or a digit.
 
-Extract EVERY test result printed on the report that has a numeric value - do not skip any row, even if it is not in the known list below. Calculated indices (e.g. HOMA-IR) and percentages count as tests.
-Known markers already in the app (match case-insensitively, allow synonyms, abbreviations and Arabic names): ${JSON.stringify(markerNames)}.
-- If a test matches a known marker, set matched_marker_name to that exact known name.
-- If it does NOT match any known marker, set matched_marker_name to null and fill new_marker so the test can be added to the app:
-  - new_marker.name: a short standard English test name (e.g. "Fasting Insulin", "HOMA-IR", "Hemoglobin")
-  - new_marker.category: "Lipids" for cholesterol/lipid tests, "Nutrients" for vitamins and minerals, otherwise "Core"
-  - new_marker.subcategory: a short group such as "Metabolic", "Blood count", "Liver", "Kidney", "Thyroid", "Hormones", "Vitamins", "Minerals"
-  - new_marker.subtitle: a few plain words describing the test (e.g. "Insulin resistance index")
-  - new_marker.good_direction: "increase_good" if higher values are healthier, "increase_bad" if lower values are healthier, otherwise "neutral"
+Extract EVERY test result printed on the report that has a numeric value - do not skip any row. Calculated indices (e.g. HOMA-IR) and percentages count as tests.
+
+BIOMARKER CATALOGUE (canonical name | common aliases incl. Arabic | catalogue unit):
+${catalogueLines}
+
+MAPPING: map each test to ONE canonical catalogue name using the printed name, its abbreviations, spelling variants, Arabic names and the unit.
+- If it matches, set matched_marker_name to that exact canonical name.
+- If no catalogue entry is the same test, set matched_marker_name to null. Do NOT force a match and never invent a catalogue name (e.g. random glucose is not "Fasting Glucose" unless the report says fasting).
 
 REPORT HEADER (applies to the whole report, return once):
 - report_date: the report / collection date printed on the report, as YYYY-MM-DD ("Date", "Report date", "تاريخ التقرير"). Complete a partial date when the year is obvious. null if not visible.
@@ -92,7 +90,7 @@ If you cannot tell which band is favourable, or no reference is printed for a te
 
 For each matching result also return:
 - marker_name: the test name exactly as printed
-- matched_marker_name: the exact matching name from the known list, or null when the test is not in the list (then fill new_marker)
+- matched_marker_name: the exact canonical catalogue name, or null when the test is not in the catalogue
 - value: the numeric result value
 - unit: the measurement unit (e.g. "mg/dL", "%", "ng/mL"). If the report prints no unit: use "index" for calculated indices, ratios and scores (e.g. HOMA-IR), otherwise the standard unit for that test. Never leave it empty.
 - reference_label: short display text for the chosen band, e.g. "Normal <200" or "Sufficient 30-100". Empty string when there are no limits.
@@ -146,18 +144,7 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
                 reference_uncertain: { type: 'boolean' },
                 uncertain: { type: 'boolean' },
                 test_date: { type: ['string', 'null'] },
-                laboratory_name: { type: ['string', 'null'] },
-                new_marker: {
-                  type: ['object', 'null'],
-                  properties: {
-                    name: { type: 'string' },
-                    category: { type: 'string' },
-                    subcategory: { type: ['string', 'null'] },
-                    subtitle: { type: ['string', 'null'] },
-                    good_direction: { type: ['string', 'null'] }
-                  },
-                  required: ['name']
-                }
+                laboratory_name: { type: ['string', 'null'] }
               },
               required: ['marker_name', 'value']
             }
@@ -175,56 +162,65 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
         .filter((c: any) => c.label || c.min != null || c.max != null)
         .sort((a: any, b: any) => (a.min ?? -Infinity) - (b.min ?? -Infinity));
 
-    const markerKey = (name: unknown) => String(name || '').trim().toLowerCase();
-    const markerMap = new Map(markers.map((m: any) => [markerKey(m.name), m]));
     const seen = new Set<string>();
     const enriched = (result?.results || [])
       .filter((r: any) => num(r?.value) != null && text(r?.marker_name))
       .map((r: any) => {
-        const known =
-          markerMap.get(markerKey(r.matched_marker_name)) ||
-          markerMap.get(markerKey(r.new_marker?.name)) ||
-          markerMap.get(markerKey(r.marker_name));
-        const lower = num(r.lower_limit);
-        const upper = num(r.upper_limit);
+        const byCanonical = r.matched_marker_name
+          ? catalogue.find((m: any) => nameKey(m.name) === nameKey(r.matched_marker_name))
+          : null;
+        const known: any = byCanonical || matchMarker(r.marker_name, index);
+        const unit = text(r.unit) || known?.unit || '';
+        let lower = num(r.lower_limit);
+        let upper = num(r.upper_limit);
+        let rangeSource = 'report';
+        let referenceLabel = text(r.reference_label);
+        let referenceUncertain = lower == null && upper == null ? true : !!r.reference_uncertain;
+        let unitMismatch = false;
+        // No range printed: fall back to the catalogue's standard range, only in the catalogue unit.
+        if (known && lower == null && upper == null) {
+          const std: any = standardLimitsForUnit(known, gender, unit);
+          if (std.reason === 'ok') {
+            lower = std.lower;
+            upper = std.upper;
+            rangeSource = 'standard';
+            referenceLabel = formatLimits(lower, upper);
+            referenceUncertain = false;
+          } else if (std.reason === 'unit') {
+            unitMismatch = true;
+          }
+        }
         const referenceType =
-          lower != null && upper != null
-            ? 'range'
-            : upper != null
-              ? 'max'
-              : lower != null
-                ? 'min'
-                : '';
-        const fresh = known ? null : newMarkerFrom(r, lower, upper);
+          lower != null && upper != null ? 'range' : upper != null ? 'max' : lower != null ? 'min' : '';
         return {
           marker_name: r.marker_name,
-          matched_marker_name: known ? known.name : fresh!.name,
+          matched_marker_name: known ? known.name : text(r.marker_name),
           marker_id: known ? known.id : null,
-          is_new_marker: !known,
-          new_marker: fresh,
-          category: known ? known.category : fresh!.category,
-          subtitle: known ? known.subtitle : fresh!.subtitle,
+          is_uncategorized: !known,
+          category: known ? known.category : OTHER_CATEGORY,
+          subcategory: known ? known.subcategory : null,
+          subtitle: known ? known.subtitle : null,
+          catalogue_unit: known ? known.unit : null,
+          unit_mismatch: unitMismatch,
           value: num(r.value),
-          unit: text(r.unit) || known?.unit || '',
+          unit,
           lower_limit: lower,
           upper_limit: upper,
           reference_type: referenceType,
-          reference_label: text(r.reference_label),
-          category_used: text(r.category_used),
+          reference_label: referenceLabel,
+          category_used: rangeSource === 'report' ? text(r.category_used) : '',
           full_reference_text: text(r.full_reference_text),
-          reference_categories: cleanCategories(r.reference_categories),
-          reference_uncertain: lower == null && upper == null ? true : !!r.reference_uncertain,
+          reference_categories: rangeSource === 'report' ? cleanCategories(r.reference_categories) : [],
+          reference_uncertain: referenceUncertain,
           uncertain: !!r.uncertain,
           test_date: r.test_date || null,
           laboratory_name: text(r.laboratory_name) || null,
-          range_source: 'report',
-          optimal_lower: known ? known.optimal_lower : lower,
-          optimal_upper: known ? known.optimal_upper : upper
+          range_source: rangeSource,
         };
       })
       // The same test printed twice (e.g. two units) is kept once.
       .filter((r: any) => {
-        const key = markerKey(r.matched_marker_name);
+        const key = r.marker_id || `other:${nameKey(r.matched_marker_name)}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

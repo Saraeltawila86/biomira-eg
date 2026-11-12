@@ -1,8 +1,11 @@
 import { Trash2, AlertTriangle, ChevronDown } from "lucide-react";
 import StatusBadge from "./StatusBadge";
-import { getMarkerIcon } from "@/lib/healthUtils";
+import MarkerIcon from "./MarkerIcon";
+import CategoryBadge from "./CategoryBadge";
+import { CATEGORY_TREE, OTHER_CATEGORY, categoryInfo, categoryLabel, subcategoryLabel } from "@/lib/catalogue";
 import { calculateStatusFromLimits } from "@/lib/referenceRange";
 import { useI18n } from "@/lib/i18n";
+import { fillText } from "@/lib/i18nCatalogue";
 
 const numOrNull = (v) => (v === "" || v == null || !isFinite(Number(v)) ? null : Number(v));
 
@@ -19,11 +22,15 @@ const tinyClass = (invalid) =>
 // Review one extracted marker: value, the two limits, and the reference the
 // limits came from. The status preview is recalculated on every edit.
 export default function ScanReviewItem({ result, errors = {}, onChange, onRemove }) {
-  const { t } = useI18n();
-  const { Icon, bg, color } = getMarkerIcon(result.matched_marker_name || result.marker_name);
+  const { t, lang } = useI18n();
   const status = calculateStatusFromLimits(result.value, result.lower_limit, result.upper_limit);
   const categories = Array.isArray(result.reference_categories) ? result.reference_categories : [];
   const update = (field, value) => onChange({ ...result, [field]: value });
+  // Editing a limit that came from the standard range makes it a manual one.
+  const updateLimit = (field, value) =>
+    onChange({ ...result, [field]: value, range_source: result.range_source === "standard" ? "manual" : result.range_source });
+  const uncategorized = !result.marker_id;
+  const subOptions = uncategorized && result.category !== OTHER_CATEGORY ? categoryInfo(result.category).subcategories : [];
 
   // Picking another printed band re-derives the two limits from it.
   const pickCategory = (label) => {
@@ -48,19 +55,55 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
   return (
     <div className="bg-white rounded-2xl p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center shrink-0`}>
-          <Icon className={`w-5 h-5 ${color}`} strokeWidth={2} />
-        </span>
+        <MarkerIcon category={result.category} subcategory={result.subcategory} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-semibold text-slate-900 truncate">{result.marker_name}</p>
+            <p className="font-semibold text-slate-900 truncate" dir="auto">{result.matched_marker_name || result.marker_name}</p>
             <button onClick={onRemove} className="text-slate-300 hover:text-rose-500 shrink-0" aria-label={t("scan.removeTier")}>
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
-          {result.subtitle && <p className="text-xs text-slate-400">{result.subtitle}</p>}
+          {result.matched_marker_name && result.marker_name && result.matched_marker_name !== result.marker_name && (
+            <p className="text-[11px] text-slate-400 truncate" dir="auto">{result.marker_name}</p>
+          )}
+          <CategoryBadge category={result.category} subcategory={result.subcategory} className="mt-1" />
         </div>
       </div>
+
+      {uncategorized && (
+        <div className="mt-3 rounded-xl border border-dashed border-slate-200 p-2.5">
+          <p className="text-[11px] font-semibold text-slate-600">{t("scan.assignTitle")}</p>
+          <p className="text-[10px] text-slate-400">{t("scan.assignHint")}</p>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <label className="block">
+              <span className="text-[10px] font-medium text-slate-400">{t("scan.chooseCategory")}</span>
+              <select
+                value={result.category || OTHER_CATEGORY}
+                onChange={(e) => onChange({ ...result, category: e.target.value, subcategory: null })}
+                className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white focus:outline-none focus:border-primary"
+              >
+                {CATEGORY_TREE.map((c) => (
+                  <option key={c.key} value={c.key}>{categoryLabel(c.key, lang)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-[10px] font-medium text-slate-400">{t("scan.chooseSubcategory")}</span>
+              <select
+                value={result.subcategory || ""}
+                onChange={(e) => update("subcategory", e.target.value || null)}
+                disabled={!subOptions.length}
+                className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white focus:outline-none focus:border-primary disabled:bg-slate-50 disabled:text-slate-300"
+              >
+                <option value="">{t("scan.noSubcategory")}</option>
+                {subOptions.map((sub) => (
+                  <option key={sub.key} value={sub.key}>{subcategoryLabel(result.category, sub.key, lang)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
 
       {result.uncertain && (
         <button
@@ -104,7 +147,7 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
             type="number"
             step="any"
             value={result.lower_limit ?? ""}
-            onChange={(e) => update("lower_limit", numOrNull(e.target.value))}
+            onChange={(e) => updateLimit("lower_limit", numOrNull(e.target.value))}
             placeholder={t("scan.noLimit")}
             className={`mt-1 ${tinyClass(!!errors.ref)}`}
           />
@@ -115,7 +158,7 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
             type="number"
             step="any"
             value={result.upper_limit ?? ""}
-            onChange={(e) => update("upper_limit", numOrNull(e.target.value))}
+            onChange={(e) => updateLimit("upper_limit", numOrNull(e.target.value))}
             placeholder={t("scan.noLimit")}
             className={`mt-1 ${tinyClass(!!errors.ref)}`}
           />
@@ -150,6 +193,12 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
       {errors.ref && <p className="text-[10px] text-rose-500 mt-1">{t(errors.ref)}</p>}
 
       <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2">
+        {result.range_source === "standard" && (
+          <p className="text-[10px] font-semibold text-emerald-700">{t("scan.standardFallback")}</p>
+        )}
+        {result.unit_mismatch && result.catalogue_unit && (
+          <p className="text-[10px] font-semibold text-amber-700">{fillText(t("scan.unitDiffers"), { unit: result.catalogue_unit })}</p>
+        )}
         {printed && (
           <p className="text-[10px] leading-relaxed text-slate-500" dir="auto">
             <span className="font-semibold text-slate-500">{t("scan.reportSays")}</span> {printed}

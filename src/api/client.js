@@ -5,7 +5,7 @@
 // Cloud auth, private storage and server functions.
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { addReportMarkers, extractLabResults, generateCollectiveInsights, generateHealthInsights } from "@/lib/functions/ai.functions";
+import { extractLabResults, generateCollectiveInsights, generateHealthInsights } from "@/lib/functions/ai.functions";
 import { createXPayCheckout, ensureSubscription, getExchangeRates, getVisitorCountry, syncXPayTransaction } from "@/lib/functions/billing.functions";
 import { adminApi } from "@/lib/functions/admin.functions";
 import { requestPasswordReset } from "@/lib/functions/account.functions";
@@ -17,12 +17,12 @@ export const OAUTH_RETURN_KEY = "biomira_oauth_return_to";
 const ENTITIES = {
   Marker: {
     table: "markers",
-    columns: ["name", "subtitle", "category", "subcategory", "unit", "optimal_lower", "optimal_upper", "suboptimal_lower", "suboptimal_upper", "icon", "icon_bg", "icon_color", "display_order", "good_direction"],
+    columns: ["name", "name_ar", "subtitle", "category", "subcategory", "unit", "aliases", "alt_units", "sex_specific", "applies_to", "male_lower", "male_upper", "female_lower", "female_upper", "optimal_lower", "optimal_upper", "suboptimal_lower", "suboptimal_upper", "icon", "icon_bg", "icon_color", "display_order", "good_direction"],
   },
   TestResult: {
     table: "test_results",
     owned: true,
-    columns: ["marker_id", "marker_name", "subtitle", "category", "value", "unit", "test_date", "status", "source", "laboratory_name", "notes", "lower_limit", "upper_limit", "reference_type", "reference_label", "category_used", "full_reference_text", "reference_uncertain", "reference_range", "reference_categories", "uncertain", "range_source", "attachment_url", "reference_lower", "reference_upper", "reference_tiers", "tier_label"],
+    columns: ["marker_id", "marker_name", "subtitle", "category", "subcategory", "value", "unit", "test_date", "status", "source", "laboratory_name", "notes", "lower_limit", "upper_limit", "reference_type", "reference_label", "category_used", "full_reference_text", "reference_uncertain", "reference_range", "reference_categories", "uncertain", "range_source", "attachment_url", "reference_lower", "reference_upper", "reference_tiers", "tier_label"],
   },
   TestReminder: {
     table: "test_reminders",
@@ -315,7 +315,6 @@ const auth = {
 
 const FUNCTIONS = {
   extractLabResults: (payload) => extractLabResults({ data: payload }),
-  addReportMarkers: (payload) => addReportMarkers({ data: payload }),
   generateHealthInsights: (payload) => generateHealthInsights({ data: payload }),
   generateCollectiveInsights: (payload) => generateCollectiveInsights({ data: payload }),
   getExchangeRates: () => getExchangeRates(),

@@ -6,6 +6,8 @@ import TopBar from "@/components/instahealth/TopBar";
 import ScanReviewItem from "@/components/instahealth/ScanReviewItem";
 import AIDisclaimer from "@/components/instahealth/AIDisclaimer";
 import StatusLegend from "@/components/instahealth/StatusLegend";
+import { CategoryHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import { OTHER_CATEGORY, cleanCategory, cleanSubcategory, groupByCategory } from "@/lib/catalogue";
 import { toLimitFields } from "@/lib/referenceRange";
 import { namesLikelyMatch } from "@/lib/nameMatch";
 import { resultErrors, countInvalid } from "@/lib/reviewValidation";
@@ -64,7 +66,7 @@ export default function ScanResults() {
       setPatientName(onReport);
       setReportDate(date);
       setNameMismatch(namesLikelyMatch(onReport, user?.full_name) === false);
-      setResults(extracted.map((r) => ({ ...r, test_date: date })));
+      setResults(extracted.map((r, i) => ({ ...r, test_date: date, _row: i })));
       setStage("review");
     } catch (err) {
       setError(err.message || "Failed to scan the report. Please try again.");
@@ -72,8 +74,10 @@ export default function ScanResults() {
     }
   };
 
-  const updateResult = (idx, next) => setResults((rs) => rs.map((r, i) => (i === idx ? next : r)));
-  const removeResult = (idx) => setResults((rs) => rs.filter((_, i) => i !== idx));
+  const updateResult = (row, next) => setResults((rs) => rs.map((r) => (r._row === row ? next : r)));
+  const removeResult = (row) => setResults((rs) => rs.filter((r) => r._row !== row));
+  // Review list grouped Category > Sub-category; unknown tests come last under Other.
+  const groups = groupByCategory(results, (r) => ({ category: r.category, subcategory: r.subcategory }));
 
   const invalidCount = countInvalid(results);
   const canSave = results.length > 0 && !!reportDate && invalidCount === 0;
@@ -82,22 +86,16 @@ export default function ScanResults() {
     if (!canSave) return;
     setStage("saving");
     try {
-      // Tests on the report that the app didn't know yet are added to the test list first.
-      const fresh = results.filter((r) => !r.marker_id && r.new_marker);
-      let newIds = {};
-      if (fresh.length) {
-        const res = await api.functions.invoke("addReportMarkers", {
-          markers: fresh.map((r) => ({ ...r.new_marker, name: String(r.matched_marker_name || r.new_marker.name).trim(), unit: r.unit || r.new_marker.unit })),
-        });
-        newIds = res.data?.ids || {};
-      }
+      // Tests the catalogue doesn't have are saved as printed, under the group the member chose (or Other).
       const records = results.map((r) => {
         const limits = toLimitFields({ ...r, value: Number(r.value) }, r);
+        const category = r.marker_id ? r.category : cleanCategory(r.category || OTHER_CATEGORY);
         return {
-          marker_id: r.marker_id || newIds[String(r.matched_marker_name || "").trim()] || null,
+          marker_id: r.marker_id || null,
           marker_name: r.matched_marker_name || r.marker_name,
           subtitle: r.subtitle || "",
-          category: r.category || "",
+          category,
+          subcategory: r.marker_id ? r.subcategory || null : cleanSubcategory(category, r.subcategory),
           value: Number(r.value),
           unit: r.unit || "",
           test_date: reportDate,
@@ -219,15 +217,27 @@ export default function ScanResults() {
 
             <AIDisclaimer className="mt-4" />
 
-            <div className="flex flex-col gap-3 mt-5">
-              {results.map((r, i) => (
-                <ScanReviewItem
-                  key={i}
-                  result={r}
-                  errors={resultErrors(r)}
-                  onChange={(next) => updateResult(i, next)}
-                  onRemove={() => removeResult(i)}
-                />
+            <div className="flex flex-col gap-5 mt-5">
+              {groups.map((g) => (
+                <section key={g.category}>
+                  <CategoryHeader category={g.category} note={g.subcategories.reduce((n, s) => n + s.items.length, 0)} className="mb-2" />
+                  <div className="flex flex-col gap-3">
+                    {g.subcategories.map((sub) => (
+                      <div key={sub.key || "none"} className="flex flex-col gap-2">
+                        <SubcategoryHeader category={g.category} subcategory={sub.key} />
+                        {sub.items.map((r) => (
+                          <ScanReviewItem
+                            key={r._row}
+                            result={r}
+                            errors={resultErrors(r)}
+                            onChange={(next) => updateResult(r._row, next)}
+                            onRemove={() => removeResult(r._row)}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </section>
               ))}
             </div>
 

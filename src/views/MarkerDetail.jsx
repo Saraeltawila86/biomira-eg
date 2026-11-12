@@ -11,7 +11,10 @@ import TrendChart from "@/components/instahealth/TrendChart";
 import ReferenceRangeBar from "@/components/instahealth/ReferenceRangeBar";
 import AIDisclaimer from "@/components/instahealth/AIDisclaimer";
 import { openAttachment } from "@/lib/attachment";
-import { resolveLimits, formatLimits } from "@/lib/referenceRange";
+import { resolveLimits, formatLimits, statusForResult } from "@/lib/referenceRange";
+import CategoryBadge from "@/components/instahealth/CategoryBadge";
+import { linkResults } from "@/lib/catalogue";
+import { loadMarkers } from "@/lib/catalogueClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 
@@ -33,13 +36,23 @@ export default function MarkerDetail() {
   useEffect(() => {
     (async () => {
       try {
-        const m = await api.entities.Marker.get(id);
+        // The catalogue is public reference data; results belong to an account.
+        const [all, page] = await Promise.all([
+          loadMarkers(),
+          isAuthenticated
+            ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
+            : { items: [] }
+        ]);
+        const linked = linkResults(all, page.items || []);
+        // "custom:<name>" pages show a test the catalogue doesn't have (Other / Uncategorized).
+        const m = String(id).startsWith("custom:")
+          ? linked.customMarkers.find(c => c.id === id) || null
+          : all.find(x => x.id === id) || await api.entities.Marker.get(id);
         setMarker(m);
-        // The marker itself is public reference data; its results belong to an account.
-        const all = isAuthenticated
-          ? await api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 200 })
-          : { items: [] };
-        setResults((all.items || []).filter(r => r.marker_id === id || r.marker_name === m.name));
+        const list = !m ? [] : linked.history.has(m.id)
+          ? [...linked.history.get(m.id)].reverse()
+          : (page.items || []).filter(r => r.marker_id === m.id);
+        setResults(list);
       } catch {
         setMarker(null);
       } finally {
@@ -144,10 +157,11 @@ export default function MarkerDetail() {
       <input ref={fileInputRef} type="file" accept="image/*,.pdf" onChange={handleFileUpload} className="hidden" />
       <div className="px-4 pt-4 pb-6">
         <div className="flex items-center gap-3">
-          <MarkerIcon name={marker.name} size="lg" />
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">{marker.name}</h1>
-            <p className="text-sm text-slate-400">{marker.subtitle}</p>
+          <MarkerIcon marker={marker} size="lg" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-slate-900" dir="auto">{marker.name}</h1>
+            {marker.subtitle && <p className="text-sm text-slate-400">{marker.subtitle}</p>}
+            <CategoryBadge category={marker.category} subcategory={marker.subcategory} className="mt-1" />
           </div>
         </div>
 
@@ -156,7 +170,7 @@ export default function MarkerDetail() {
           <div className="mt-4 bg-white rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <span className="text-sm text-slate-500">{t("detail.latest")}</span>
-              <StatusBadge status={latest.status} />
+              <StatusBadge status={statusForResult(latest, marker)} />
             </div>
             <p className="text-3xl font-bold text-slate-900 mt-2">{latest.value} <span className="text-lg font-normal text-slate-400">{latest.unit}</span></p>
             <p className="text-xs text-slate-400 mt-1">{formatDate(latest.test_date, { month: "long", day: "numeric", year: "numeric" })}</p>
@@ -189,7 +203,10 @@ export default function MarkerDetail() {
         {/* Trend chart */}
         {results.length >= 2 && (
           <div className="mt-4 bg-white rounded-2xl p-4">
-            <h2 className="font-bold text-slate-900 mb-2">{t("detail.historical")}</h2>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h2 className="font-bold text-slate-900">{t("detail.historical")}</h2>
+              <CategoryBadge category={marker.category} subcategory={marker.subcategory} />
+            </div>
             <TrendChart
               results={results}
               optimalLower={marker.optimal_lower}
