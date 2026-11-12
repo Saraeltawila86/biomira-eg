@@ -62,10 +62,15 @@ export default function MarkerCard({
                     style={{ background: DOT_COLOR[m.status] || DOT_COLOR.NOT_TESTED }}
                   />
                   <span className="text-xs text-slate-500 truncate" dir="auto">
-                    <span className="text-slate-400">{m.role === "percent" ? t("catalogue.percent") : t("catalogue.absolute")}</span>
+                    <span className="text-slate-400">{m.form === "percent" ? t("catalogue.percent") : t("catalogue.absolute")}</span>
                     {" "}
                     {m.result ? `${m.result.value} ${m.result.unit || m.marker.unit}` : "—"}
                   </span>
+                  {m.result && m.role === "supporting" && (
+                    <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
+                      {t("catalogue.supporting")}
+                    </span>
+                  )}
                 </span>
               ))}
             </div>

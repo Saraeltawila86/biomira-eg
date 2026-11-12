@@ -8,7 +8,7 @@ import MarkerCard from "@/components/instahealth/MarkerCard";
 import { CategoryHeader, Disclosure, GroupHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
 import {
   CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, catalogueUnits, categoryLabel,
-  cleanCategory, countingResultFor, groupByCategory, groupOf, linkResults, markerMatchesSearch,
+  cleanCategory, countingResultFor, familyRoles, groupByCategory, groupOf, linkResults, markerMatchesSearch,
   unitLabel, unitStatus
 } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
@@ -171,6 +171,7 @@ export default function MarkerList() {
   const renderUnit = (unit) => {
     const counting = countingResultFor(unit, linked.history);
     if (unit.kind === "family") {
+      const roles = familyRoles(unit, linked.history);
       return (
         <MarkerCard
           key={unit.key}
@@ -186,7 +187,8 @@ export default function MarkerList() {
                 marker: m,
                 result: r,
                 status: r ? statusForResult(r, m) : "NOT_TESTED",
-                role: m.marker_form
+                form: m.marker_form,
+                role: roles.get(m.id) || (m.marker_form === "absolute" ? "counting" : "supporting")
               };
             })
           }}
