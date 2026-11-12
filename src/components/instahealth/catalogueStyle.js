@@ -13,6 +13,19 @@ const TONES = {
   slate: { bg: "bg-slate-100", text: "text-slate-500", solid: "bg-slate-400", border: "border-slate-200", hex: "#64748b" },
 };
 
+/**
+ * Grey used where a group must not read as a status: dark grey in light mode
+ * (#374151), a readable light grey in dark mode.
+ */
+export const NEUTRAL_TONE = {
+  bg: "bg-gray-100 dark:bg-gray-700",
+  text: "text-gray-600 dark:text-gray-300",
+  solid: "bg-gray-400",
+  border: "border-gray-200 dark:border-gray-700",
+  hex: "#4b5563",
+};
+export const NEUTRAL_HEADING = "text-gray-700 dark:text-gray-300";
+
 export function categoryTone(categoryKey) {
   return TONES[categoryInfo(categoryKey).tone] || TONES.slate;
 }
@@ -21,9 +34,9 @@ export function categoryIcon(categoryKey) {
   return ICONS[categoryInfo(categoryKey).icon] || TestTube;
 }
 
-/** Icon of a marker / result: its sub-category icon, coloured by category. */
-export function groupStyle(categoryKey, subKey) {
-  const tone = categoryTone(categoryKey);
+/** Icon of a marker / result: its sub-category icon, coloured by category (or grey). */
+export function groupStyle(categoryKey, subKey, neutral = false) {
+  const tone = neutral ? NEUTRAL_TONE : categoryTone(categoryKey);
   const sub = subcategoryInfo(categoryKey, subKey);
   const Icon = ICONS[sub?.icon] || categoryIcon(categoryKey);
   return { Icon, bg: tone.bg, color: tone.text, tone };

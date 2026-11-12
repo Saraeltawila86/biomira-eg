@@ -5,10 +5,10 @@ import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
 import MarkerCard from "@/components/instahealth/MarkerCard";
-import { CategoryHeader, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
+import { CategoryHeader, Disclosure, SubcategoryHeader } from "@/components/instahealth/GroupHeaders";
 import {
-  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, categoryLabel, groupByCategory, groupOf,
-  linkResults, markerMatchesSearch
+  CATALOGUE_CATEGORY_KEYS, OTHER_CATEGORY, catalogueCounts, catalogueMarkers, categoryLabel, cleanCategory,
+  groupByCategory, groupOf, linkResults, markerMatchesSearch
 } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
 import { statusForResult } from "@/lib/referenceRange";
@@ -17,6 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
 
 const STATUS_FILTERS = ["OPTIMAL", "SLIGHTLY_OUTSIDE", "NEEDS_ATTENTION", "NOT_TESTED"];
+const subKeyOf = (category, sub) => `${category}|${sub || ""}`;
 
 export default function MarkerList() {
   const { t, lang } = useI18n();
@@ -30,7 +31,19 @@ export default function MarkerList() {
   const [category, setCategory] = useState(
     CATALOGUE_CATEGORY_KEYS.includes(filter) || filter === OTHER_CATEGORY ? filter : "all"
   );
-  const [collapsed, setCollapsed] = useState({});
+  // Nothing is open when the page opens and the state is never saved: every visit
+  // starts fully collapsed, and a group only opens when its member taps "Expand".
+  const [openCats, setOpenCats] = useState({});
+  const [openSubs, setOpenSubs] = useState({});
+  const searching = query.trim() !== "";
+
+  // Searching opens the groups that hold a match; clearing it collapses everything.
+  useEffect(() => {
+    if (!searching) {
+      setOpenCats({});
+      setOpenSubs({});
+    }
+  }, [searching]);
 
   useEffect(() => {
     (async () => {
@@ -57,6 +70,27 @@ export default function MarkerList() {
   const getStatus = (m) => (latestOf(m) ? statusForResult(latestOf(m), m) : "NOT_TESTED");
   const summary = catalogueCounts(catalogue, getStatus);
 
+  // "3 of 8 tested" per group, over everything the page can show (catalogue markers
+  // plus the member's uncategorized tests), so it holds whatever filter is on.
+  const catCounts = new Map();
+  const subCounts = new Map();
+  for (const m of [...catalogue, ...linked.customMarkers]) {
+    const g = groupOf(m);
+    const cat = cleanCategory(g.category);
+    const sub = cat === OTHER_CATEGORY ? null : g.subcategory || null;
+    const tested = getStatus(m) !== "NOT_TESTED";
+    for (const [map, key] of [[catCounts, cat], [subCounts, subKeyOf(cat, sub)]]) {
+      const entry = map.get(key) || { tested: 0, total: 0 };
+      entry.total += 1;
+      if (tested) entry.tested += 1;
+      map.set(key, entry);
+    }
+  }
+  const countNote = (map, key) => {
+    const entry = map.get(key);
+    return entry ? fillText(t("catalogue.testedOfGroup"), { n: entry.tested, total: entry.total }) : "";
+  };
+
   // Catalogue markers plus the member's uncategorized tests (shown, never counted).
   let list = [...catalogue, ...linked.customMarkers];
   let title = t("dash.allMarkers");
@@ -74,8 +108,35 @@ export default function MarkerList() {
 
   const hasOther = statusFiltered.some(m => m.category === OTHER_CATEGORY);
   const chips = ["all", ...CATALOGUE_CATEGORY_KEYS, ...(hasOther ? [OTHER_CATEGORY] : [])];
-  const allOpen = groups.every(g => !collapsed[g.category]);
-  const toggleAll = () => setCollapsed(allOpen ? Object.fromEntries(groups.map(g => [g.category, true])) : {});
+
+  const catOpen = (key) => (searching ? openCats[key] !== false : openCats[key] === true);
+  const subOpen = (key) => (searching ? openSubs[key] !== false : openSubs[key] === true);
+
+  // Collapsing a category forgets its sub-categories, so reopening shows them closed.
+  const toggleCategory = (key, open) => {
+    setOpenCats(prev => ({ ...prev, [key]: !open }));
+    if (open) {
+      setOpenSubs(prev => {
+        const next = { ...prev };
+        for (const k of Object.keys(next)) if (k.startsWith(`${key}|`)) delete next[k];
+        return next;
+      });
+    }
+  };
+
+  const allOpen = groups.length > 0 && groups.every(g =>
+    catOpen(g.category) && g.subcategories.every(s => !s.key || subOpen(subKeyOf(g.category, s.key)))
+  );
+  const setAllOpen = (value) => {
+    const cats = {};
+    const subs = {};
+    for (const g of groups) {
+      cats[g.category] = value;
+      for (const s of g.subcategories) if (s.key) subs[subKeyOf(g.category, s.key)] = value;
+    }
+    setOpenCats(cats);
+    setOpenSubs(subs);
+  };
 
   return (
     <AppLayout>
@@ -119,36 +180,63 @@ export default function MarkerList() {
         ) : (
           <>
             <div className="flex justify-end mt-3">
-              <button onClick={toggleAll} className="text-xs font-medium text-primary">
+              <button onClick={() => setAllOpen(!allOpen)} className="text-xs font-medium text-primary py-1.5">
                 {allOpen ? t("catalogue.collapseAll") : t("catalogue.expandAll")}
               </button>
             </div>
             <div className="space-y-3 mt-2">
               {groups.map(g => {
-                const c = summary.byCategory[g.category];
-                const open = !collapsed[g.category];
-                const shown = g.subcategories.reduce((n, s) => n + s.items.length, 0);
+                const open = catOpen(g.category);
                 return (
                   <section key={g.category} className="bg-white/60 rounded-2xl p-2.5">
                     <CategoryHeader
                       category={g.category}
-                      note={c ? fillText(t("catalogue.ofTotal"), { n: c.tested, total: c.total }) : fillText(t("catalogue.markersCount"), { n: shown })}
+                      note={countNote(catCounts, g.category)}
                       open={open}
-                      onToggle={() => setCollapsed(prev => ({ ...prev, [g.category]: open }))}
-                      className="px-1 py-1"
+                      onToggle={() => toggleCategory(g.category, open)}
+                      neutral
+                      className="px-1 py-1 -mx-1"
                     />
-                    {open && (
-                      <div className="space-y-3 mt-2">
-                        {g.subcategories.map(sub => (
-                          <div key={sub.key || "none"} className="space-y-2">
-                            <SubcategoryHeader category={g.category} subcategory={sub.key} note={sub.items.length} />
-                            {sub.items.map(m => (
-                              <MarkerCard key={m.id} marker={m} latestResult={latestOf(m)} history={historyOf(m)} status={getStatus(m)} />
-                            ))}
-                          </div>
-                        ))}
+                    <Disclosure open={open} className="mt-1">
+                      <div className="space-y-2.5">
+                        {g.subcategories.map(sub => {
+                          const key = subKeyOf(g.category, sub.key);
+                          // A category without sub-categories (Lipids, Other) shows its
+                          // markers straight under the category heading.
+                          const hasSub = Boolean(sub.key);
+                          const sOpen = hasSub ? subOpen(key) : true;
+                          return (
+                            <div key={key} className="space-y-1.5">
+                              {hasSub && (
+                                <SubcategoryHeader
+                                  category={g.category}
+                                  subcategory={sub.key}
+                                  note={countNote(subCounts, key)}
+                                  open={sOpen}
+                                  onToggle={() => setOpenSubs(prev => ({ ...prev, [key]: !sOpen }))}
+                                  neutral
+                                  className="px-1 -mx-1"
+                                />
+                              )}
+                              <Disclosure open={sOpen}>
+                                <div className="space-y-2 pt-0.5">
+                                  {sub.items.map(m => (
+                                    <MarkerCard
+                                      key={m.id}
+                                      marker={m}
+                                      latestResult={latestOf(m)}
+                                      history={historyOf(m)}
+                                      status={getStatus(m)}
+                                      neutral
+                                    />
+                                  ))}
+                                </div>
+                              </Disclosure>
+                            </div>
+                          );
+                        })}
                       </div>
-                    )}
+                    </Disclosure>
                   </section>
                 );
               })}

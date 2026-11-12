@@ -15,7 +15,7 @@ const SPARK_COLORS = {
   NOT_TESTED: "#3b82f6"
 };
 
-export default function MarkerCard({ marker, latestResult, history, status: computedStatus }) {
+export default function MarkerCard({ marker, latestResult, history, status: computedStatus, neutral = false }) {
   const navigate = useNavigate();
   const { t } = useI18n();
   const status = computedStatus || latestResult?.status || "NOT_TESTED";
@@ -26,10 +26,10 @@ export default function MarkerCard({ marker, latestResult, history, status: comp
       onClick={() => navigate(`/marker/${encodeURIComponent(marker.id)}`)}
       className="w-full flex items-center gap-3 bg-white rounded-2xl p-3.5 text-left hover:bg-slate-50 transition"
     >
-      <MarkerIcon marker={marker} />
+      <MarkerIcon marker={marker} neutral={neutral} />
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-slate-900 text-sm truncate">{marker.name}</p>
-        <CategoryBadge category={marker.category} subcategory={marker.subcategory} className="mt-0.5" />
+        <CategoryBadge category={marker.category} subcategory={marker.subcategory} neutral={neutral} className="mt-0.5" />
         {latestResult ? (
           <div className="flex items-center gap-1.5 mt-1">
             <span className="text-xs text-slate-500">{latestResult.value} {latestResult.unit}</span>
