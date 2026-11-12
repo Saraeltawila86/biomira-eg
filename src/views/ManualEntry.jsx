@@ -1,44 +1,84 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "@/lib/router";
 import { Check } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
 import StatusBadge from "@/components/instahealth/StatusBadge";
-import { MARKER_UNIT_OPTIONS } from "@/lib/healthUtils";
+import MarkerPicker from "@/components/instahealth/MarkerPicker";
+import CategoryBadge from "@/components/instahealth/CategoryBadge";
+import { standardLimitsFor, unitOptions, unitsMatch } from "@/lib/catalogue";
+import { useCatalogue } from "@/lib/catalogueClient";
 import { calculateStatusFromLimits, formatLimits, referenceTypeFor } from "@/lib/referenceRange";
 import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
+import { fillText } from "@/lib/i18nCatalogue";
 import { requestInsightGeneration } from "@/lib/insightRunner";
+
+const asText = (v) => (v == null ? "" : String(v));
 
 export default function ManualEntry() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t, formatDate } = useI18n();
-  const [markers, setMarkers] = useState([]);
-  const [form, setForm] = useState({ markerId: "", value: "", unit: "", test_date: new Date().toISOString().slice(0, 10), laboratory_name: "", notes: "", refLower: "", refUpper: "" });
+  const { user } = useAuth();
+  const { catalogue } = useCatalogue();
+  const [form, setForm] = useState({
+    markerId: "", value: "", unit: "", test_date: new Date().toISOString().slice(0, 10), laboratory_name: "", notes: "",
+    refLower: "", refUpper: "", rangeSource: "manual", reason: ""
+  });
   const [review, setReview] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    api.entities.Marker.list("display_order", 50).then(setMarkers);
-  }, []);
-
-  const selected = markers.find(m => m.id === form.markerId);
+  const selected = catalogue.find(m => m.id === form.markerId);
   const limits = {
     lower: form.refLower === "" ? null : Number(form.refLower),
     upper: form.refUpper === "" ? null : Number(form.refUpper)
   };
-  const status = selected && form.value !== ""
+  const hasLimit = limits.lower != null || limits.upper != null;
+  const status = selected && form.value !== "" && hasLimit
     ? calculateStatusFromLimits(Number(form.value), limits.lower, limits.upper)
     : null;
 
-  const canSubmit = form.markerId && form.value !== "" && form.test_date;
+  const canSubmit = Boolean(form.markerId && form.value !== "" && form.test_date && hasLimit);
 
-  const handleReview = () => {
-    if (!canSubmit) return;
-    setReview(true);
+  // Picking a marker pre-fills its catalogue unit and the standard range for the member's sex.
+  const pickMarker = (m) => {
+    const std = standardLimitsFor(m, user?.gender);
+    setForm(f => ({
+      ...f,
+      markerId: m.id,
+      unit: m.unit,
+      refLower: asText(std.lower),
+      refUpper: asText(std.upper),
+      rangeSource: std.reason === "ok" ? "standard" : "manual",
+      reason: std.reason === "ok" ? "" : std.reason
+    }));
   };
+
+  // The standard range only applies in the catalogue unit (e.g. not to glucose in mmol/L).
+  const changeUnit = (unit) => {
+    if (!selected) return;
+    setForm(f => {
+      if (!unitsMatch(unit, selected.unit)) {
+        return f.rangeSource === "standard"
+          ? { ...f, unit, refLower: "", refUpper: "", rangeSource: "manual", reason: "unit" }
+          : { ...f, unit, reason: "unit" };
+      }
+      const blank = f.refLower === "" && f.refUpper === "";
+      if (blank || f.reason === "unit") {
+        const std = standardLimitsFor(selected, user?.gender);
+        if (std.reason === "ok" && blank) {
+          return { ...f, unit, refLower: asText(std.lower), refUpper: asText(std.upper), rangeSource: "standard", reason: "" };
+        }
+        return { ...f, unit, reason: std.reason === "ok" ? "" : std.reason };
+      }
+      return { ...f, unit };
+    });
+  };
+
+  const editLimit = (field, v) => setForm(f => ({ ...f, [field]: v, rangeSource: "manual" }));
 
   const handleSave = async () => {
     setSaving(true);
@@ -49,6 +89,7 @@ export default function ManualEntry() {
         marker_name: selected.name,
         subtitle: selected.subtitle,
         category: selected.category,
+        subcategory: selected.subcategory,
         value: Number(form.value),
         unit: form.unit || selected.unit,
         test_date: form.test_date,
@@ -63,9 +104,8 @@ export default function ManualEntry() {
         reference_range: label,
         full_reference_text: label,
         category_used: "",
-        range_source: "manual"
+        range_source: form.rangeSource === "standard" ? "standard" : "manual"
       });
-      // New data saved: refresh the AI insights once, in the background.
       requestInsightGeneration();
       toast({ title: t("manual.saved"), description: `${selected.name} ${t("manual.savedDesc")}` });
       navigate("/");
@@ -73,6 +113,16 @@ export default function ManualEntry() {
       setSaving(false);
     }
   };
+
+  const reasonText = {
+    none: t("manual.noDefault"),
+    gender: t("manual.needGender"),
+    notApplicable: t("manual.notApplicable"),
+    unit: selected ? fillText(t("manual.unitMismatch"), { unit: selected.unit, other: form.unit }) : ""
+  }[form.reason];
+
+  const sourceLabel = form.rangeSource === "standard" ? t("manual.standardRange") : t("manual.manualRange");
+  const limitClass = "w-[84px] shrink-0 bg-white border rounded-lg px-2 py-1.5 text-xs text-center focus:outline-none focus:border-primary disabled:bg-slate-50 disabled:text-slate-300";
 
   return (
     <AppLayout>
@@ -86,24 +136,26 @@ export default function ManualEntry() {
             <div className="mt-6 space-y-4">
               <div>
                 <label className="text-sm font-medium text-slate-700">{t("manual.biomarker")}</label>
-                <select
-                  value={form.markerId}
-                  onChange={e => { const m = markers.find(m => m.id === e.target.value); const unitOpts = m ? (MARKER_UNIT_OPTIONS[m.name] || [m.unit]) : []; setForm({ ...form, markerId: e.target.value, refLower: m?.optimal_lower?.toString() || "", refUpper: m?.optimal_upper?.toString() || "", unit: unitOpts[0] || "" }); }}
-                  className="mt-1.5 w-full bg-white border border-slate-200 rounded-xl px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                >
-                  <option value="">{t("manual.selectMarker")}</option>
-                  {markers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
+                <MarkerPicker markers={catalogue} value={form.markerId} onChange={pickMarker} placeholder={t("manual.selectMarker")} />
               </div>
 
               <div>
-                <label className="text-sm font-medium text-slate-700">{t("manual.refRange")}</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-slate-700">{t("manual.refRange")}</label>
+                  {selected && hasLimit && (
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${form.rangeSource === "standard" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                      {sourceLabel}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-2 mt-1.5">
-                  <input type="number" step="any" value={form.refLower} onChange={e => setForm({ ...form, refLower: e.target.value })} placeholder={selected ? "Min" : ""} disabled={!selected} className="w-[84px] shrink-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-center focus:outline-none focus:border-primary disabled:bg-slate-50 disabled:text-slate-300" />
+                  <input type="number" step="any" value={form.refLower} onChange={e => editLimit("refLower", e.target.value)} placeholder={selected ? "Min" : ""} disabled={!selected} aria-label={t("scan.lowerLimit")} className={`${limitClass} ${selected && !hasLimit ? "border-rose-300" : "border-slate-200"}`} />
                   <span className="text-slate-300 text-xs">–</span>
-                  <input type="number" step="any" value={form.refUpper} onChange={e => setForm({ ...form, refUpper: e.target.value })} placeholder={selected ? "Max" : ""} disabled={!selected} className="w-[84px] shrink-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-center focus:outline-none focus:border-primary disabled:bg-slate-50 disabled:text-slate-300" />
+                  <input type="number" step="any" value={form.refUpper} onChange={e => editLimit("refUpper", e.target.value)} placeholder={selected ? "Max" : ""} disabled={!selected} aria-label={t("scan.upperLimit")} className={`${limitClass} ${selected && !hasLimit ? "border-rose-300" : "border-slate-200"}`} />
                   <span className="text-xs text-slate-500">{form.unit || ""}</span>
                 </div>
+                {selected && reasonText && <p className="text-[11px] text-amber-700 mt-1.5 leading-relaxed">{reasonText}</p>}
+                {selected && !hasLimit && !reasonText && <p className="text-[11px] text-rose-500 mt-1.5">{t("manual.limitRequired")}</p>}
               </div>
 
               <div>
@@ -119,11 +171,12 @@ export default function ManualEntry() {
                   />
                   <select
                     value={form.unit}
-                    onChange={e => setForm({ ...form, unit: e.target.value })}
+                    onChange={e => changeUnit(e.target.value)}
                     disabled={!selected}
-                    className="w-24 shrink-0 bg-white border border-slate-200 rounded-xl px-2 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-slate-50 disabled:text-slate-300"
+                    aria-label={t("scan.unit")}
+                    className="w-28 shrink-0 bg-white border border-slate-200 rounded-xl px-2 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-slate-50 disabled:text-slate-300"
                   >
-                    {selected && (MARKER_UNIT_OPTIONS[selected.name] || [selected.unit]).map(u => (
+                    {selected && unitOptions(selected).map(u => (
                       <option key={u} value={u}>{u}</option>
                     ))}
                   </select>
@@ -152,7 +205,7 @@ export default function ManualEntry() {
               </div>
 
               <button
-                onClick={handleReview}
+                onClick={() => canSubmit && setReview(true)}
                 disabled={!canSubmit}
                 className="w-full py-3.5 rounded-xl bg-primary text-white font-semibold disabled:opacity-40"
               >
@@ -169,10 +222,12 @@ export default function ManualEntry() {
               <div className="text-center pb-4 border-b border-slate-50">
                 <p className="text-lg font-bold text-slate-900">{selected.name}</p>
                 <p className="text-xs text-slate-400">{selected.subtitle}</p>
+                <CategoryBadge category={selected.category} subcategory={selected.subcategory} className="mt-1.5" />
               </div>
               <Row label={t("manual.result")} value={`${form.value} ${form.unit || selected.unit}`} />
               <Row label={t("manual.date")} value={formatDate(form.test_date, { month: "short", day: "numeric", year: "numeric" })} />
               <Row label={t("manual.refRange")} value={`${formatLimits(limits.lower, limits.upper)} ${form.unit || selected.unit}`} />
+              <Row label={t("manual.rangeSource")} value={sourceLabel} />
               <div className="flex items-center justify-between">
                 <span className="text-sm text-slate-500">{t("manual.calcStatus")}</span>
                 <StatusBadge status={status} />
@@ -201,9 +256,9 @@ export default function ManualEntry() {
 
 function Row({ label, value }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-3">
       <span className="text-sm text-slate-500">{label}</span>
-      <span className="text-sm font-medium text-slate-900">{value}</span>
+      <span className="text-sm font-medium text-slate-900 text-end">{value}</span>
     </div>
   );
 }

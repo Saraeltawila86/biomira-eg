@@ -36,6 +36,20 @@
       "when": 1794339963393,
       "tag": "0004_one_trial_per_member",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794502789653,
+      "tag": "0005_markers_allow_other_category",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794502879239,
+      "tag": "0006_biomarker_catalogue",
+      "breakpoints": true
     }
   ]
 }

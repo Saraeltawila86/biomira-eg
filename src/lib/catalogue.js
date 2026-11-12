@@ -1,0 +1,358 @@
+// The biomarker catalogue: one place for categories, sub-categories, marker
+// matching, standard reference ranges and the "x of total" counts.
+//
+// The markers themselves live in the `markers` table (one row per catalogue
+// marker, with aliases and male/female standard limits). This module holds the
+// category structure (order, names in English and Arabic, colour and icon per
+// group) and the helpers every screen and the server use, so nothing else in
+// the app hardcodes marker names, categories or the total count.
+//
+// Pure JavaScript (no React), shared by the browser and the server.
+
+export const OTHER_CATEGORY = "Other";
+
+/** Category > sub-category tree, in display order. Keys match the database values. */
+export const CATEGORY_TREE = [
+  {
+    key: "Core",
+    en: "Core",
+    ar: "الأساسية",
+    tone: "sky",
+    icon: "HeartPulse",
+    subcategories: [
+      { key: "Blood Count (CBC)", en: "Blood Count (CBC)", ar: "صورة الدم الكاملة", icon: "Droplet" },
+      { key: "Metabolic (Glucose)", en: "Metabolic (Glucose)", ar: "الأيض (السكر)", icon: "Zap" },
+      { key: "Kidney", en: "Kidney", ar: "وظائف الكلى", icon: "FlaskConical" },
+      { key: "Electrolytes and Minerals", en: "Electrolytes and Minerals", ar: "الأملاح والمعادن", icon: "Atom" },
+      { key: "Liver", en: "Liver", ar: "وظائف الكبد", icon: "Beaker" },
+      { key: "Thyroid", en: "Thyroid", ar: "الغدة الدرقية", icon: "Activity" },
+      { key: "Inflammation", en: "Inflammation", ar: "الالتهاب", icon: "Flame" },
+      { key: "Hormones", en: "Hormones", ar: "الهرمونات", icon: "Dna" },
+      { key: "Other", en: "Other", ar: "أخرى", icon: "TestTube" },
+    ],
+  },
+  {
+    key: "Lipids",
+    en: "Lipids",
+    ar: "الدهون",
+    tone: "rose",
+    icon: "Heart",
+    subcategories: [],
+  },
+  {
+    key: "Nutrients",
+    en: "Nutrients",
+    ar: "المغذيات",
+    tone: "amber",
+    icon: "Leaf",
+    subcategories: [
+      { key: "Vitamins", en: "Vitamins", ar: "الفيتامينات", icon: "Sun" },
+      { key: "Iron Profile", en: "Iron Profile", ar: "صورة الحديد", icon: "Droplet" },
+      { key: "Trace Elements", en: "Trace Elements", ar: "العناصر النادرة", icon: "Gem" },
+    ],
+  },
+  {
+    key: OTHER_CATEGORY,
+    en: "Other / Uncategorized",
+    ar: "أخرى / غير مصنفة",
+    tone: "slate",
+    icon: "TestTube",
+    subcategories: [],
+  },
+];
+
+/** The catalogue categories that count towards totals (everything except Other). */
+export const CATALOGUE_CATEGORY_KEYS = CATEGORY_TREE.filter((c) => c.key !== OTHER_CATEGORY).map((c) => c.key);
+
+const CATEGORY_BY_KEY = new Map(CATEGORY_TREE.map((c, i) => [c.key, { ...c, order: i }]));
+
+export function categoryInfo(key) {
+  return CATEGORY_BY_KEY.get(key) || CATEGORY_BY_KEY.get(OTHER_CATEGORY);
+}
+
+export function subcategoryInfo(categoryKey, subKey) {
+  if (!subKey) return null;
+  const cat = CATEGORY_BY_KEY.get(categoryKey);
+  const found = cat?.subcategories.find((s) => s.key === subKey);
+  return found || { key: subKey, en: subKey, ar: subKey, icon: cat?.icon || "TestTube" };
+}
+
+/** A category key the tree knows, else Other. */
+export function cleanCategory(key) {
+  return CATEGORY_BY_KEY.has(key) ? key : OTHER_CATEGORY;
+}
+
+/** A sub-category key valid for that category, else null. */
+export function cleanSubcategory(categoryKey, subKey) {
+  const cat = CATEGORY_BY_KEY.get(categoryKey);
+  if (!cat || !subKey) return null;
+  return cat.subcategories.some((s) => s.key === subKey) ? subKey : null;
+}
+
+export function categoryLabel(key, lang = "en") {
+  const c = categoryInfo(key);
+  return lang === "ar" ? c.ar : c.en;
+}
+
+export function subcategoryLabel(categoryKey, subKey, lang = "en") {
+  const s = subcategoryInfo(categoryKey, subKey);
+  if (!s) return "";
+  return lang === "ar" ? s.ar : s.en;
+}
+
+/** "Core › Kidney" (or just "Lipids"). */
+export function groupLabel(categoryKey, subKey, lang = "en") {
+  const sep = " › ";
+  const sub = subcategoryLabel(categoryKey, subKey, lang);
+  return sub ? `${categoryLabel(categoryKey, lang)}${sep}${sub}` : categoryLabel(categoryKey, lang);
+}
+
+/** Markers that are part of the catalogue (they count towards totals). */
+export function isCatalogueMarker(marker) {
+  return Boolean(marker?.catalogue_key) && marker?.category !== OTHER_CATEGORY;
+}
+
+function subOrder(categoryKey, subKey) {
+  const cat = CATEGORY_BY_KEY.get(categoryKey);
+  if (!cat) return 999;
+  if (!subKey) return -1;
+  const i = cat.subcategories.findIndex((s) => s.key === subKey);
+  return i === -1 ? 998 : i;
+}
+
+/** Catalogue order: category, sub-category, then the marker's display order. */
+export function compareMarkers(a, b) {
+  const ca = categoryInfo(a.category).order;
+  const cb = categoryInfo(b.category).order;
+  if (ca !== cb) return ca - cb;
+  const sa = subOrder(a.category, a.subcategory);
+  const sb = subOrder(b.category, b.subcategory);
+  if (sa !== sb) return sa - sb;
+  const da = Number(a.display_order) || 0;
+  const db = Number(b.display_order) || 0;
+  if (da !== db) return da - db;
+  return String(a.name || "").localeCompare(String(b.name || ""));
+}
+
+export function sortMarkers(markers) {
+  return [...(markers || [])].sort(compareMarkers);
+}
+
+/** The catalogue markers only, in catalogue order. Their count is the total. */
+export function catalogueMarkers(markers) {
+  return sortMarkers((markers || []).filter(isCatalogueMarker));
+}
+
+// ------------------------------------------------------------------ matching
+
+const ARABIC_FOLD = [
+  [/[\u064B-\u0652\u0670\u0640]/g, ""],
+  [/[إأآٱ]/g, "ا"],
+  [/ى/g, "ي"],
+  [/ة/g, "ه"],
+  [/ؤ/g, "و"],
+  [/ئ/g, "ي"],
+];
+const NOISE_WORDS = new Set(["serum", "s", "plasma", "blood", "level", "levels", "test", "the", "في", "الدم", "مستوى", "تحليل"]);
+
+function fold(value) {
+  let s = String(value || "").toLowerCase().normalize("NFKC");
+  for (const [re, to] of ARABIC_FOLD) s = s.replace(re, to);
+  return s.replace(/µ|μ/g, "u");
+}
+
+/** Exact comparison key: letters and digits only. */
+export function nameKey(value) {
+  return fold(value).replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function tokens(value) {
+  return fold(value)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** Looser key: noise words dropped, word order ignored ("Glucose, fasting" = "Fasting glucose"). */
+export function looseKey(value) {
+  const list = tokens(value).filter((t) => !NOISE_WORDS.has(t));
+  return list.sort().join(" ");
+}
+
+function namesOf(marker) {
+  return [marker.name, marker.name_ar, ...(Array.isArray(marker.aliases) ? marker.aliases : [])].filter(Boolean);
+}
+
+/** Lookup tables for name / alias matching. */
+export function buildMarkerIndex(markers) {
+  const exact = new Map();
+  const loose = new Map();
+  for (const m of catalogueMarkers(markers)) {
+    for (const n of namesOf(m)) {
+      const k = nameKey(n);
+      if (k && !exact.has(k)) exact.set(k, m);
+      const l = looseKey(n);
+      if (l && !loose.has(l)) loose.set(l, m);
+    }
+  }
+  return { exact, loose, markers };
+}
+
+/** The catalogue marker a printed / typed name refers to, or null. Never guesses beyond the aliases. */
+export function matchMarker(name, indexOrMarkers) {
+  const index = indexOrMarkers?.exact ? indexOrMarkers : buildMarkerIndex(indexOrMarkers || []);
+  if (!name) return null;
+  const k = nameKey(name);
+  if (k && index.exact.has(k)) return index.exact.get(k);
+  const l = looseKey(name);
+  if (l && index.loose.has(l)) return index.loose.get(l);
+  // "Creatinine (serum)" / "Vitamin D (25-OH) - total": try without the bracketed part.
+  const stripped = String(name).replace(/\([^)]*\)/g, " ").trim();
+  if (stripped && stripped !== name) return matchMarker(stripped, index);
+  return null;
+}
+
+/** Search across names and aliases (English and Arabic). */
+export function markerMatchesSearch(marker, query) {
+  const q = nameKey(query);
+  if (!q) return true;
+  return namesOf(marker).some((n) => nameKey(n).includes(q));
+}
+
+/**
+ * The marker a saved result belongs to: its stored marker id, else its name
+ * or an alias. Results that match nothing stay uncategorized.
+ */
+export function markerForResult(result, markers, index) {
+  if (!result) return null;
+  const byId = (markers || []).find((m) => m.id === result.marker_id);
+  if (byId) return byId;
+  return matchMarker(result.marker_name, index || buildMarkerIndex(markers || []));
+}
+
+// ------------------------------------------------------------------ units
+
+const UNIT_GROUPS = [
+  ["x10^9/l", "10^9/l", "x10^3/ul", "10^3/ul", "x10^3/mm3", "10^3/mm3", "k/ul", "thou/ul", "thousand/ul", "giga/l", "g/l(cells)", "x1000/ul", "x103/ul", "103/ul", "x109/l", "109/l"],
+  ["x10^12/l", "10^12/l", "x10^6/ul", "10^6/ul", "x10^6/mm3", "m/ul", "mill/ul", "million/ul", "x106/ul", "106/ul", "x1012/l", "1012/l"],
+  ["uiu/ml", "uu/ml", "miu/l", "mu/l", "μiu/ml"],
+  ["mmol/l", "meq/l"],
+  ["ug/dl", "mcg/dl"],
+  ["ug/l", "mcg/l", "ng/ml"],
+  ["ml/min/1.73m2", "ml/min/1.73m^2", "ml/min/1.73m²", "ml/min/1.73", "ml/min"],
+  ["mm/hr", "mm/h", "mm/1sthr", "mm/1sthour"],
+  ["iu/ml", "u/ml", "ku/l"],
+  ["u/l", "iu/l"],
+  ["index", "", "ratio"],
+];
+
+function unitKey(unit) {
+  return fold(unit).replace(/\s+/g, "").replace(/mcg/g, "ug").replace(/\*/g, "x");
+}
+
+/** True when two printed units mean the same measurement scale. */
+export function unitsMatch(a, b) {
+  const ka = unitKey(a);
+  const kb = unitKey(b);
+  if (ka === kb) return true;
+  return UNIT_GROUPS.some((group) => {
+    const g = group.map(unitKey);
+    return g.includes(ka) && g.includes(kb);
+  });
+}
+
+/** Units offered for a marker on manual entry: the catalogue unit first. */
+export function unitOptions(marker) {
+  if (!marker) return [];
+  const list = [marker.unit, ...(Array.isArray(marker.alt_units) ? marker.alt_units : [])].filter(Boolean);
+  return [...new Set(list)];
+}
+
+// ------------------------------------------------------------------ standard ranges
+
+const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/**
+ * The standard (default) reference limits for a marker and the member's sex.
+ * reason: "ok" | "none" (no default for this marker) | "gender" (sex needed
+ * but missing) | "notApplicable" (e.g. a male-only marker for a woman).
+ */
+export function standardLimitsFor(marker, gender) {
+  if (!marker) return { lower: null, upper: null, reason: "none" };
+  const sex = gender === "female" ? "female" : gender === "male" ? "male" : null;
+  if (marker.applies_to === "male" && sex === "female") return { lower: null, upper: null, reason: "notApplicable" };
+  if (marker.sex_specific && !sex) return { lower: null, upper: null, reason: "gender" };
+  const useFemale = marker.sex_specific && sex === "female";
+  let lower = num(useFemale ? marker.female_lower : marker.male_lower);
+  let upper = num(useFemale ? marker.female_upper : marker.male_upper);
+  // Rows saved before the catalogue only had the single optimal range.
+  if (lower == null && upper == null && !marker.sex_specific && !marker.catalogue_key) {
+    lower = num(marker.optimal_lower);
+    upper = num(marker.optimal_upper);
+  }
+  if (lower == null && upper == null) return { lower: null, upper: null, reason: "none" };
+  return { lower, upper, reason: "ok" };
+}
+
+/** Standard limits for a result, only when its unit is the catalogue unit. */
+export function standardLimitsForUnit(marker, gender, unit) {
+  if (!marker) return { lower: null, upper: null, reason: "none" };
+  if (unit != null && unit !== "" && !unitsMatch(unit, marker.unit)) return { lower: null, upper: null, reason: "unit" };
+  return standardLimitsFor(marker, gender);
+}
+
+// ------------------------------------------------------------------ grouping & counts
+
+/**
+ * Groups items into Category > Sub-category in catalogue order.
+ * getGroup(item) -> { category, subcategory }. Empty groups are never returned.
+ * Other / Uncategorized always comes last.
+ */
+export function groupByCategory(items, getGroup) {
+  const buckets = new Map();
+  for (const item of items || []) {
+    const g = getGroup(item) || {};
+    const category = cleanCategory(g.category);
+    const subcategory = category === OTHER_CATEGORY ? null : g.subcategory || null;
+    if (!buckets.has(category)) buckets.set(category, new Map());
+    const subs = buckets.get(category);
+    const subKey = subcategory || "";
+    if (!subs.has(subKey)) subs.set(subKey, []);
+    subs.get(subKey).push(item);
+  }
+  return [...buckets.entries()]
+    .sort((a, b) => categoryInfo(a[0]).order - categoryInfo(b[0]).order)
+    .map(([category, subs]) => ({
+      category,
+      subcategories: [...subs.entries()]
+        .sort((a, b) => subOrder(category, a[0] || null) - subOrder(category, b[0] || null) || a[0].localeCompare(b[0]))
+        .map(([key, list]) => ({ key: key || null, items: list })),
+    }));
+}
+
+/** Group of a marker or a result. */
+export function groupOf(item) {
+  return { category: item?.category, subcategory: item?.subcategory };
+}
+
+/**
+ * Status counts over the catalogue: total is always the catalogue size.
+ * statusOf(marker) -> OPTIMAL | SLIGHTLY_OUTSIDE | NEEDS_ATTENTION | NOT_TESTED
+ */
+export function catalogueCounts(markers, statusOf) {
+  const list = catalogueMarkers(markers);
+  const empty = () => ({ total: 0, tested: 0, OPTIMAL: 0, SLIGHTLY_OUTSIDE: 0, NEEDS_ATTENTION: 0, NOT_TESTED: 0, outOfRange: 0 });
+  const overall = empty();
+  const byCategory = Object.fromEntries(CATALOGUE_CATEGORY_KEYS.map((k) => [k, empty()]));
+  for (const m of list) {
+    const status = statusOf(m) || "NOT_TESTED";
+    for (const bucket of [overall, byCategory[m.category]]) {
+      if (!bucket) continue;
+      bucket.total += 1;
+      bucket[status] = (bucket[status] || 0) + 1;
+      if (status !== "NOT_TESTED") bucket.tested += 1;
+      if (status === "SLIGHTLY_OUTSIDE" || status === "NEEDS_ATTENTION") bucket.outOfRange += 1;
+    }
+  }
+  return { overall, byCategory };
+}

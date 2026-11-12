@@ -229,19 +229,33 @@ export type Database = {
       }
       markers: {
         Row: {
+          aliases: string[]
+          alt_units: string[]
+          applies_to: string
+          catalogue_key: string | null
           category: string
           created_by: string | null
           created_by_id: string | null
           created_date: string
+          default_female_lower: number | null
+          default_female_upper: number | null
+          default_male_lower: number | null
+          default_male_upper: number | null
           display_order: number | null
+          female_lower: number | null
+          female_upper: number | null
           good_direction: string | null
           icon: string | null
           icon_bg: string | null
           icon_color: string | null
           id: string
+          male_lower: number | null
+          male_upper: number | null
           name: string
+          name_ar: string | null
           optimal_lower: number | null
           optimal_upper: number | null
+          sex_specific: boolean
           subcategory: string | null
           suboptimal_lower: number | null
           suboptimal_upper: number | null
@@ -250,19 +264,33 @@ export type Database = {
           updated_date: string
         }
         Insert: {
+          aliases?: string[]
+          alt_units?: string[]
+          applies_to?: string
+          catalogue_key?: string | null
           category: string
           created_by?: string | null
           created_by_id?: string | null
           created_date?: string
+          default_female_lower?: number | null
+          default_female_upper?: number | null
+          default_male_lower?: number | null
+          default_male_upper?: number | null
           display_order?: number | null
+          female_lower?: number | null
+          female_upper?: number | null
           good_direction?: string | null
           icon?: string | null
           icon_bg?: string | null
           icon_color?: string | null
           id?: string
+          male_lower?: number | null
+          male_upper?: number | null
           name: string
+          name_ar?: string | null
           optimal_lower?: number | null
           optimal_upper?: number | null
+          sex_specific?: boolean
           subcategory?: string | null
           suboptimal_lower?: number | null
           suboptimal_upper?: number | null
@@ -271,19 +299,33 @@ export type Database = {
           updated_date?: string
         }
         Update: {
+          aliases?: string[]
+          alt_units?: string[]
+          applies_to?: string
+          catalogue_key?: string | null
           category?: string
           created_by?: string | null
           created_by_id?: string | null
           created_date?: string
+          default_female_lower?: number | null
+          default_female_upper?: number | null
+          default_male_lower?: number | null
+          default_male_upper?: number | null
           display_order?: number | null
+          female_lower?: number | null
+          female_upper?: number | null
           good_direction?: string | null
           icon?: string | null
           icon_bg?: string | null
           icon_color?: string | null
           id?: string
+          male_lower?: number | null
+          male_upper?: number | null
           name?: string
+          name_ar?: string | null
           optimal_lower?: number | null
           optimal_upper?: number | null
+          sex_specific?: boolean
           subcategory?: string | null
           suboptimal_lower?: number | null
           suboptimal_upper?: number | null
@@ -512,6 +554,7 @@ export type Database = {
           reference_upper: number | null
           source: string | null
           status: string | null
+          subcategory: string | null
           subtitle: string | null
           test_date: string
           tier_label: string | null
@@ -547,6 +590,7 @@ export type Database = {
           reference_upper?: number | null
           source?: string | null
           status?: string | null
+          subcategory?: string | null
           subtitle?: string | null
           test_date: string
           tier_label?: string | null
@@ -582,6 +626,7 @@ export type Database = {
           reference_upper?: number | null
           source?: string | null
           status?: string | null
+          subcategory?: string | null
           subtitle?: string | null
           test_date?: string
           tier_label?: string | null

@@ -1,0 +1,2 @@
+ALTER TABLE public.markers DROP CONSTRAINT IF EXISTS markers_category_check;
+ALTER TABLE public.markers ADD CONSTRAINT markers_category_check CHECK (category = ANY (ARRAY['Core'::text, 'Lipids'::text, 'Nutrients'::text, 'Other'::text]));

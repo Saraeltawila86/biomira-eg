@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { CATALOGUE_STRINGS } from "./i18nCatalogue";
 
 const STORAGE_KEY = "instahealth_lang";
 
@@ -58,7 +59,7 @@ const translations = {
     "scan.saving": "Saving results…", "scan.noResults": "No results could be read from this report. Try a clearer photo or use Manual Entry.",
     "scan.saved": "results saved", "scan.value": "Value", "scan.unit": "Unit",
     "status.OPTIMAL": "Normal", "status.SLIGHTLY_OUTSIDE": "Slightly Outside", "status.NEEDS_ATTENTION": "Needs Attention", "status.NOT_TESTED": "Not Tested",
-    "cat.Core": "Core", "cat.Lipids": "Lipids", "cat.Nutrients": "Nutrients", "cat.Doctor PDF": "Doctor PDF", "cat.Other": "Other",
+    "cat.Core": "Core", "cat.Lipids": "Lipids", "cat.Nutrients": "Nutrients", "cat.Doctor PDF": "Doctor PDF", "cat.Other": "Other / Uncategorized",
     "filter.title": "Filter Markers", "filter.subtitle": "Customize the markers you want to see",
     "filter.status": "Status", "filter.statusSub": "Select one or more status",
     "filter.categories": "Categories", "filter.categoriesSub": "Select one or more categories",
@@ -201,7 +202,7 @@ const translations = {
     "scan.saving": "جارٍ حفظ النتائج…", "scan.noResults": "تعذّرت قراءة نتائج من هذا التقرير. جرّب صورة أوضح أو استخدم الإدخال اليدوي.",
     "scan.saved": "تم حفظ النتائج", "scan.value": "القيمة", "scan.unit": "الوحدة",
     "status.OPTIMAL": "طبيعي", "status.SLIGHTLY_OUTSIDE": "انحراف بسيط", "status.NEEDS_ATTENTION": "يحتاج انتباه", "status.NOT_TESTED": "لم يُختبر",
-    "cat.Core": "أساسي", "cat.Lipids": "الدهون", "cat.Nutrients": "المغذيات", "cat.Doctor PDF": "تقرير الطبيب", "cat.Other": "أخرى",
+    "cat.Core": "أساسي", "cat.Lipids": "الدهون", "cat.Nutrients": "المغذيات", "cat.Doctor PDF": "تقرير الطبيب", "cat.Other": "أخرى / غير مصنفة",
     "filter.title": "تصفية المؤشرات", "filter.subtitle": "خصّص المؤشرات التي تريد رؤيتها",
     "filter.status": "الحالة", "filter.statusSub": "اختر حالة واحدة أو أكثر",
     "filter.categories": "الفئات", "filter.categoriesSub": "اختر فئة واحدة أو أكثر",
@@ -290,6 +291,10 @@ const translations = {
     "legend.slightly": "خارج النطاق بما يصل إلى 25% من أقرب حد", "legend.attention": "خارج النطاق بأكثر من 25%"
   }
 };
+
+
+Object.assign(translations.en, CATALOGUE_STRINGS.en);
+Object.assign(translations.ar, CATALOGUE_STRINGS.ar);
 
 const LanguageContext = createContext(null);
 
