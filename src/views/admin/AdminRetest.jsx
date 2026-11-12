@@ -47,8 +47,19 @@ const FIELDS = [
 ];
 
 const toInput = (v) => (v == null ? "" : String(Number(v)));
+
+// "Own interval" = this marker's timing differs from the general timing a reader sees.
+const isOwnInterval = (setting, config) =>
+  !!setting &&
+  (Number(setting.intervalWeeksNeedsAttention) !== Number(config.intervalWeeksNeedsAttention) ||
+    Number(setting.intervalWeeksSlightlyOutside) !== Number(config.intervalWeeksSlightlyOutside) ||
+    Number(setting.windowDays) !== Number(config.windowDays));
+
+// A reset can only undo a marker's own edits: the values it now differs from its stored defaults.
+const differsFromDefault = (setting) => !!setting?.edited;
+
 const fromSetting = (setting) =>
-  Object.fromEntries(FIELDS.map((f) => [f.key, setting ? toInput(setting[f.from]) : ""]));
+  Object.fromEntries(FIELDS.map((f) => [f.key, setting ? toInput(setting[f.key]) : ""]));
 
 function RetestRow({ marker, setting, config, onSaved }) {
   const [form, setForm] = useState(() => fromSetting(setting));
@@ -57,6 +68,8 @@ function RetestRow({ marker, setting, config, onSaved }) {
   useEffect(() => setForm(fromSetting(setting)), [setting]);
 
   const dirty = JSON.stringify(form) !== JSON.stringify(fromSetting(setting));
+  const own = isOwnInterval(setting, config);
+  const differs = differsFromDefault(setting);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const run = async (fn) => {
@@ -78,7 +91,7 @@ function RetestRow({ marker, setting, config, onSaved }) {
         <div className="min-w-[180px] flex-1">
           <p className="text-sm font-semibold text-slate-900">
             {marker.name}
-            {setting && (
+            {own && (
               <span className="ms-2 text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
                 Own interval
               </span>
@@ -87,7 +100,7 @@ function RetestRow({ marker, setting, config, onSaved }) {
           <p className="text-[11px] text-slate-400">
             {marker.unit} · Default{" "}
             {setting
-              ? `${Number(setting.default_interval_weeks_needs_attention)}/${Number(setting.default_interval_weeks_slightly_outside)} weeks · ${Number(setting.default_window_days)} days`
+              ? `${Number(setting.defaultIntervalWeeksNeedsAttention)}/${Number(setting.defaultIntervalWeeksSlightlyOutside)} weeks · ${Number(setting.defaultWindowDays)} days`
               : `general ${Number(config.intervalWeeksNeedsAttention)}/${Number(config.intervalWeeksSlightlyOutside)} weeks · ${Number(config.windowDays)} days`}
           </p>
         </div>
@@ -115,7 +128,7 @@ function RetestRow({ marker, setting, config, onSaved }) {
             </button>
             <button
               onClick={() => run(() => resetRetestInterval(marker.id))}
-              disabled={!setting || busy}
+              disabled={!differs || busy}
               title="Reset to default"
               className="h-9 px-2.5 rounded-lg border border-slate-200 text-slate-500 text-xs disabled:opacity-40 inline-flex items-center gap-1"
             >
@@ -182,7 +195,13 @@ export default function AdminRetest() {
     await run(resetAllRetestIntervals, "All marker intervals reset to their defaults.");
   };
 
-  const ownCount = settings.size;
+  const ownCount = useMemo(() => {
+    let n = 0;
+    settings.forEach((s) => {
+      if (isOwnInterval(s, config)) n += 1;
+    });
+    return n;
+  }, [settings, config]);
 
   return (
     <>

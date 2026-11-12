@@ -21,3 +21,4 @@
 - [x] Test in English and Arabic; screen-by-screen checklist
 - [x] All Health Markers page: grey category/subcategory headings and badges, every group collapsed on open with Expand/Collapse taps, search auto-expands
 - [x] White cell differential families: absolute + percentage kept apart, counted once per family, units converted with printed value kept, lab comments shown but out of AI input; verified in EN/AR on phone and desktop
+- [x] Plan retest: dashboard sheet, calendar retest packages (edit dates, add/remove markers, cancel, completion + overdue states), admin "Retest Timing" screen; shalamo1shalamo1@gmail.com made administrator; verified in EN/AR on phone and desktop
