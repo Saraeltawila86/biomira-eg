@@ -106,3 +106,15 @@ export const CATALOGUE_STRINGS = {
 export function fillText(text, values) {
   return String(text).replace(/\{(\w+)\}/g, (_, k) => (values && values[k] != null ? String(values[k]) : ""));
 }
+
+/** How many markers a retest package holds, said the way each language says it. */
+export function markerCount(n, lang = "en") {
+  const num = Number(n) || 0;
+  if (lang === "ar") {
+    if (num === 1) return "مؤشر واحد";
+    if (num === 2) return "مؤشران";
+    if (num >= 3 && num <= 10) return `${num} مؤشرات`;
+    return `${num} مؤشرًا`;
+  }
+  return num === 1 ? "1 marker" : `${num} markers`;
+}

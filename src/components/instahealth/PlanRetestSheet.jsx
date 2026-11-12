@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronDown, Info, TriangleAlert, X } from "lucide-react";
 import { useNavigate } from "@/lib/router";
 import { useI18n } from "@/lib/i18n";
-import { fillText } from "@/lib/i18nCatalogue";
+import { fillText, markerCount } from "@/lib/i18nCatalogue";
 import { useToast } from "@/components/ui/use-toast";
 import CategoryBadge from "./CategoryBadge";
 import MarkerIcon from "./MarkerIcon";
@@ -73,7 +73,7 @@ function MarkerRow({ item, checked, onToggle, windowLabel, t, disabled, note, on
 }
 
 export default function PlanRetestSheet({ open, onClose, items = [], config, scheduled, onCreated }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, lang } = useI18n();
   const { windowLabel, shortRange, day } = useRetestFormat();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -240,7 +240,7 @@ export default function PlanRetestSheet({ open, onClose, items = [], config, sch
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                    {fillText(t("retest.markersInPackage"), { n: pkg.items.length })}
+                    {markerCount(pkg.items.length, lang)}
                   </span>
                 </div>
 

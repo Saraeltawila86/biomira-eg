@@ -10,7 +10,7 @@ import ScheduleTestSheet from "@/components/instahealth/ScheduleTestSheet";
 import RetestPackageSheet from "@/components/instahealth/RetestPackageSheet";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
-import { fillText } from "@/lib/i18nCatalogue";
+import { fillText, markerCount } from "@/lib/i18nCatalogue";
 import { dateOf, dateFromISO } from "@/lib/retest";
 import { daysInWindow, loadRetestPackages, loadRetestRules, markOverduePackages } from "@/lib/retestClient";
 import { useRetestFormat } from "@/lib/retestFormat";
@@ -23,7 +23,7 @@ const isOwnReminder = (r) => r.kind === "RETEST_REMINDER";
 const PACKAGE_STATUS_LABELS = { UPCOMING: "retest.upcoming", DUE: "retest.chipDue", OVERDUE: "retest.overdue", COMPLETED: "retest.completed" };
 
 export default function Calendar() {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, lang } = useI18n();
   const { shortRange } = useRetestFormat();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -181,7 +181,7 @@ export default function Calendar() {
                       <p className="font-semibold text-slate-900 text-sm truncate">{t("calendar.retestPackage")}</p>
                       <p className="text-xs text-slate-500 truncate">
                         {shortRange(start, end)}
-                        {count > 0 && ` · ${fillText(t("retest.markersInPackage"), { n: count })}`}
+                        {count > 0 && ` · ${markerCount(count, lang)}`}
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-violet-100 text-violet-700 whitespace-nowrap">

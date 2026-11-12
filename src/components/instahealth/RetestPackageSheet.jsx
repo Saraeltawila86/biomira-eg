@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { CalendarDays, Check, TriangleAlert, X } from "lucide-react";
 import { api } from "@/api/client";
 import { useI18n } from "@/lib/i18n";
-import { fillText } from "@/lib/i18nCatalogue";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import CategoryBadge from "./CategoryBadge";
@@ -35,7 +34,7 @@ const STATUS_LABELS = { UPCOMING: "retest.upcoming", DUE: "retest.chipDue", OVER
 
 export default function RetestPackageSheet({ open, onClose, event, items = [], config, onUpdated }) {
   const { t } = useI18n();
-  const { shortRange, windowLabel } = useRetestFormat();
+  const { windowLabel } = useRetestFormat();
   const { user } = useAuth();
   const { toast } = useToast();
   const [markers, setMarkers] = useState([]);
@@ -131,7 +130,6 @@ export default function RetestPackageSheet({ open, onClose, event, items = [], c
                 {t("calendar.retestPackage")}
               </p>
               <h2 className="mt-1 text-lg font-bold text-slate-900">{windowLabel(start, end, undefined)}</h2>
-              <p className="text-[11px] text-slate-500">{shortRange(start, end)}</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{statusLabel}</span>
