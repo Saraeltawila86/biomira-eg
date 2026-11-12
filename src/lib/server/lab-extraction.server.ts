@@ -113,6 +113,7 @@ For each matching result also return:
 - reference_label: short display text for the chosen band, e.g. "Normal <200" or "Sufficient 30-100". Empty string when there are no limits.
 - category_used: the favourable category name that was selected (e.g. "Normal", "Sufficient"), or "" when the report prints no category labels.
 - full_reference_text: the complete reference text exactly as printed (all bands), e.g. "Normal <200, Borderline risk 200-240, High risk >240". Note only - never used in calculations.
+- reference_unit: the unit the reference band is printed in, exactly as printed (e.g. "x10^9/L", "mg/dL"). Use "" when the reference prints no unit or is printed in the same unit as the value.
 - reference_categories: every labelled band found for this test, ordered from lowest to highest, each as {label, min, max} with numeric bounds or null. Use one entry per band (for a plain range return a single entry labelled with its printed label or "Normal"). This lets the user pick a different band.
 - reference_uncertain: true only when the favourable band or its bounds are unclear.
 - uncertain: true only when the printed VALUE itself is doubtful (handwriting, smudge).
@@ -147,6 +148,7 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
                 upper_limit: { type: ['number', 'null'] },
                 reference_type: { type: ['string', 'null'] },
                 reference_label: { type: ['string', 'null'] },
+                reference_unit: { type: ['string', 'null'] },
                 category_used: { type: ['string', 'null'] },
                 full_reference_text: { type: ['string', 'null'] },
                 reference_categories: {
@@ -244,11 +246,19 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
         let referenceLabel = text(r.reference_label);
         let referenceUncertain = lower == null && upper == null ? true : !!r.reference_uncertain;
         let unitMismatch = false;
-        // A printed range moves with the same factor as the value.
+        // A printed range moves with the same factor as the value, but only when
+        // the band is printed in the same unit as the value. A band printed in
+        // the catalogue's own unit (e.g. "2.0 - 7.0 x10^9/L" beside a value
+        // printed as "4380 /cmm") is already in the unit being compared to.
         const factor = converted && converted.factor !== 1 ? converted.factor : 1;
-        if (factor !== 1) {
+        const refUnit = text(r.reference_unit);
+        const refSharesPrintedUnit = !refUnit || unitsMatch(refUnit, printedUnit);
+        if (factor !== 1 && refSharesPrintedUnit) {
           if (lower != null) lower = Number((lower * factor).toPrecision(12));
           if (upper != null) upper = Number((upper * factor).toPrecision(12));
+        } else if (factor !== 1 && refUnit && catalogueUnit && !unitsMatch(refUnit, catalogueUnit)) {
+          // The band is printed in a third unit nothing can be converted from.
+          referenceUncertain = true;
         }
         // No range printed: fall back to the catalogue's standard range, only in the catalogue unit.
         if (known && lower == null && upper == null) {

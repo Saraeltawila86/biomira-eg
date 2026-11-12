@@ -18,6 +18,7 @@ import {
   groupByCategory, groupOf, linkResults, markerMatchesSearch, unitStatus
 } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
+import { fillText } from "@/lib/i18nCatalogue";
 import { openAttachment } from "@/lib/attachment";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
@@ -215,6 +216,11 @@ export default function History() {
                     {latest && (
                       <div className="text-right">
                         <p className="text-sm font-semibold text-slate-900">{latest.value} <span className="text-xs font-normal text-slate-400">{latest.unit}</span></p>
+                        {latest.printed_unit && latest.printed_unit !== latest.unit && (
+                          <p className="text-[10px] text-slate-400" dir="auto">
+                            {fillText(t("scan.asPrinted"), { value: latest.printed_value ?? latest.value, unit: latest.printed_unit })}
+                          </p>
+                        )}
                         <p className={`text-xs font-medium flex items-center justify-end gap-0.5 ${trendColor(m, tr.dir)}`}>
                           {tr.dir === "up" && <TrendingUp className="w-3 h-3" />}
                           {tr.dir === "down" && <TrendingDown className="w-3 h-3" />}
@@ -245,6 +251,11 @@ export default function History() {
                               <div key={r.id} className="flex items-center justify-between px-2 py-2.5 border-b border-slate-50 last:border-0">
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-medium text-slate-900">{r.value} {r.unit}</p>
+                                  {r.printed_unit && r.printed_unit !== r.unit && (
+                                    <p className="text-[10px] text-slate-400" dir="auto">
+                                      {fillText(t("scan.asPrinted"), { value: r.printed_value ?? r.value, unit: r.printed_unit })}
+                                    </p>
+                                  )}
                                   <p className="text-xs text-slate-400">{formatDate(r.test_date, { month: "short", day: "numeric", year: "numeric" })}</p>
                                   <p className="text-xs text-slate-400 mt-0.5">Ref: {referenceDisplay(r, m)} {r.unit || m.unit}</p>
                                   {r.category_used && <p className="text-[11px] font-medium text-slate-600" dir="auto">{r.category_used}</p>}

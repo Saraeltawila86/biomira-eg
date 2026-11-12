@@ -5,7 +5,7 @@ import Panel from "@/components/admin/Panel";
 import { resetAllStandardRanges, resetStandardRange, saveStandardRange } from "@/lib/adminClient";
 import {
   CATALOGUE_CATEGORY_KEYS, catalogueMarkers, categoryLabel, groupByCategory, groupOf, markerMatchesSearch,
-  rangeIsEdited, subcategoryLabel
+  rangeIsEdited, subcategoryLabel, subgroupLabel
 } from "@/lib/catalogue";
 import { invalidateMarkers, loadMarkers } from "@/lib/catalogueClient";
 
@@ -191,8 +191,17 @@ export default function AdminRanges() {
               {g.subcategories.map((sub) => (
                 <div key={sub.key || "none"} className="mb-3 last:mb-0">
                   {sub.key && <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1">{subcategoryLabel(g.category, sub.key, "en")}</p>}
-                  {sub.items.map((m) => (
-                    <RangeRow key={m.id} marker={m} onSaved={onSaved} />
+                  {(sub.groups || []).map((grp) => (
+                    <div key={grp.key || "none"}>
+                      {grp.key && (
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 mt-2">
+                          {subgroupLabel(g.category, sub.key, grp.key, "en")}
+                        </p>
+                      )}
+                      {grp.items.map((m) => (
+                        <RangeRow key={m.id} marker={m} onSaved={onSaved} />
+                      ))}
+                    </div>
                   ))}
                 </div>
               ))}

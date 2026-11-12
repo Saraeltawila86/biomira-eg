@@ -45,7 +45,7 @@ describe("marker families", () => {
     expect(unitLabel(familyOf(), "en")).toBe("Neutrophils");
     const counts = catalogueCounts(units, () => "NOT_TESTED");
     expect(counts.overall.total).toBe(2);
-    expect(counts.byCategory["Core"].total).toBe(2);
+    expect(counts.byCategory["Core"]?.total).toBe(2);
   });
 
   it("counts a family by its newest result", () => {
@@ -121,9 +121,9 @@ describe("the third grouping level", () => {
     const groups = groupByCategory(markers, (m: any) => ({
       category: m.category, subcategory: m.subcategory, group: m.group_key
     }));
-    const sub = groups[0].subcategories[0];
-    expect(sub.key).toBe("Blood Count (CBC)");
-    expect(sub.groups.map((g: any) => g.key)).toEqual([null, "White Cell Differential"]);
-    expect(sub.groups[1].items.map((m: any) => m.id)).toEqual(["neut-abs", "neut-pct"]);
+    const sub = (groups[0]?.subcategories ?? [])[0];
+    expect(sub?.key).toBe("Blood Count (CBC)");
+    expect(sub?.groups.map((g: any) => g.key)).toEqual([null, "White Cell Differential"]);
+    expect(sub?.groups[1]?.items.map((m: any) => m.id)).toEqual(["neut-abs", "neut-pct"]);
   });
 });

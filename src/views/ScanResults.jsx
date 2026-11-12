@@ -31,6 +31,7 @@ export default function ScanResults() {
   const [reportDate, setReportDate] = useState("");
   const [nameMismatch, setNameMismatch] = useState(false);
   const [patientName, setPatientName] = useState("");
+  const [labComment, setLabComment] = useState("");
   const [error, setError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [attachmentUrl, setAttachmentUrl] = useState("");
@@ -64,6 +65,7 @@ export default function ScanResults() {
       const date = report.report_date || todayStr();
       const onReport = report.patient_name || "";
       setPatientName(onReport);
+      setLabComment(report.lab_comment || "");
       setReportDate(date);
       setNameMismatch(namesLikelyMatch(onReport, user?.full_name) === false);
       setResults(extracted.map((r, i) => ({ ...r, test_date: date, _row: i })));
@@ -256,6 +258,20 @@ export default function ScanResults() {
                     </span>
                   )}
                 </div>
+              </div>
+            )}
+
+            {labComment && (
+              <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-900">{t("reports.labComment")}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                    {t("reports.labCommentBy")}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600" dir="auto">
+                  {labComment}
+                </p>
               </div>
             )}
 
