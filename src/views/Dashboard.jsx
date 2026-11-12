@@ -23,6 +23,9 @@ import { statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { useAppConfig } from "@/lib/AppConfigContext";
+import PlanRetestSheet from "@/components/instahealth/PlanRetestSheet";
+import { dateOf, retestChipState, retestConfigFromRow, suggestRetestWindow } from "@/lib/retest";
+import { invalidateRetestRules, loadRetestPackages, loadRetestRules, markOverduePackages, scheduledPackages } from "@/lib/retestClient";
 
 const STATUS_ORDER = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 1, NEEDS_ATTENTION: 2, NOT_TESTED: 3 };
 
@@ -36,19 +39,33 @@ export default function Dashboard() {
   const { user, isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
   const [showReport, setShowReport] = useState(false);
+  // Retest timing rules, and the member's planned packages.
+  const [retestRules, setRetestRules] = useState(() => ({ config: retestConfigFromRow(null), settings: new Map() }));
+  const [retestEvents, setRetestEvents] = useState([]);
+  const [retestItems, setRetestItems] = useState([]);
+  const [retestSheetOpen, setRetestSheetOpen] = useState(false);
 
   // Marker reference data is public, so a guest still sees the full catalog.
   // Results and reminders belong to an account and are only queried once signed in.
   const loadData = async () => {
     try {
-      const [m, r, rem] = await Promise.all([
+      const [m, r, rem, rules] = await Promise.all([
         loadMarkers(),
         isAuthenticated ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 }) : { items: [] },
-        isAuthenticated ? api.entities.TestReminder.list("-test_date", 100) : []
+        isAuthenticated ? api.entities.TestReminder.list("-test_date", 100) : [],
+        loadRetestRules()
       ]);
       setMarkers(m);
       setResults(r.items || []);
       setReminders(rem);
+      setRetestRules(rules);
+      if (isAuthenticated) {
+        const packages = await loadRetestPackages();
+        setRetestEvents(packages.events);
+        setRetestItems(packages.items);
+        // A window that has passed reads as Overdue in the Calendar and here.
+        markOverduePackages(packages.events, dateOf(new Date())).catch(() => null);
+      }
     } finally {
       setLoading(false);
     }
@@ -148,12 +165,29 @@ export default function Dashboard() {
   });
 
   // Priority focus: markers needing attention or slightly outside (one entry per
-  // marker family, showing the result it is counted by).
-  const priorityMarkers = units
+  // marker family, showing the result it is counted by). Every one of them gets a
+  // suggested retest window from the timing table — the AI is never asked.
+  const priorityAll = units
     .map(u => ({ marker: u.marker, result: countingResultFor(u, linked.history)?.result || null, status: unitStatusOf(u) }))
     .filter(({ status }) => status === "NEEDS_ATTENTION" || status === "SLIGHTLY_OUTSIDE")
     .sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3))
-    .slice(0, 3);
+    .map(p => ({
+      ...p,
+      suggestion: suggestRetestWindow({
+        marker: p.marker,
+        status: p.status,
+        latestDate: dateOf(p.result?.test_date),
+        config: retestRules.config,
+        settings: retestRules.settings
+      })
+    }));
+  const priorityMarkers = priorityAll.slice(0, 3);
+  const scheduled = scheduledPackages(retestEvents, retestItems);
+  const chipFor = (marker) => {
+    const plan = scheduled.get(marker.id);
+    if (!plan) return null;
+    return { ...plan, state: retestChipState({ start: plan.start, end: plan.end }) };
+  };
 
   // Recent changes with trend
   // ---------------------------------------------------------------------------
@@ -285,7 +319,13 @@ export default function Dashboard() {
         </div>
       </div>
     ),
-    priority_focus: () => (priorityMarkers.length > 0 ? <PriorityFocus markers={priorityMarkers} /> : null),
+    priority_focus: () => (priorityMarkers.length > 0 ? (
+      <PriorityFocus
+        markers={priorityMarkers}
+        onPlanRetest={() => setRetestSheetOpen(true)}
+        chipFor={chipFor}
+      />
+    ) : null),
     recent_changes: () => (recentResults.length > 0 ? <RecentChanges items={recentResults} /> : null),
     coverage: () => (
       <div className="flex gap-2.5">
@@ -382,6 +422,15 @@ export default function Dashboard() {
 
         <ContactStrip />
       </div>
+
+      <PlanRetestSheet
+        open={retestSheetOpen}
+        onClose={() => setRetestSheetOpen(false)}
+        items={priorityAll}
+        config={retestRules.config}
+        scheduled={scheduled}
+        onCreated={() => { invalidateRetestRules(); loadData(); }}
+      />
     </AppLayout>
   );
 }

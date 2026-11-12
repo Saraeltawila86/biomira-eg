@@ -1,38 +1,62 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "@/lib/router";
-import { Plus, Trash2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "@/lib/router";
+import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
 import UserAvatar from "@/components/instahealth/UserAvatar";
 import MarkerIcon from "@/components/instahealth/MarkerIcon";
 import ScheduleTestSheet from "@/components/instahealth/ScheduleTestSheet";
+import RetestPackageSheet from "@/components/instahealth/RetestPackageSheet";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
+import { fillText } from "@/lib/i18nCatalogue";
+import { dateOf, dateFromISO } from "@/lib/retest";
+import { daysInWindow, loadRetestPackages, loadRetestRules, markOverduePackages } from "@/lib/retestClient";
+import { useRetestFormat } from "@/lib/retestFormat";
+
+// Reminder rows a package owns are not events of their own: they only fire the
+// notification, so the list shows the package once.
+const isPackage = (r) => r.kind === "RETEST_PACKAGE";
+const isOwnReminder = (r) => r.kind === "RETEST_REMINDER";
+
+const PACKAGE_STATUS_LABELS = { UPCOMING: "retest.upcoming", DUE: "retest.chipDue", OVERDUE: "retest.overdue", COMPLETED: "retest.completed" };
 
 export default function Calendar() {
   const { t, formatDate } = useI18n();
+  const { shortRange } = useRetestFormat();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { isAuthenticated } = useAuth();
   const [reminders, setReminders] = useState([]);
+  const [packageItems, setPackageItems] = useState([]);
+  const [retestRules, setRetestRules] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cursor, setCursor] = useState(new Date());
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [openPackage, setOpenPackage] = useState(null);
   const pressTimer = useRef(null);
 
   // Reminders are personal, so a guest sees the calendar with nothing on it.
   const loadReminders = () => {
     if (!isAuthenticated) {
       setReminders([]);
+      setPackageItems([]);
       setLoading(false);
       return;
     }
-    api.entities.TestReminder.list("test_date", 50).then(r => {
-      setReminders(r);
-      setLoading(false);
-    });
+    Promise.all([api.entities.TestReminder.list("test_date", 200), loadRetestPackages(), loadRetestRules()])
+      .then(([rows, packages, rules]) => {
+        setReminders((rows || []).filter((r) => !isOwnReminder(r)));
+        setPackageItems(packages.items);
+        setRetestRules(rules);
+        // A window that has passed without a result reads as Overdue.
+        markOverduePackages(packages.events, dateOf(new Date())).catch(() => null);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   };
   useEffect(() => { loadReminders(); }, []);
 
@@ -47,9 +71,36 @@ export default function Calendar() {
   for (let i = 0; i < firstDay; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
-  const reminderDates = new Set(reminders.map(r => new Date(r.test_date).getDate()));
+  // A package marks every day of its window, a single reminder only its own day.
+  const reminderDates = new Set();
+  for (const r of reminders) {
+    if (isPackage(r)) {
+      for (const iso of daysInWindow(r.start_date || dateOf(r.test_date), r.end_date)) {
+        const d = dateFromISO(iso);
+        if (d && d.getFullYear() === year && d.getMonth() === month) reminderDates.add(d.getDate());
+      }
+      continue;
+    }
+    const d = dateFromISO(dateOf(r.test_date));
+    if (d && d.getFullYear() === year && d.getMonth() === month) reminderDates.add(d.getDate());
+  }
+
+  const itemsByEvent = new Map();
+  for (const item of packageItems) {
+    if (!itemsByEvent.has(item.event_id)) itemsByEvent.set(item.event_id, []);
+    itemsByEvent.get(item.event_id).push(item);
+  }
+
+  // A retest chip on the Dashboard opens the package it came from.
+  const openId = params.get("event");
+  useEffect(() => {
+    if (!openId) return;
+    const found = reminders.find((r) => isPackage(r) && r.id === openId);
+    if (found) setOpenPackage(found);
+  }, [openId, reminders]);
 
   const handlePressStart = (r) => {
+    if (isPackage(r)) return;
     pressTimer.current = setTimeout(() => setDeleteTarget(r), 500);
   };
   const handlePressEnd = () => clearTimeout(pressTimer.current);
@@ -65,6 +116,9 @@ export default function Calendar() {
       setDeleting(false);
     }
   };
+
+  const packageStatus = (r) =>
+    PACKAGE_STATUS_LABELS[r.status] ? t(PACKAGE_STATUS_LABELS[r.status]) : r.status_label || r.status;
 
   return (
     <AppLayout>
@@ -109,24 +163,52 @@ export default function Calendar() {
           <div className="bg-white rounded-2xl p-6 text-center text-sm text-slate-400">{t("calendar.none")}</div>
         ) : (
           <div className="space-y-2.5">
-            {reminders.map(r => (
-              <div key={r.id} className="bg-white rounded-2xl p-3.5 flex items-center gap-3 select-none"
-                onTouchStart={() => handlePressStart(r)} onTouchEnd={handlePressEnd} onTouchMove={handlePressEnd}
-                onMouseDown={() => handlePressStart(r)} onMouseUp={handlePressEnd} onMouseLeave={handlePressEnd}
-              >
-                <MarkerIcon name={r.marker_name} />
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-slate-900 text-sm">{r.marker_name}</p>
-                  <p className="text-xs text-slate-400">
-                    {formatDate(r.test_date, { month: "short", day: "numeric", year: "numeric" })}
-                    {r.test_time ? ` • ${r.test_time}` : ""}
-                  </p>
+            {reminders.map(r => {
+              if (isPackage(r)) {
+                const start = r.start_date || dateOf(r.test_date);
+                const end = r.end_date || start;
+                const count = (itemsByEvent.get(r.id) || []).length;
+                return (
+                  <button
+                    key={r.id}
+                    onClick={() => setOpenPackage(r)}
+                    className="w-full bg-violet-50 border border-violet-200 rounded-2xl p-3.5 flex items-center gap-3 text-start select-none"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-violet-100 flex items-center justify-center shrink-0">
+                      <CalendarDays className="w-5 h-5 text-violet-600" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-slate-900 text-sm truncate">{t("calendar.retestPackage")}</p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {shortRange(start, end)}
+                        {count > 0 && ` · ${fillText(t("retest.markersInPackage"), { n: count })}`}
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-violet-100 text-violet-700 whitespace-nowrap">
+                      {packageStatus(r)}
+                    </span>
+                  </button>
+                );
+              }
+              return (
+                <div key={r.id} className="bg-white rounded-2xl p-3.5 flex items-center gap-3 select-none"
+                  onTouchStart={() => handlePressStart(r)} onTouchEnd={handlePressEnd} onTouchMove={handlePressEnd}
+                  onMouseDown={() => handlePressStart(r)} onMouseUp={handlePressEnd} onMouseLeave={handlePressEnd}
+                >
+                  <MarkerIcon name={r.marker_name} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-slate-900 text-sm">{r.marker_name}</p>
+                    <p className="text-xs text-slate-400">
+                      {formatDate(r.test_date, { month: "short", day: "numeric", year: "numeric" })}
+                      {r.test_time ? ` • ${r.test_time}` : ""}
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-primary whitespace-nowrap">
+                    {r.status_label || r.status}
+                  </span>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-primary whitespace-nowrap">
-                  {r.status_label || r.status}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -144,6 +226,15 @@ export default function Calendar() {
         </button>
       </div>
       <ScheduleTestSheet open={scheduleOpen} onClose={() => setScheduleOpen(false)} onSaved={loadReminders} />
+
+      <RetestPackageSheet
+        open={Boolean(openPackage)}
+        event={openPackage}
+        items={openPackage ? itemsByEvent.get(openPackage.id) || [] : []}
+        config={retestRules?.config}
+        onClose={() => setOpenPackage(null)}
+        onUpdated={loadReminders}
+      />
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6">

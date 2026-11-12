@@ -22,3 +22,10 @@ export const getAnalytics = () => call("analytics");
 export const saveStandardRange = (id, range) => call("saveRange", { id, range });
 export const resetStandardRange = (id) => call("resetRange", { id });
 export const resetAllStandardRanges = () => call("resetAllRanges");
+
+export const getRetestRules = () => call("getRetest");
+export const saveRetestConfig = (range) => call("saveRetestConfig", { range });
+export const resetRetestConfig = () => call("resetRetestConfig");
+export const saveRetestInterval = (id, range) => call("saveRetestInterval", { id, range });
+export const resetRetestInterval = (id) => call("resetRetestInterval", { id });
+export const resetAllRetestIntervals = () => call("resetAllRetestIntervals");

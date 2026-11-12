@@ -23,7 +23,7 @@ export default function Settings() {
   const { toast } = useToast();
   const { t, lang, setLang } = useI18n();
   const { user, isAuthenticated } = useAuth();
-  const [notifOn, setNotifOn] = useState(true);
+  const [notifOn, setNotifOn] = useState(() => localStorage.getItem("instahealth_notifications") !== "off");
   const [units, setUnits] = useState(() => localStorage.getItem("instahealth_units") || "Metric");
   const [sheet, setSheet] = useState(null);
   const [canAdmin, setCanAdmin] = useState(false);
@@ -47,6 +47,8 @@ export default function Settings() {
   const toggleNotif = () => {
     const next = !notifOn;
     setNotifOn(next);
+    // The reminder system follows this preference.
+    localStorage.setItem("instahealth_notifications", next ? "on" : "off");
     toast({ title: next ? t("settings.notificationsOn") : t("settings.notificationsOff") });
   };
 

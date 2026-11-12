@@ -35,6 +35,7 @@ import { Route as AdminAppearanceRouteImport } from './routes/admin.appearance'
 import { Route as AdminContentRouteImport } from './routes/admin.content'
 import { Route as AdminPreviewRouteImport } from './routes/admin.preview'
 import { Route as AdminRangesRouteImport } from './routes/admin.ranges'
+import { Route as AdminRetestRouteImport } from './routes/admin.retest'
 import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
 import { Route as MarkerIdRouteImport } from './routes/marker.$id'
 import { Route as ApiPublicXpayCallbackRouteImport } from './routes/api/public/xpay-callback'
@@ -169,6 +170,11 @@ const AdminRangesRoute = AdminRangesRouteImport.update({
   path: '/ranges',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminRetestRoute = AdminRetestRouteImport.update({
+  id: '/retest',
+  path: '/retest',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSectionsRoute = AdminSectionsRouteImport.update({
   id: '/sections',
   path: '/sections',
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/admin/content': typeof AdminContentRoute
   '/admin/preview': typeof AdminPreviewRoute
   '/admin/ranges': typeof AdminRangesRoute
+  '/admin/retest': typeof AdminRetestRoute
   '/admin/sections': typeof AdminSectionsRoute
   '/marker/$id': typeof MarkerIdRoute
   '/add/': typeof AddIndexRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/admin/content': typeof AdminContentRoute
   '/admin/preview': typeof AdminPreviewRoute
   '/admin/ranges': typeof AdminRangesRoute
+  '/admin/retest': typeof AdminRetestRoute
   '/admin/sections': typeof AdminSectionsRoute
   '/marker/$id': typeof MarkerIdRoute
   '/add': typeof AddIndexRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/admin/content': typeof AdminContentRoute
   '/admin/preview': typeof AdminPreviewRoute
   '/admin/ranges': typeof AdminRangesRoute
+  '/admin/retest': typeof AdminRetestRoute
   '/admin/sections': typeof AdminSectionsRoute
   '/marker/$id': typeof MarkerIdRoute
   '/add/': typeof AddIndexRoute
@@ -304,6 +313,7 @@ export interface FileRouteTypes {
     | '/admin/content'
     | '/admin/preview'
     | '/admin/ranges'
+    | '/admin/retest'
     | '/admin/sections'
     | '/marker/$id'
     | '/add/'
@@ -333,6 +343,7 @@ export interface FileRouteTypes {
     | '/admin/content'
     | '/admin/preview'
     | '/admin/ranges'
+    | '/admin/retest'
     | '/admin/sections'
     | '/marker/$id'
     | '/add'
@@ -364,6 +375,7 @@ export interface FileRouteTypes {
     | '/admin/content'
     | '/admin/preview'
     | '/admin/ranges'
+    | '/admin/retest'
     | '/admin/sections'
     | '/marker/$id'
     | '/add/'
@@ -577,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRangesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/retest': {
+      id: '/admin/retest'
+      path: '/retest'
+      fullPath: '/admin/retest'
+      preLoaderRoute: typeof AdminRetestRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/sections': {
       id: '/admin/sections'
       path: '/sections'
@@ -621,6 +640,7 @@ interface AdminRouteChildren {
   AdminContentRoute: typeof AdminContentRoute
   AdminPreviewRoute: typeof AdminPreviewRoute
   AdminRangesRoute: typeof AdminRangesRoute
+  AdminRetestRoute: typeof AdminRetestRoute
   AdminSectionsRoute: typeof AdminSectionsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -631,6 +651,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminContentRoute: AdminContentRoute,
   AdminPreviewRoute: AdminPreviewRoute,
   AdminRangesRoute: AdminRangesRoute,
+  AdminRetestRoute: AdminRetestRoute,
   AdminSectionsRoute: AdminSectionsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

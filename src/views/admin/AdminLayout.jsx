@@ -11,7 +11,8 @@ import {
   Menu,
   X,
   LifeBuoy,
-  Ruler
+  Ruler,
+  CalendarClock
 } from "lucide-react";
 import { AdminDraftProvider } from "@/lib/AdminDraftContext";
 import { useAppConfig } from "@/lib/AppConfigContext";
@@ -28,6 +29,7 @@ const NAV_GROUPS = [
       { to: "/admin/appearance", label: "Appearance", Icon: Palette },
       { to: "/admin/content", label: "Content & Contact", Icon: FileText },
       { to: "/admin/ranges", label: "Reference Ranges", Icon: Ruler },
+      { to: "/admin/retest", label: "Retest Timing", Icon: CalendarClock },
       { to: "/admin/sections", label: "Sections", Icon: ListOrdered }
     ]
   },

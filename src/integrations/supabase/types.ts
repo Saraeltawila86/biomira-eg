@@ -383,6 +383,151 @@ export type Database = {
         }
         Relationships: []
       }
+      retest_config: {
+        Row: {
+          created_date: string
+          default_interval_weeks_needs_attention: number
+          default_interval_weeks_slightly_outside: number
+          default_window_days: number
+          grouping_gap_days: number
+          id: string
+          minimum_weeks: number
+          reminder_before_last_day_offset_days: number
+          reminder_first_day_offset_days: number
+          updated_date: string
+        }
+        Insert: {
+          created_date?: string
+          default_interval_weeks_needs_attention?: number
+          default_interval_weeks_slightly_outside?: number
+          default_window_days?: number
+          grouping_gap_days?: number
+          id: string
+          minimum_weeks?: number
+          reminder_before_last_day_offset_days?: number
+          reminder_first_day_offset_days?: number
+          updated_date?: string
+        }
+        Update: {
+          created_date?: string
+          default_interval_weeks_needs_attention?: number
+          default_interval_weeks_slightly_outside?: number
+          default_window_days?: number
+          grouping_gap_days?: number
+          id?: string
+          minimum_weeks?: number
+          reminder_before_last_day_offset_days?: number
+          reminder_first_day_offset_days?: number
+          updated_date?: string
+        }
+        Relationships: []
+      }
+      retest_package_items: {
+        Row: {
+          created_by: string | null
+          created_by_id: string
+          created_date: string
+          done_date: string | null
+          done_result_id: string | null
+          event_id: string
+          id: string
+          marker_id: string
+          marker_name: string
+          state: string
+          status: string
+          unit: string | null
+          updated_date: string
+          value: number | null
+        }
+        Insert: {
+          created_by?: string | null
+          created_by_id?: string
+          created_date?: string
+          done_date?: string | null
+          done_result_id?: string | null
+          event_id: string
+          id?: string
+          marker_id: string
+          marker_name?: string
+          state?: string
+          status?: string
+          unit?: string | null
+          updated_date?: string
+          value?: number | null
+        }
+        Update: {
+          created_by?: string | null
+          created_by_id?: string
+          created_date?: string
+          done_date?: string | null
+          done_result_id?: string | null
+          event_id?: string
+          id?: string
+          marker_id?: string
+          marker_name?: string
+          state?: string
+          status?: string
+          unit?: string | null
+          updated_date?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retest_package_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "test_reminders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      retest_settings: {
+        Row: {
+          created_date: string
+          default_interval_weeks_needs_attention: number
+          default_interval_weeks_slightly_outside: number
+          default_window_days: number
+          id: string
+          interval_weeks_needs_attention: number
+          interval_weeks_slightly_outside: number
+          marker_id: string
+          updated_date: string
+          window_days: number
+        }
+        Insert: {
+          created_date?: string
+          default_interval_weeks_needs_attention: number
+          default_interval_weeks_slightly_outside: number
+          default_window_days?: number
+          id?: string
+          interval_weeks_needs_attention: number
+          interval_weeks_slightly_outside: number
+          marker_id: string
+          updated_date?: string
+          window_days?: number
+        }
+        Update: {
+          created_date?: string
+          default_interval_weeks_needs_attention?: number
+          default_interval_weeks_slightly_outside?: number
+          default_window_days?: number
+          id?: string
+          interval_weeks_needs_attention?: number
+          interval_weeks_slightly_outside?: number
+          marker_id?: string
+          updated_date?: string
+          window_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retest_settings_marker_id_fkey"
+            columns: ["marker_id"]
+            isOneToOne: true
+            referencedRelation: "markers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           amount_usd: number | null
@@ -499,42 +644,68 @@ export type Database = {
           created_by: string | null
           created_by_id: string | null
           created_date: string
+          description: string | null
+          end_date: string | null
           id: string
+          kind: string
           legacy_created_by_id: string | null
           marker_name: string
+          parent_event_id: string | null
+          start_date: string | null
           status: string | null
           status_label: string | null
           test_date: string
           test_time: string | null
+          title: string | null
           updated_date: string
         }
         Insert: {
           created_by?: string | null
           created_by_id?: string | null
           created_date?: string
+          description?: string | null
+          end_date?: string | null
           id?: string
+          kind?: string
           legacy_created_by_id?: string | null
           marker_name: string
+          parent_event_id?: string | null
+          start_date?: string | null
           status?: string | null
           status_label?: string | null
           test_date: string
           test_time?: string | null
+          title?: string | null
           updated_date?: string
         }
         Update: {
           created_by?: string | null
           created_by_id?: string | null
           created_date?: string
+          description?: string | null
+          end_date?: string | null
           id?: string
+          kind?: string
           legacy_created_by_id?: string | null
           marker_name?: string
+          parent_event_id?: string | null
+          start_date?: string | null
           status?: string | null
           status_label?: string | null
           test_date?: string
           test_time?: string | null
+          title?: string | null
           updated_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "test_reminders_parent_event_fk"
+            columns: ["parent_event_id"]
+            isOneToOne: false
+            referencedRelation: "test_reminders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       test_results: {
         Row: {

@@ -239,6 +239,145 @@ export const adminApi = createServerFn({ method: "POST" })
         return { reset };
       }
 
+      // Retest timing: the general knobs and the per-marker intervals the
+      // "Plan retest" sheet suggests from.
+      case "getRetest": {
+        const [{ data: config }, { data: rows }] = await Promise.all([
+          admin.from("retest_config").select("*").eq("id", "general").maybeSingle(),
+          admin.from("retest_settings").select("*").order("marker_id")
+        ]);
+        return { config: config ?? null, settings: rows ?? [] };
+      }
+
+      case "saveRetestConfig": {
+        const patch = body.range || {};
+        const read = (key: string, minimum: number) => {
+          const raw = patch[key];
+          if (raw === "" || raw == null) return undefined;
+          const n = Number(raw);
+          if (!Number.isFinite(n) || n < minimum) throw new Error("Timing values must be whole numbers");
+          return Math.round(n);
+        };
+        const { data: current } = await admin.from("retest_config").select("*").eq("id", "general").maybeSingle();
+        const keep = (value: unknown, fallback: number) => Number(value ?? fallback);
+        const row = {
+          id: "general",
+          default_interval_weeks_needs_attention: read("default_interval_weeks_needs_attention", 1) ?? keep(current?.default_interval_weeks_needs_attention, 4),
+          default_interval_weeks_slightly_outside: read("default_interval_weeks_slightly_outside", 1) ?? keep(current?.default_interval_weeks_slightly_outside, 8),
+          default_window_days: read("default_window_days", 1) ?? keep(current?.default_window_days, 5),
+          minimum_weeks: read("minimum_weeks", 1) ?? keep(current?.minimum_weeks, 2),
+          grouping_gap_days: read("grouping_gap_days", 0) ?? keep(current?.grouping_gap_days, 7),
+          reminder_first_day_offset_days: read("reminder_first_day_offset_days", 0) ?? keep(current?.reminder_first_day_offset_days, 0),
+          reminder_before_last_day_offset_days: read("reminder_before_last_day_offset_days", 0) ?? keep(current?.reminder_before_last_day_offset_days, 1)
+        };
+        const { data, error } = await admin
+          .from("retest_config")
+          .upsert(row, { onConflict: "id" })
+          .select()
+          .single();
+        if (error) throw new Error(error.message);
+        return { config: data };
+      }
+
+      case "resetRetestConfig": {
+        const { RETEST_APP_DEFAULTS } = await import("@/lib/retest");
+        const row = {
+          id: "general",
+          default_interval_weeks_needs_attention: RETEST_APP_DEFAULTS.intervalWeeksNeedsAttention,
+          default_interval_weeks_slightly_outside: RETEST_APP_DEFAULTS.intervalWeeksSlightlyOutside,
+          default_window_days: RETEST_APP_DEFAULTS.windowDays,
+          minimum_weeks: RETEST_APP_DEFAULTS.minimumWeeks,
+          grouping_gap_days: RETEST_APP_DEFAULTS.groupingGapDays,
+          reminder_first_day_offset_days: RETEST_APP_DEFAULTS.reminderFirstDayOffsetDays,
+          reminder_before_last_day_offset_days: RETEST_APP_DEFAULTS.reminderBeforeLastDayOffsetDays
+        };
+        const { data, error } = await admin.from("retest_config").upsert(row, { onConflict: "id" }).select().single();
+        if (error) throw new Error(error.message);
+        return { config: data };
+      }
+
+      case "saveRetestInterval": {
+        const id = String(body.id || "");
+        const { data: marker } = await admin.from("markers").select("id, catalogue_key").eq("id", id).maybeSingle();
+        if (!marker || !(marker as any).catalogue_key) throw new Error("Marker not found");
+        const [{ data: existing }, { data: configRow }] = await Promise.all([
+          admin.from("retest_settings").select("*").eq("marker_id", id).maybeSingle(),
+          admin.from("retest_config").select("*").eq("id", "general").maybeSingle()
+        ]);
+        const patch = body.range || {};
+        const { retestConfigFromRow } = await import("@/lib/retest");
+        const general = retestConfigFromRow(configRow);
+        const fallback = {
+          interval_weeks_needs_attention: existing?.interval_weeks_needs_attention ?? general.intervalWeeksNeedsAttention,
+          interval_weeks_slightly_outside: existing?.interval_weeks_slightly_outside ?? general.intervalWeeksSlightlyOutside,
+          window_days: existing?.window_days ?? general.windowDays
+        };
+        const read = (key: string, whenMissing: number) => {
+          const raw = patch[key];
+          if (raw === "" || raw == null) return Math.round(Number(whenMissing));
+          const n = Number(raw);
+          if (!Number.isFinite(n) || n < 1) throw new Error("Weeks and days must be whole numbers of at least 1");
+          return Math.round(n);
+        };
+        const row = {
+          marker_id: id,
+          interval_weeks_needs_attention: read("intervalWeeksNeedsAttention", fallback.interval_weeks_needs_attention),
+          interval_weeks_slightly_outside: read("intervalWeeksSlightlyOutside", fallback.interval_weeks_slightly_outside),
+          window_days: read("windowDays", fallback.window_days),
+          default_interval_weeks_needs_attention: Number(
+            existing?.default_interval_weeks_needs_attention ?? general.intervalWeeksNeedsAttention
+          ),
+          default_interval_weeks_slightly_outside: Number(
+            existing?.default_interval_weeks_slightly_outside ?? general.intervalWeeksSlightlyOutside
+          ),
+          default_window_days: Number(existing?.default_window_days ?? general.windowDays)
+        };
+        const { data, error } = await admin
+          .from("retest_settings")
+          .upsert(row, { onConflict: "marker_id" })
+          .select()
+          .single();
+        if (error) throw new Error(error.message);
+        return { setting: data };
+      }
+
+      case "resetRetestInterval": {
+        const id = String(body.id || "");
+        const { data: row } = await admin.from("retest_settings").select("*").eq("marker_id", id).maybeSingle();
+        if (!row) throw new Error("This marker has no retest entry");
+        const { data, error } = await admin
+          .from("retest_settings")
+          .update({
+            interval_weeks_needs_attention: row.default_interval_weeks_needs_attention,
+            interval_weeks_slightly_outside: row.default_interval_weeks_slightly_outside,
+            window_days: row.default_window_days
+          })
+          .eq("marker_id", id)
+          .select()
+          .single();
+        if (error) throw new Error(error.message);
+        return { setting: data };
+      }
+
+      case "resetAllRetestIntervals": {
+        const { data: rows, error } = await admin.from("retest_settings").select("*");
+        if (error) throw new Error(error.message);
+        let reset = 0;
+        for (const row of rows ?? []) {
+          const { error: updateError } = await admin
+            .from("retest_settings")
+            .update({
+              interval_weeks_needs_attention: row.default_interval_weeks_needs_attention,
+              interval_weeks_slightly_outside: row.default_interval_weeks_slightly_outside,
+              window_days: row.default_window_days
+            })
+            .eq("marker_id", row.marker_id);
+          if (updateError) throw new Error(updateError.message);
+          reset++;
+        }
+        return { reset };
+      }
+
       default:
         throw new Error("Unknown action");
     }

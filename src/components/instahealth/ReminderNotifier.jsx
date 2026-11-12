@@ -31,9 +31,13 @@ export default function ReminderNotifier() {
   };
 
   useEffect(() => {
-    const fireNotification = (r) => {
-      const title = t("schedule.testTime");
-      const body = `${t("schedule.testTimeDesc")} ${r.marker_name}`;
+  const fireNotification = (r) => {
+    // A package reminder lists the markers it was planned for.
+    const packageReminder = r.kind === "RETEST_REMINDER";
+    const title = packageReminder ? t("calendar.retestPackage") : t("schedule.testTime");
+    const body = packageReminder
+      ? String(r.description || "").split("\n")[0] || r.marker_name
+      : `${t("schedule.testTimeDesc")} ${r.marker_name}`;
       if ("Notification" in window && Notification.permission === "granted") {
         try {
           const n = new Notification(title, { body, tag: r.id, requireInteraction: true });
@@ -47,10 +51,13 @@ export default function ReminderNotifier() {
     };
 
     const check = async () => {
-      // Reminders belong to a signed-in account.
+      // Reminders belong to a signed-in account, and Settings can turn them off.
       if (!isAuthenticated) return;
+      if (localStorage.getItem("instahealth_notifications") === "off") return;
       try {
-        const reminders = await api.entities.TestReminder.filter({ status: "UPCOMING" }, "test_date", 50);
+        const rows = await api.entities.TestReminder.filter({ status: "UPCOMING" }, "test_date", 50);
+        // The package event itself is not a reminder: its own reminder rows fire.
+        const reminders = (rows || []).filter((r) => r.kind !== "RETEST_PACKAGE");
         const now = new Date();
         for (const r of reminders) {
           if (notifiedRef.current.has(r.id)) continue;

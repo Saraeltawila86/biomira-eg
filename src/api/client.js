@@ -28,7 +28,21 @@ const ENTITIES = {
     table: "test_reminders",
     owned: true,
     ownerScoped: true,
-    columns: ["marker_name", "test_date", "test_time", "status", "status_label"],
+    columns: ["marker_name", "test_date", "test_time", "status", "status_label", "kind", "start_date", "end_date", "title", "description", "parent_event_id"],
+  },
+  RetestConfig: {
+    table: "retest_config",
+    columns: ["default_interval_weeks_needs_attention", "default_interval_weeks_slightly_outside", "default_window_days", "minimum_weeks", "grouping_gap_days", "reminder_first_day_offset_days", "reminder_before_last_day_offset_days"],
+  },
+  RetestSetting: {
+    table: "retest_settings",
+    columns: ["marker_id", "interval_weeks_needs_attention", "interval_weeks_slightly_outside", "window_days", "default_interval_weeks_needs_attention", "default_interval_weeks_slightly_outside", "default_window_days"],
+  },
+  RetestPackageItem: {
+    table: "retest_package_items",
+    owned: true,
+    ownerScoped: true,
+    columns: ["event_id", "marker_id", "marker_name", "status", "value", "unit", "state", "done_result_id", "done_date"],
   },
   Insight: {
     table: "insights",
