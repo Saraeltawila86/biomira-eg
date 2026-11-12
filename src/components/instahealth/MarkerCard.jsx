@@ -43,7 +43,7 @@ export default function MarkerCard({ marker, latestResult, history, status: comp
       <div className="flex flex-col items-end gap-1.5">
         {sparkValues.length >= 2 && <MiniSparkline values={sparkValues} color={SPARK_COLORS[status]} />}
         <StatusBadge status={status} />
-        <ChevronRight className="w-4 h-4 text-slate-300" />
+        <ChevronRight className="w-4 h-4 text-slate-300 rtl:rotate-180" />
       </div>
     </button>
   );

@@ -10,11 +10,11 @@
 - [x] Subscriptions on: free week, 2y $5, 5y $10, local-currency prices
 - [ ] XPay live payment test — waiting on owner's XPay keys and callback address set in XPay
 - [ ] Point domain to Lovable — waiting on data import and owner's go-ahead
-- [ ] Biomarker catalogue (73 markers, Core/Lipids/Nutrients) in the database with aliases (EN/AR), male/female default ranges
-- [ ] Admin "Standard Reference Ranges" screen with reset per marker / all
-- [ ] Manual entry: grouped picker + search, prefilled unit/limits, Standard/Manual label, unit-mismatch rule
-- [ ] Extraction maps to catalogue; unmatched → Other / Uncategorized (assignable), standard-range fallback
-- [ ] Category > subcategory grouping on Dashboard, Markers, History/Trends, Add Result, scan review, Reports, marker detail, AI Insights, doctor report
-- [ ] Same counts on Dashboard, AI Insights and AI prompt
-- [ ] Migrate existing markers/results; report unmapped (Selenium); insights show "data changed" banner
-- [ ] Test in English and Arabic; screen-by-screen checklist
+- [x] Biomarker catalogue (73 markers, Core/Lipids/Nutrients) in the database with aliases (EN/AR), male/female default ranges
+- [x] Admin "Standard Reference Ranges" screen with reset per marker / all
+- [x] Manual entry: grouped picker + search, prefilled unit/limits, Standard/Manual label, unit-mismatch rule
+- [x] Extraction maps to catalogue; unmatched → Other / Uncategorized (assignable), standard-range fallback
+- [x] Category > subcategory grouping on Dashboard, Markers, History/Trends, Add Result, scan review, Reports, marker detail, AI Insights, doctor report
+- [x] Same counts on Dashboard, AI Insights and AI prompt
+- [x] Migrate existing markers/results; report unmapped (Selenium); insights show "data changed" banner
+- [x] Test in English and Arabic; screen-by-screen checklist

@@ -66,14 +66,14 @@ describe("counts come from the catalogue only", () => {
   const linked = linkResults(all, results);
 
   it("unknown tests appear under Other / Uncategorized", () => {
-    expect(linked.customMarkers.map((m: { name: string; category: string }) => [m.name, m.category])).toEqual([
+    expect((linked.customMarkers as Array<{ name: string; category: string }>).map((m) => [m.name, m.category])).toEqual([
       ["Insulin Sensitivity", "Other"],
       ["Selenium", "Other"],
     ]);
   });
 
   it("totals ignore uncategorized tests and old non-catalogue markers", () => {
-    const counts = catalogueCounts(all, (m) => (linked.latest.get(m.id) ? "NEEDS_ATTENTION" : "NOT_TESTED"));
+    const counts = catalogueCounts(all, (m: { id: string }) => (linked.latest.get(m.id) ? "NEEDS_ATTENTION" : "NOT_TESTED"));
     expect(counts.overall.total).toBe(4);
     expect(counts.overall.tested).toBe(1);
     expect(counts.byCategory["Core"]).toMatchObject({ total: 2, tested: 1, outOfRange: 1 });

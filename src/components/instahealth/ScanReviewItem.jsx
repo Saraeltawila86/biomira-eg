@@ -50,7 +50,8 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
   const limitWords = [];
   if (numOrNull(result.lower_limit) != null) limitWords.push(`${t("scan.lowerLimit")} ${result.lower_limit}`);
   if (numOrNull(result.upper_limit) != null) limitWords.push(`${t("scan.upperLimit")} ${result.upper_limit}`);
-  const printed = result.full_reference_text || result.reference_label || "";
+  // Rows using the standard range had nothing printed on the report.
+  const printed = result.range_source === "standard" ? "" : result.full_reference_text || result.reference_label || "";
 
   return (
     <div className="bg-white rounded-2xl p-4 shadow-sm">
