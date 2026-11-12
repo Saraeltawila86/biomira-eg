@@ -38,11 +38,12 @@ function ToggleLabel({ open, compact = false }) {
 /**
  * Category heading with an optional "x of y" note.
  * With `onToggle` it is a full-width tap target that expands / collapses the group;
- * `neutral` keeps the heading and its icon grey instead of the category colour.
+ * `neutral` keeps the heading wording grey instead of the category colour, while the
+ * icon stays coloured unless `neutralIcon` is set too.
  */
-export function CategoryHeader({ category, note, open, onToggle, neutral = false, className = "" }) {
+export function CategoryHeader({ category, note, open, onToggle, neutral = false, neutralIcon = false, className = "" }) {
   const { lang } = useI18n();
-  const tone = neutral ? NEUTRAL_TONE : categoryTone(category);
+  const tone = neutralIcon ? NEUTRAL_TONE : categoryTone(category);
   const Icon = categoryIcon(category);
   const label = categoryLabel(category, lang);
   const heading = neutral ? NEUTRAL_HEADING : "text-slate-900";
