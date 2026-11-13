@@ -71,6 +71,13 @@
       "when": 1794512472831,
       "tag": "0009_retest_done_not_removed",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794560946282,
+      "tag": "0010_restrict_retest_timing_reads_to_members",
+      "breakpoints": true
     }
   ]
 }

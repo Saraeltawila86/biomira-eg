@@ -45,3 +45,4 @@ use the editor.
 - Standard ranges are edited only through the admin `adminApi` range actions, which keep the original `default_*` columns untouched so per-marker and global reset are always possible.
 - Visitor country comes from the edge country header, else an IP lookup in `src/lib/server/geo.ts`, so local-currency pricing follows the connection rather than device settings.
 - Trend-chart normal shading uses explicit numeric endpoints from `src/lib/chartReference.js`: missing minimum extends to the axis floor and missing maximum to the ceiling, preventing null range endpoints from reversing one-sided bands.
+- Shared retest timing is readable only by authenticated members with a non-null auth.uid(); keep administrator-only write policies so planning works without exposing timing to anonymous callers.
