@@ -266,9 +266,9 @@ export default function AdminRetest() {
             <button
               key={key}
               onClick={() => setCategory(key)}
-              className={`h-9 px-3 rounded-lg text-xs font-medium border ${category === key ? "bg-[#0B172E] text-white border-[#0B172E]" : "bg-white text-slate-600 border-slate-200"}`}
+              className={`h-9 px-3 rounded-lg text-xs font-medium border ${category === key ? key === "all" ? "bg-navy text-primary-foreground border-navy" : "bg-accent border-primary" : "bg-white text-slate-600 border-slate-200"}`}
             >
-              {key === "all" ? "All" : categoryLabel(key, "en")}
+              {key === "all" ? "All" : <span className="text-category-label">{categoryLabel(key, "en")}</span>}
             </button>
           ))}
         </div>
@@ -281,14 +281,14 @@ export default function AdminRetest() {
           <p className="text-sm text-slate-400 text-center py-10">No markers match.</p>
         ) : (
           groups.map((g) => (
-            <Panel key={g.category} title={categoryLabel(g.category, "en")}>
+            <Panel key={g.category} title={<span className="text-category-label">{categoryLabel(g.category, "en")}</span>}>
               {g.subcategories.map((sub) => (
                 <div key={sub.key || "none"} className="mb-3 last:mb-0">
-                  {sub.key && <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1">{subcategoryLabel(g.category, sub.key, "en")}</p>}
+                  {sub.key && <p className="text-[11px] font-semibold uppercase tracking-wide text-category-label mb-1">{subcategoryLabel(g.category, sub.key, "en")}</p>}
                   {(sub.groups || []).map((grp) => (
                     <div key={grp.key || "none"}>
                       {grp.key && (
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 mt-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-category-label mb-1 mt-2">
                           {subgroupLabel(g.category, sub.key, grp.key, "en")}
                         </p>
                       )}

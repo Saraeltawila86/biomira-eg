@@ -165,10 +165,10 @@ export default function History() {
               key={tab}
               onClick={() => { setActiveCat(tab); setQuery(""); setExpanded(null); }}
               className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition ${
-                activeCat === tab && !query ? "bg-primary text-white" : "bg-white text-slate-500 border border-slate-200"
+                activeCat === tab && !query ? "bg-accent border border-primary" : "bg-white border border-slate-200"
               }`}
             >
-              {tabLabel(tab)}
+              <span className="text-category-label">{tabLabel(tab)}</span>
               {summary.byCategory[tab] && (
                 <span className="ms-1.5 text-[10px] opacity-80">{summary.byCategory[tab].tested}/{summary.byCategory[tab].total}</span>
               )}
@@ -189,7 +189,7 @@ export default function History() {
             )}
             {groupedFiltered.map((item, gi) => {
               if (item.type === "category") {
-                return <p key={`c-${gi}`} className="text-sm font-bold text-slate-900 mt-4 px-1">{categoryLabel(item.category, lang)}</p>;
+                return <p key={`c-${gi}`} className="text-sm font-bold text-category-label mt-4 px-1">{categoryLabel(item.category, lang)}</p>;
               }
               if (item.type === "header") {
                 return <SubcategoryHeader key={`h-${gi}`} category={item.category} subcategory={item.subcategory} className="mt-4 mb-1" />;

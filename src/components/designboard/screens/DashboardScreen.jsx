@@ -78,7 +78,7 @@ export default function DashboardScreen() {
         <div className="mt-1.5 grid grid-cols-3 gap-2">
           {CATEGORIES.map((c) => (
             <div key={c.name} className="rounded-xl border border-slate-100 bg-white p-2.5">
-              <p className="text-[9px] font-medium text-slate-500">{c.name}</p>
+              <p className="text-[9px] font-medium text-category-label">{c.name}</p>
               <p className="mt-0.5 text-[13px] font-bold leading-none text-slate-900">{c.tested}</p>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-100">
                 <div className={`h-full rounded-full ${c.bar}`} style={{ width: c.pct }} />

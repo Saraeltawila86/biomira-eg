@@ -64,7 +64,7 @@ export default function HistoryScreen() {
             <span
               key={t.label}
               className={`rounded-full px-3 py-1 text-[9.5px] font-semibold ${
-                t.active ? "bg-primary text-white" : "border border-slate-200 bg-white text-slate-500"
+                t.active ? "bg-accent text-category-label" : "border border-slate-200 bg-white text-category-label"
               }`}
             >
               {t.label}

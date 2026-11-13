@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { categoryLabel, subcategoryLabel, subgroupLabel } from "@/lib/catalogue";
 import { useI18n } from "@/lib/i18n";
-import { NEUTRAL_HEADING, NEUTRAL_TONE, categoryIcon, categoryTone } from "./catalogueStyle";
+import { NEUTRAL_TONE, categoryIcon, categoryTone } from "./catalogueStyle";
 
 /**
  * Smooth expand/collapse wrapper. The content stays mounted so the animation has
@@ -38,15 +38,15 @@ function ToggleLabel({ open, compact = false }) {
 /**
  * Category heading with an optional "x of y" note.
  * With `onToggle` it is a full-width tap target that expands / collapses the group;
- * `neutral` keeps the heading wording grey instead of the category colour, while the
- * icon stays coloured unless `neutralIcon` is set too.
+ * Wording uses the shared blue; the icon retains its category colour unless
+ * `neutralIcon` is set.
  */
 export function CategoryHeader({ category, note, open, onToggle, neutral = false, neutralIcon = false, className = "" }) {
   const { lang } = useI18n();
   const tone = neutralIcon ? NEUTRAL_TONE : categoryTone(category);
   const Icon = categoryIcon(category);
   const label = categoryLabel(category, lang);
-  const heading = neutral ? NEUTRAL_HEADING : "text-slate-900";
+  const heading = "text-category-label";
   const hasNote = note != null && note !== "";
 
   if (onToggle) {
@@ -77,7 +77,7 @@ export function CategoryHeader({ category, note, open, onToggle, neutral = false
         <Icon className={`w-4 h-4 ${tone.text}`} />
       </span>
       <span className="flex-1 min-w-0 text-start">
-        <span className={`block text-sm font-bold text-slate-900 truncate`}>{label}</span>
+        <span className="block text-sm font-bold text-category-label truncate">{label}</span>
       </span>
       {hasNote && <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 shrink-0">{note}</span>}
     </div>
@@ -103,7 +103,7 @@ export function GroupHeader({ category, subcategory, group, note, open, onToggle
         className={`w-full flex items-center gap-2 min-h-[40px] px-2 py-1.5 rounded-lg text-start transition active:bg-gray-100 dark:active:bg-gray-700/60 ${className}`}
       >
         <span className="flex-1 min-w-0 text-start">
-          <span className="block text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300 truncate">{label}</span>
+          <span className="block text-[11px] font-bold uppercase tracking-wide text-category-label truncate">{label}</span>
           {hasNote && <span className="block text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{note}</span>}
         </span>
         <ToggleLabel open={open} compact />
@@ -113,7 +113,7 @@ export function GroupHeader({ category, subcategory, group, note, open, onToggle
 
   return (
     <div className={`flex items-center justify-between gap-2 px-1 ${className}`}>
-      <span className="text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300">{label}</span>
+      <span className="text-[11px] font-bold uppercase tracking-wide text-category-label">{label}</span>
       {hasNote && <span className="text-[10px] text-gray-500 dark:text-gray-400">{note}</span>}
     </div>
   );
@@ -122,7 +122,7 @@ export function SubcategoryHeader({ category, subcategory, note, open, onToggle,
   const { lang } = useI18n();
   if (!subcategory) return null;
   const label = subcategoryLabel(category, subcategory, lang);
-  const heading = neutral ? NEUTRAL_HEADING : "text-slate-400";
+  const heading = "text-category-label";
   const hasNote = note != null && note !== "";
 
   if (onToggle) {

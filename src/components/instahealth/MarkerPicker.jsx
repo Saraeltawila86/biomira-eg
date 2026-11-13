@@ -90,10 +90,10 @@ export default function MarkerPicker({ markers, value, onChange, placeholder }) 
                     key={key}
                     onClick={() => setCategory(key)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${
-                      category === key ? "bg-primary text-white border-primary" : "bg-white text-slate-500 border-slate-200"
+                      category === key ? key === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-accent border-primary" : "bg-white text-slate-500 border-slate-200"
                     }`}
                   >
-                    {key === "all" ? t("catalogue.all") : categoryLabel(key, lang)}
+                    {key === "all" ? t("catalogue.all") : <span className="text-category-label">{categoryLabel(key, lang)}</span>}
                   </button>
                 ))}
               </div>

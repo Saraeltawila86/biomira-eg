@@ -117,7 +117,7 @@ export default function FilterMarkers({ open, onClose, onApply, markers, latestB
                 return (
                   <button key={cat} onClick={() => toggleCategory(cat)}
                     className={`px-3.5 py-2 rounded-full text-sm font-medium border transition ${selected ? "border-primary bg-blue-50 text-primary" : "border-slate-200 text-slate-500"}`}>
-                    {label}
+                    {cat === "All" ? label : <span className="text-category-label">{label}</span>}
                   </button>
                 );
               })}

@@ -198,7 +198,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     if (row.type === "group") {
       return (
         <tr key={row.key}>
-          <td colSpan={6} style={{ padding: "6px 8px", border: "1px solid #ddd", background: "#eef6ff", fontWeight: "bold", fontSize: "11px" }}>{row.label}</td>
+          <td colSpan={6} className="text-category-label" style={{ padding: "6px 8px", border: "1px solid #ddd", background: "#eef6ff", fontWeight: "bold", fontSize: "11px" }}>{row.label}</td>
         </tr>
       );
     }

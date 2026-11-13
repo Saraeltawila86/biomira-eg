@@ -44,6 +44,7 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
   --color-navy: var(--navy);
+  --color-category-label: var(--category-label);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -92,6 +93,7 @@
   --chart-4: oklch(0.351 0.090 251.1);
   --chart-5: oklch(0.813 0.130 186.6);
   --navy: oklch(0.351 0.090 251.1);
+  --category-label: #0284c7;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -103,6 +105,7 @@
 }
 
 .dark {
+  --category-label: #38bdf8;
   --background: oklch(0.212 0.031 247.9);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.255 0.037 247.9);

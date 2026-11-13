@@ -104,7 +104,7 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
               <select
                 value={result.category || OTHER_CATEGORY}
                 onChange={(e) => onChange({ ...result, category: e.target.value, subcategory: null })}
-                className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white focus:outline-none focus:border-primary"
+                className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-category-label bg-white focus:outline-none focus:border-primary"
               >
                 {CATEGORY_TREE.map((c) => (
                   <option key={c.key} value={c.key}>{categoryLabel(c.key, lang)}</option>
@@ -117,7 +117,7 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
                 value={result.subcategory || ""}
                 onChange={(e) => update("subcategory", e.target.value || null)}
                 disabled={!subOptions.length}
-                className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white focus:outline-none focus:border-primary disabled:bg-slate-50 disabled:text-slate-300"
+                className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-category-label bg-white focus:outline-none focus:border-primary disabled:bg-slate-50 disabled:text-slate-300"
               >
                 <option value="">{t("scan.noSubcategory")}</option>
                 {subOptions.map((sub) => (

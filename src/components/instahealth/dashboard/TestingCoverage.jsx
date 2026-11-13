@@ -10,7 +10,7 @@ export default function TestingCoverage({ categories }) {
         {categories.map(cat => (
           <div key={cat.name}>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] text-slate-500">{categoryLabel(cat.name, lang)}</span>
+              <span className="text-[11px] text-category-label">{categoryLabel(cat.name, lang)}</span>
               <span className="text-[11px] font-medium text-slate-700">{cat.tested ?? 0}/{cat.total ?? 0} · {cat.pct}%</span>
             </div>
             <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
