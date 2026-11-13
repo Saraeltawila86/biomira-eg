@@ -1,6 +1,7 @@
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { convertValue, STATUS_LABELS } from "@/lib/healthUtils";
-import { resolveLimits, statusForResult } from "@/lib/referenceRange";
+import { resolveLimits, statusForResult, formatLimits } from "@/lib/referenceRange";
+import { referenceChartBand, referenceChartDomain } from "@/lib/chartReference";
 import { useI18n } from "@/lib/i18n";
 
 const STATUS_COLOR = {
@@ -33,14 +34,14 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
   const latest = results[0];
   const displayUnit = latest?.unit || unit;
 
-  const chartData = [...results].reverse().map((r) => {
+  const points = [...results].reverse().map((r) => {
     const converted =
       r.unit && r.unit !== displayUnit && markerName
         ? convertValue(r.value, r.unit, displayUnit, markerName)
         : null;
     const value = converted != null ? converted : r.value;
 
-    // Only the two limits matter: a band when both exist, a single line otherwise.
+    // Preserve which side is bounded, including after unit conversion.
     const limits = resolveLimits(r, { optimal_lower: optimalLower, optimal_upper: optimalUpper });
     let refLow = limits.lowerLimit != null ? Number(limits.lowerLimit) : null;
     let refHigh = limits.upperLimit != null ? Number(limits.upperLimit) : null;
@@ -55,7 +56,6 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
       value,
       refLow,
       refHigh,
-      refBand: [refLow, refHigh],
       refSingle: refLow != null && refHigh == null ? refLow : refLow == null && refHigh != null ? refHigh : null,
       status: statusForResult(r, { optimal_lower: optimalLower, optimal_upper: optimalUpper }),
       referenceLabel: limits.referenceLabel,
@@ -64,6 +64,8 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
       converted: converted != null && r.unit?.toLowerCase() !== displayUnit?.toLowerCase()
     };
   });
+  const domain = referenceChartDomain(points);
+  const chartData = points.map(p => ({ ...p, refBand: referenceChartBand(p.refLow, p.refHigh, domain) }));
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null;
@@ -84,9 +86,7 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
         {(data.refLow != null || data.refHigh != null) && (
           <p className="text-slate-400 mt-0.5">
             {t("chart.normalRange")}:{" "}
-            {data.refLow != null && data.refHigh != null
-              ? `${data.refLow} - ${data.refHigh}`
-              : `${data.refLow ?? data.refHigh}`}{" "}
+            {formatLimits(data.refLow, data.refHigh)}{" "}
             {displayUnit}
           </p>
         )}
@@ -113,7 +113,7 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
               axisLine={false}
               tickLine={false}
               width={38}
-              domain={["auto", "auto"]}
+              domain={domain}
             />
             <Tooltip content={<CustomTooltip />} cursor={{ stroke: "#cbd5e1", strokeWidth: 1 }} />
             <Area dataKey="refBand" fill="url(#corridorFill)" stroke="none" fillOpacity={1} legendType="none" />

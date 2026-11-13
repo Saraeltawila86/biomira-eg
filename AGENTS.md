@@ -44,3 +44,4 @@ use the editor.
 - Lab report extraction maps each test to a catalogue marker by name/alias and never creates markers; unmatched tests are saved on the result under Other / Uncategorized (or a group the member picks), and the standard range is used only when the report has none and the unit matches.
 - Standard ranges are edited only through the admin `adminApi` range actions, which keep the original `default_*` columns untouched so per-marker and global reset are always possible.
 - Visitor country comes from the edge country header, else an IP lookup in `src/lib/server/geo.ts`, so local-currency pricing follows the connection rather than device settings.
+- Trend-chart normal shading uses explicit numeric endpoints from `src/lib/chartReference.js`: missing minimum extends to the axis floor and missing maximum to the ceiling, preventing null range endpoints from reversing one-sided bands.
