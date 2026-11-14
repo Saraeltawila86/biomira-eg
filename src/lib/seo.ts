@@ -1,4 +1,4 @@
-export const SITE_NAME = "Biomira";
+export const SITE_NAME = "BioMira";
 
 /** Per-page head tags: unique title and description plus Open Graph / Twitter basics. */
 export function pageHead(title: string, description: string) {

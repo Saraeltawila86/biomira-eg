@@ -82,16 +82,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Biomira" },
+      { title: "BioMira | Patient Health Management Platform" },
       { name: "description", content: "Biomira keeps your lab results in one place: track your health markers, see trends over time and understand what changed." },
       { name: "theme-color", content: "#002878" },
-      { name: "application-name", content: "Biomira" },
-      { name: "apple-mobile-web-app-title", content: "Biomira" },
-      { property: "og:site_name", content: "Biomira" },
-      { property: "og:title", content: "Biomira" },
+      { name: "application-name", content: "BioMira" },
+      { name: "apple-mobile-web-app-title", content: "BioMira" },
+      { property: "og:site_name", content: "BioMira" },
+      { property: "og:title", content: "BioMira" },
       { property: "og:description", content: "Track your lab results, spot trends and understand your health markers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify([
+          { "@context": "https://schema.org", "@type": "Organization", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/", logo: "https://biomira-eg.com/favicon.png" },
+          { "@context": "https://schema.org", "@type": "WebSite", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/" },
+        ]),
+      },
     ],
     links: [
       {

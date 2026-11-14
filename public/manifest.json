@@ -1,6 +1,6 @@
 {
-  "name": "Biomira",
-  "short_name": "Biomira",
+  "name": "BioMira",
+  "short_name": "BioMira",
   "description": "Track your lab results, spot trends and understand your health markers.",
   "start_url": "/",
   "scope": "/",
