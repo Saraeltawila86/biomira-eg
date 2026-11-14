@@ -1,12 +1,9 @@
 import iconAsset from "@/assets/biomira-icon.png.asset.json";
-import logoFullAsset from "@/assets/biomira-logo-full-v2.png.asset.json";
-import logoAsset from "@/assets/biomira-logo-v3.png";
+import newLogo from "@/assets/biomira-logo-v3.png";
 
-// Square BioMira app icon
+// New BioMira branding
 export const BRAND_ICON_URL = iconAsset.url;
 
-// Full horizontal logo with tagline
-export const BRAND_LOGO_FULL_URL = logoFullAsset.url;
-
-// New horizontal logo without tagline
-export const BRAND_LOGO_URL = logoAsset;
+// Use the new logo everywhere, including headers and full-logo placements
+export const BRAND_LOGO_FULL_URL = newLogo;
+export const BRAND_LOGO_URL = newLogo;
