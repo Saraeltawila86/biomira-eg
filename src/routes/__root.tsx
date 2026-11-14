@@ -97,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         type: "application/ld+json",
         children: JSON.stringify([
-          { "@context": "https://schema.org", "@type": "Organization", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/", logo: "https://biomira-eg.com/__l5e/assets-v1/048e783a-e500-4499-9c8e-d3c532fbafea/biomira-icon-v2.png" },
+          { "@context": "https://schema.org", "@type": "Organization", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/", logo: "https://biomira-eg.com/__l5e/assets-v1/a6d7e7c8-716b-4b32-93a4-7a3e40d2dd21/biomira-icon.png" },
           { "@context": "https://schema.org", "@type": "WebSite", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/" },
         ]),
       },
