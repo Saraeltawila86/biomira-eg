@@ -7,11 +7,11 @@ export default function BoardHeader() {
       <div>
         <BrandMark className="h-[92px]" src={BRAND_LOGO_FULL_URL} />
         <h1 className="mt-7 text-[54px] font-bold leading-[1.05] tracking-tight text-slate-900">
-          Biomira
+          BioMira
           <span className="font-medium text-slate-400"> — full product UI</span>
         </h1>
         <p className="mt-4 max-w-[1250px] text-[19px] leading-relaxed text-slate-500">
-          Ten core screens in the current Biomira design system: soft white cards on a light canvas,
+          Ten core screens in the current BioMira design system: soft white cards on a light canvas,
           teal accent, navy data cards, Poppins type and the three-level status language used
           everywhere in the app.
         </p>

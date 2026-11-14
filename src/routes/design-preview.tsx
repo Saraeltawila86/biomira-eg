@@ -3,6 +3,6 @@ import DesignBoard from "@/views/DesignBoard";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/design-preview")({
-  head: () => pageHead("Design board", "Preview of the Biomira app screens and visual language."),
+  head: () => pageHead("Design board", "Preview of the BioMira app screens and visual language."),
   component: DesignBoard,
 });

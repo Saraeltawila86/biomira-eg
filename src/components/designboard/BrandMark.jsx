@@ -5,7 +5,7 @@ export default function BrandMark({ className = "h-6", src = BRAND_LOGO_URL }) {
   return (
     <img
       src={src}
-      alt="Biomira"
+      alt="BioMira"
       crossOrigin="anonymous"
       className={className}
       style={{ objectFit: "contain" }}

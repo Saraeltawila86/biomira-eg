@@ -3,6 +3,6 @@ import AdminAppearance from "@/views/admin/AdminAppearance";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/appearance")({
-  head: () => pageHead("Appearance", "Edit the Biomira theme colours and corner radius."),
+  head: () => pageHead("Appearance", "Edit the BioMira theme colours and corner radius."),
   component: AdminAppearance,
 });

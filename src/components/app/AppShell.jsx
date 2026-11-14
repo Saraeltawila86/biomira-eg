@@ -1,4 +1,4 @@
-// Client-side app frame: the providers and gates every Biomira screen ran
+// Client-side app frame: the providers and gates every BioMira screen ran
 // inside on Base44 (auth, language, published config, subscription, terms and
 // profile gates, splash screen and toasts). Routes render in <Outlet />.
 import { useState } from "react";

@@ -66,7 +66,7 @@ export default function ContactStrip() {
         ))}
       </div>
       <p className="text-center text-[10px] text-slate-300 mt-2.5">
-        © {new Date().getFullYear()} {config.content?.app_name || "Biomira"}
+        © {new Date().getFullYear()} {config.content?.app_name || "BioMira"}
       </p>
     </div>
   );

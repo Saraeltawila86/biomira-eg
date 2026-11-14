@@ -1,6 +1,6 @@
 import { XPAY_CURRENCIES } from "./currency";
 
-export const APP_NAME = "Biomira";
+export const APP_NAME = "BioMira";
 
 // Bump this when the Disclaimer & Terms text changes — it is stored with every
 // acceptance record so you can see which version each user agreed to.
@@ -13,7 +13,7 @@ export const CONTACT = {
   email: "[PLACEHOLDER]",
   phone: "[PLACEHOLDER]",
   whatsapp: "[PLACEHOLDER]",
-  website: "www.Biomira-eg.com",
+  website: "www.BioMira-eg.com",
   facebook: "https://www.facebook.com/profile.php?id=61596147811414"
 };
 

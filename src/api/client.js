@@ -1,4 +1,4 @@
-// Data, auth, file and function access for the migrated Biomira screens.
+// Data, auth, file and function access for the migrated BioMira screens.
 // It keeps the call shapes the screens were written against
 // (api.entities.X.filter(...), api.auth.me(), api.functions.invoke(...)) but
 // everything now runs on Lovable Cloud: tables with row-level security,

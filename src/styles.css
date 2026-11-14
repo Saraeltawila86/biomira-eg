@@ -1,5 +1,5 @@
 /*
- * Tailwind v4 entry. Biomira design tokens (teal primary, navy deep tone,
+ * Tailwind v4 entry. BioMira design tokens (teal primary, navy deep tone,
  * Poppins type) carried over from the original app. The admin portal can
  * override --primary, --ring, --navy, --background, --card, --popover and
  * --radius at runtime with published theme colours.

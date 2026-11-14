@@ -39,7 +39,7 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      title="Sign in to Biomira"
+      title="Sign in to BioMira"
       subtitle="Welcome back to your health journey"
       footer={
         <>
@@ -48,7 +48,7 @@ export default function Login() {
             to={"/register" + (returnTo !== "/" ? "?returnTo=" + encodeURIComponent(returnTo) : "")}
             className="text-primary font-medium hover:underline"
           >
-            Create your Biomira account
+            Create your BioMira account
           </Link>
         </>
       }
@@ -84,7 +84,7 @@ export default function Login() {
           {error}
           {/invalid email or password/i.test(error) && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Used Biomira before? We've moved to a new home, so returning members set a new password once.{" "}
+              Used BioMira before? We've moved to a new home, so returning members set a new password once.{" "}
               <Link to="/forgot-password" className="text-primary font-medium hover:underline">
                 Verify your email and choose a new password
               </Link>

@@ -3,6 +3,6 @@ import Settings from "@/views/Settings";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/settings")({
-  head: () => pageHead("Settings", "Manage your Biomira profile, language and account."),
+  head: () => pageHead("Settings", "Manage your BioMira profile, language and account."),
   component: Settings,
 });
