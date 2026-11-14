@@ -41,12 +41,12 @@ function ToggleLabel({ open, compact = false }) {
  * Wording uses the shared blue; the icon retains its category colour unless
  * `neutralIcon` is set.
  */
-export function CategoryHeader({ category, note, open, onToggle, neutral = false, neutralIcon = false, className = "" }) {
+export function CategoryHeader({ category, note, open, onToggle, neutral = false, neutralIcon = false, className = "", labelClassName = "text-category-label" }) {
   const { lang } = useI18n();
   const tone = neutralIcon ? NEUTRAL_TONE : categoryTone(category);
   const Icon = categoryIcon(category);
   const label = categoryLabel(category, lang);
-  const heading = "text-category-label";
+  const heading = labelClassName;
   const hasNote = note != null && note !== "";
 
   if (onToggle) {
@@ -77,7 +77,7 @@ export function CategoryHeader({ category, note, open, onToggle, neutral = false
         <Icon className={`w-4 h-4 ${tone.text}`} />
       </span>
       <span className="flex-1 min-w-0 text-start">
-        <span className="block text-sm font-bold text-category-label truncate">{label}</span>
+        <span className={`block text-sm font-bold ${heading} truncate`}>{label}</span>
       </span>
       {hasNote && <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 shrink-0">{note}</span>}
     </div>

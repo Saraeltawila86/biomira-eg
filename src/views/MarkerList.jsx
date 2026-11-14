@@ -260,6 +260,7 @@ export default function MarkerList() {
                   <section key={g.category} className="bg-white/60 rounded-2xl p-2.5">
                     <CategoryHeader
                       category={g.category}
+                      labelClassName={g.category === "Core" ? "text-annotated-label" : undefined}
                       note={countNote(catCounts, g.category)}
                       open={open}
                       onToggle={() => toggleCategory(g.category, open)}
