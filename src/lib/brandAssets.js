@@ -1,4 +1,4 @@
-import iconAsset from "@/assets/biomira-icon.png.asset.json";
+import iconAsset from "@/assets/biomira-icon-v2.png.asset.json";
 import logoFullAsset from "@/assets/biomira-logo-full-v2.png.asset.json";
 import logoAsset from "@/assets/biomira-logo-v2.png.asset.json";
 
