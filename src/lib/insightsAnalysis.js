@@ -69,7 +69,7 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
     const limits = resolveLimits(latest, marker);
     const lower = limits.lowerLimit;
     const upper = limits.upperLimit;
-    const unit = latest.unit || marker.unit || "";
+    const unitText = latest.unit || marker.unit || "";
     const rangeLabel = limits.referenceLabel;
 
     if (latestStatus !== "OPTIMAL") {
@@ -90,7 +90,7 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
         role: "counting",
         supporting,
         value: latest.value,
-        unit,
+        unit: unitText,
         status: latestStatus,
         lowerLimit: lower,
         upperLimit: upper,
@@ -112,7 +112,7 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
         familyKey: unit.kind === "family" ? unit.key : null,
         markerForm: marker.marker_form || null,
         role: "counting",
-        unit,
+        unit: unitText,
         direction,
         latest: { value: latest.value, date: latest.test_date },
         previous: { value: previous.value, date: previous.test_date }

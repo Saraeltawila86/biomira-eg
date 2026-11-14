@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { buildInsightsAnalysis } from "./insightsAnalysis";
 import { resolveLimits, statusForResult, formatLimits } from "./referenceRange";
 import { ageFromDob } from "./profile";
-import { catalogueMarkers, catalogueUnits, groupPathLabel, unitLabel } from "./catalogue";
+import { catalogueMarkers, catalogueUnits, groupLabel, groupPathLabel, unitLabel } from "./catalogue";
 
 const LOCALES = { en: enUS, ar };
 
