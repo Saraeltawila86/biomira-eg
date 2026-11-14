@@ -58,7 +58,7 @@ export default function PriorityFocus({ markers, onPlanRetest, chipFor }) {
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="font-semibold text-slate-900 text-sm truncate">{marker.name}</span>
+                    <span className="font-semibold text-heading text-sm truncate">{marker.name}</span>
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${PILL_STYLES[status]}`}>
                       {t(`status.${status}`)}
                     </span>

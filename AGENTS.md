@@ -47,4 +47,5 @@ use the editor.
 - Trend-chart normal shading uses explicit numeric endpoints from `src/lib/chartReference.js`: missing minimum extends to the axis floor and missing maximum to the ceiling, preventing null range endpoints from reversing one-sided bands.
 - Shared retest timing is readable only by authenticated members with a non-null auth.uid(); keep administrator-only write policies so planning works without exposing timing to anonymous callers.
 - Category label text uses the semantic category-label token separately from category icon tones so wording can stay consistent without recolouring icons or status graphics.
+- Page/section headings and immediate subtitle paragraphs share the heading token; category-label aliases it and non-heading marker titles use text-heading, keeping text styling separate from status/icon colours.
 - Keep the static public sitemap limited to the SEO helper's indexable-path allowlist; other page heads default to noindex so member, account, admin and splash pages stay out of search without changing access controls.

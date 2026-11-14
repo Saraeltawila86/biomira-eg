@@ -45,6 +45,7 @@
   --color-ring-offset-background: var(--background);
   --color-navy: var(--navy);
   --color-category-label: var(--category-label);
+  --color-heading: var(--heading);
   --color-annotated-label: var(--annotated-label);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -94,7 +95,8 @@
   --chart-4: oklch(0.351 0.090 251.1);
   --chart-5: oklch(0.813 0.130 186.6);
   --navy: oklch(0.351 0.090 251.1);
-  --category-label: #0284c7;
+  --heading: #000000;
+  --category-label: var(--heading);
   --annotated-label: #000000;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
@@ -108,7 +110,8 @@
 
 .dark {
   --annotated-label: #f5f5f5;
-  --category-label: #38bdf8;
+  --heading: #f5f5f5;
+  --category-label: var(--heading);
   --background: oklch(0.212 0.031 247.9);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.255 0.037 247.9);
@@ -147,6 +150,13 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Page/section titles and their immediate subtitles share one text-only role.
+ * Keep this outside layers so legacy heading utilities cannot recolour them. */
+:is(h1, h2, h3, h4, h5, h6, [role="heading"], [data-slot="card-title"], [data-slot="card-description"]),
+:is(h1, h2, h3, h4, h5, h6) + p {
+  color: var(--heading);
 }
 
 @keyframes accordion-down {

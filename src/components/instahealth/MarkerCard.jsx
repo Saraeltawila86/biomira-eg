@@ -50,7 +50,7 @@ export default function MarkerCard({
     >
       <MarkerIcon marker={marker} neutral={neutralIcon} />
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-slate-900 text-sm truncate" dir="auto">{family?.label || marker.name}</p>
+        <p className="font-semibold text-heading text-sm truncate" dir="auto">{family?.label || marker.name}</p>
         <CategoryBadge category={marker.category} subcategory={marker.subcategory} neutral={neutral} className="mt-0.5" />
         {family ? (
           tested ? (

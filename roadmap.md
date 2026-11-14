@@ -1,4 +1,5 @@
 # Roadmap
+- [x] All titles/subtitles and category/subcategory headings use shared heading colour app-wide; desktop/mobile browser checks passed on Dashboard, Markers, Login and Terms; coloured icons retained.
 - [x] Comment bb66d914-31d1-4099-914e-d7161408b8f7: annotated Core category heading black on /markers only; browser verified coloured icon and blue Lipids/Nutrients; 11 catalogue tests pass.
 - [x] Comment ca7457fb-a958-426e-9135-cd07138ac07e: annotated dashboard Core heading black; browser verified black Core, blue Lipids and unchanged chart/status colours.
 - [x] Comment 25907baf-dba6-4167-bcca-701fdf1048f6: annotated Blood Count (CBC) label black on /markers only; browser verified black text, blue Core and coloured icons; catalogue tests pass.
