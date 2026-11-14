@@ -36,7 +36,7 @@ export default function CategoryCard({ category, markers, tested, total: catalog
       onClick={onClick}
       className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm text-left hover:bg-slate-50 transition cursor-pointer active:scale-[0.98] w-full"
     >
-      <h3 className="text-xs font-semibold mb-2 text-center text-category-label">{categoryLabel(category, lang)}</h3>
+      <h3 className={`text-xs font-semibold mb-2 text-center ${category === "Core" ? "text-annotated-label" : "text-category-label"}`}>{categoryLabel(category, lang)}</h3>
       <div className="flex justify-center mb-2.5">
         <div className="relative w-[60px] h-[60px]">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 60 60">
