@@ -9,7 +9,7 @@ export default function Logo({ showText = true, size = 36 }) {
     <div style={{ height: size, width: Math.round(size * 3.84) }}>
       <Image
         src={BRAND_LOGO_URL}
-        alt="BioMira"
+        alt="Biomira"
         fittingType="fit"
         originWidth={1738}
         originHeight={452}

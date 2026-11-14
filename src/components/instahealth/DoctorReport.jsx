@@ -4,7 +4,16 @@ import { api } from "@/api/client";
 import { useI18n } from "@/lib/i18n";
 import { STATUS_LABELS } from "@/lib/healthUtils";
 import { resolveLimits, formatLimits, statusForResult } from "@/lib/referenceRange";
-import { catalogueMarkers, catalogueUnits, groupByCategory, groupLabel, groupPathLabel, groupOf, linkResults, unitStatus } from "@/lib/catalogue";
+import {
+  catalogueMarkers,
+  catalogueUnits,
+  groupByCategory,
+  groupLabel,
+  groupPathLabel,
+  groupOf,
+  linkResults,
+  unitStatus,
+} from "@/lib/catalogue";
 import { BRAND_LOGO_URL } from "@/lib/brandAssets";
 import { toast } from "@/components/ui/use-toast";
 
@@ -19,13 +28,16 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   const pageRefs = useRef([]);
 
   useEffect(() => {
-    api.auth.me().then(setUser).catch(() => {});
+    api.auth
+      .me()
+      .then(setUser)
+      .catch(() => {});
   }, []);
 
   const now = new Date();
   const yearAgo = new Date(now);
   yearAgo.setFullYear(yearAgo.getFullYear() - 1);
-  const reportResults = results.filter(r => {
+  const reportResults = results.filter((r) => {
     const d = new Date(r.test_date);
     return !isNaN(d.getTime()) && d >= yearAgo && d <= now;
   });
@@ -48,17 +60,24 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   const testedCount = totalMarkers - counts.NOT_TESTED;
 
   const findings = [];
-  const attention = units.filter(u => unitStatusOf(u) === "NEEDS_ATTENTION").map(u => u.marker);
-  const suboptimal = units.filter(u => unitStatusOf(u) === "SLIGHTLY_OUTSIDE").map(u => u.marker);
+  const attention = units.filter((u) => unitStatusOf(u) === "NEEDS_ATTENTION").map((u) => u.marker);
+  const suboptimal = units.filter((u) => unitStatusOf(u) === "SLIGHTLY_OUTSIDE").map((u) => u.marker);
   findings.push(`${testedCount} of ${totalMarkers} catalogue markers tested in the last 12 months`);
-  if (attention.length > 0) findings.push(`${attention.length} marker(s) need attention: ${attention.map(m => m.name).join(", ")}`);
-  if (suboptimal.length > 0) findings.push(`${suboptimal.length} marker(s) slightly outside the reference range: ${suboptimal.map(m => m.name).join(", ")}`);
+  if (attention.length > 0)
+    findings.push(`${attention.length} marker(s) need attention: ${attention.map((m) => m.name).join(", ")}`);
+  if (suboptimal.length > 0)
+    findings.push(
+      `${suboptimal.length} marker(s) slightly outside the reference range: ${suboptimal.map((m) => m.name).join(", ")}`,
+    );
   if (counts.OPTIMAL > 0) findings.push(`${counts.OPTIMAL} marker(s) are within the reference range`);
-  if (linked.customMarkers.length > 0) findings.push(`${linked.customMarkers.length} other test(s) not in the catalogue are listed under Other / Uncategorized`);
+  if (linked.customMarkers.length > 0)
+    findings.push(
+      `${linked.customMarkers.length} other test(s) not in the catalogue are listed under Other / Uncategorized`,
+    );
 
   // Detailed results: tested markers only, grouped Category > Sub-category >
   // group (empty groups hidden), the absolute form before its percentage.
-  const tableMarkers = [...markers.filter(m => latestByMarker[m.id]), ...linked.customMarkers];
+  const tableMarkers = [...markers.filter((m) => latestByMarker[m.id]), ...linked.customMarkers];
   const tableRows = [];
   for (const g of groupByCategory(tableMarkers, groupOf)) {
     for (const sub of g.subcategories) {
@@ -66,7 +85,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
         tableRows.push({
           type: "group",
           key: `${g.category}-${sub.key || ""}-${gr.key || ""}`,
-          label: gr.key ? groupPathLabel(g.category, sub.key, gr.key, "en") : groupLabel(g.category, sub.key, "en")
+          label: gr.key ? groupPathLabel(g.category, sub.key, gr.key, "en") : groupLabel(g.category, sub.key, "en"),
         });
         for (const m of gr.items) tableRows.push({ type: "marker", key: m.id, marker: m });
       }
@@ -80,8 +99,12 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   };
 
   const recommendations = [];
-  if (attention.length > 0) recommendations.push(`Consult your physician about: ${attention.map(m => m.name).join(", ")}`);
-  if (counts.NOT_TESTED > 0) recommendations.push(`${counts.NOT_TESTED} catalogue markers have no result yet; ask your doctor which are relevant for you`);
+  if (attention.length > 0)
+    recommendations.push(`Consult your physician about: ${attention.map((m) => m.name).join(", ")}`);
+  if (counts.NOT_TESTED > 0)
+    recommendations.push(
+      `${counts.NOT_TESTED} catalogue markers have no result yet; ask your doctor which are relevant for you`,
+    );
   recommendations.push("Maintain a balanced diet and regular exercise");
   recommendations.push("Schedule follow-up tests as recommended by your doctor");
 
@@ -89,33 +112,40 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     "Share this report with your healthcare provider",
     "Schedule a follow-up appointment",
     "Update your results after next lab visit",
-    "Set reminders for upcoming tests"
+    "Set reminders for upcoming tests",
   ];
 
   const statusColor = (status) => {
     switch (status) {
-      case "OPTIMAL": return "#28a745";
-      case "SLIGHTLY_OUTSIDE": return "#ffc107";
-      case "NEEDS_ATTENTION": return "#dc3545";
-      default: return "#007bff";
+      case "OPTIMAL":
+        return "#28a745";
+      case "SLIGHTLY_OUTSIDE":
+        return "#ffc107";
+      case "NEEDS_ATTENTION":
+        return "#dc3545";
+      default:
+        return "#007bff";
     }
   };
 
-  const trendArrow = (dir) => dir === "up" ? "↑" : dir === "down" ? "↓" : "→";
+  const trendArrow = (dir) => (dir === "up" ? "↑" : dir === "down" ? "↓" : "→");
 
   const Sparkline = ({ data, color }) => {
     if (!data || data.length < 2) return <span style={{ fontSize: "10px", color: "#999" }}>—</span>;
     const sorted = [...data].sort((a, b) => new Date(a.test_date) - new Date(b.test_date));
-    const values = sorted.map(r => r.value);
+    const values = sorted.map((r) => r.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
     const range = max - min || 1;
-    const w = 80, h = 24;
-    const points = values.map((v, i) => {
-      const x = (i / (values.length - 1)) * w;
-      const y = h - ((v - min) / range) * h;
-      return `${x},${y}`;
-    }).join(" ");
+    const w = 80,
+      h = 24;
+    const points = values
+      .map((v, i) => {
+        const x = (i / (values.length - 1)) * w;
+        const y = h - ((v - min) / range) * h;
+        return `${x},${y}`;
+      })
+      .join(" ");
     return (
       <svg width={w} height={h} style={{ display: "inline-block" }}>
         <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" />
@@ -130,7 +160,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     { label: "Optimal", value: counts.OPTIMAL, color: "#28a745" },
     { label: "Suboptimal", value: counts.SLIGHTLY_OUTSIDE, color: "#ffc107" },
     { label: "Needs Attention", value: counts.NEEDS_ATTENTION, color: "#dc3545" },
-    { label: "Not Tested", value: counts.NOT_TESTED, color: "#007bff" }
+    { label: "Not Tested", value: counts.NOT_TESTED, color: "#007bff" },
   ];
 
   const pageStyle = {
@@ -144,22 +174,43 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     position: "relative",
     overflow: "hidden",
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
   };
 
   const footerBlock = (
-    <div style={{ marginTop: "auto", borderTop: "1px solid #ddd", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", color: "#666" }}>
+    <div
+      style={{
+        marginTop: "auto",
+        borderTop: "1px solid #ddd",
+        paddingTop: "12px",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        fontSize: "11px",
+        color: "#666",
+      }}
+    >
       <span>This report is for informational purposes only and does not constitute medical advice.</span>
       <span>Generated by BioMira</span>
     </div>
   );
 
   const headerBlock = (
-    <div style={{ position: "relative", borderBottom: "2px solid #007bff", paddingBottom: "16px", marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div
+      style={{
+        position: "relative",
+        borderBottom: "2px solid #007bff",
+        paddingBottom: "16px",
+        marginBottom: "24px",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+      }}
+    >
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
         <img
           src={BRAND_LOGO_URL}
-          alt="BioMira"
+          alt="Biomira"
           crossOrigin="anonymous"
           style={{ height: "46px", width: "auto", display: "block" }}
         />
@@ -176,10 +227,26 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   );
 
   const patientInfoBlock = (
-    <div style={{ display: "flex", gap: "24px", padding: "12px 16px", background: "#f8f9fa", borderRadius: "8px", marginBottom: "24px", fontSize: "13px" }}>
-      <span><strong>Name:</strong> {userName}</span>
-      <span><strong>Report Period:</strong> {periodLabel}</span>
-      <span><strong>Markers tested:</strong> {testedCount} of {totalMarkers}</span>
+    <div
+      style={{
+        display: "flex",
+        gap: "24px",
+        padding: "12px 16px",
+        background: "#f8f9fa",
+        borderRadius: "8px",
+        marginBottom: "24px",
+        fontSize: "13px",
+      }}
+    >
+      <span>
+        <strong>Name:</strong> {userName}
+      </span>
+      <span>
+        <strong>Report Period:</strong> {periodLabel}
+      </span>
+      <span>
+        <strong>Markers tested:</strong> {testedCount} of {totalMarkers}
+      </span>
     </div>
   );
 
@@ -198,7 +265,19 @@ export default function DoctorReport({ markers: allMarkers, results }) {
     if (row.type === "group") {
       return (
         <tr key={row.key}>
-          <td colSpan={6} className="text-category-label" style={{ padding: "6px 8px", border: "1px solid #ddd", background: "#eef6ff", fontWeight: "bold", fontSize: "11px" }}>{row.label}</td>
+          <td
+            colSpan={6}
+            className="text-category-label"
+            style={{
+              padding: "6px 8px",
+              border: "1px solid #ddd",
+              background: "#eef6ff",
+              fontWeight: "bold",
+              fontSize: "11px",
+            }}
+          >
+            {row.label}
+          </td>
         </tr>
       );
     }
@@ -219,17 +298,29 @@ export default function DoctorReport({ markers: allMarkers, results }) {
                 </span>
               )}
             </>
-          ) : "—"}
+          ) : (
+            "—"
+          )}
         </td>
-        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>{(() => {
-          const limits = resolveLimits(latest, m);
-          const text = formatLimits(limits.lowerLimit, limits.upperLimit);
-          return text ? `${text} ${latest?.unit || m.unit}` : "—";
-        })()}</td>
+        <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
+          {(() => {
+            const limits = resolveLimits(latest, m);
+            const text = formatLimits(limits.lowerLimit, limits.upperLimit);
+            return text ? `${text} ${latest?.unit || m.unit}` : "—";
+          })()}
+        </td>
         <td style={{ padding: "6px 8px", border: "1px solid #ddd" }}>
           {latest ? (
             <>
-              <span style={{ padding: "2px 8px", borderRadius: "12px", background: statusColor(statusOf(m)), color: "#fff", fontSize: "11px" }}>
+              <span
+                style={{
+                  padding: "2px 8px",
+                  borderRadius: "12px",
+                  background: statusColor(statusOf(m)),
+                  color: "#fff",
+                  fontSize: "11px",
+                }}
+              >
                 {STATUS_LABELS[statusOf(m)] || latest.status}
               </span>
               {(latest.reference_label || latest.category_used) && (
@@ -265,32 +356,52 @@ export default function DoctorReport({ markers: allMarkers, results }) {
       {patientInfoBlock}
       <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "12px" }}>1. Overall Summary</h2>
       <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
-        {summaryCards.map(c => (
-          <div key={c.label} style={{ flex: 1, border: `2px solid ${c.color}`, borderRadius: "8px", padding: "10px", textAlign: "center" }}>
-            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>{c.value}<span style={{ fontSize: "12px", color: "#666" }}>/{totalMarkers}</span></p>
+        {summaryCards.map((c) => (
+          <div
+            key={c.label}
+            style={{
+              flex: 1,
+              border: `2px solid ${c.color}`,
+              borderRadius: "8px",
+              padding: "10px",
+              textAlign: "center",
+            }}
+          >
+            <p style={{ fontSize: "26px", fontWeight: "bold", color: c.color, margin: 0 }}>
+              {c.value}
+              <span style={{ fontSize: "12px", color: "#666" }}>/{totalMarkers}</span>
+            </p>
             <p style={{ fontSize: "11px", color: "#666", margin: "4px 0 0" }}>{c.label}</p>
           </div>
         ))}
       </div>
       <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>2. Key Findings</h2>
       <ul style={{ fontSize: "13px", lineHeight: "1.7", paddingLeft: "20px", marginBottom: "20px" }}>
-        {findings.map((f, i) => <li key={i}>{f}</li>)}
+        {findings.map((f, i) => (
+          <li key={i}>{f}</li>
+        ))}
       </ul>
       <div style={{ display: "flex", gap: "16px", marginBottom: "20px" }}>
         <div style={{ flex: 1 }}>
           <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>3. Recommendations</h2>
           <ul style={{ fontSize: "13px", lineHeight: "1.7", paddingLeft: "20px" }}>
-            {recommendations.map((r, i) => <li key={i}>{r}</li>)}
+            {recommendations.map((r, i) => (
+              <li key={i}>{r}</li>
+            ))}
           </ul>
         </div>
         <div style={{ flex: 1 }}>
           <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px" }}>4. Next Steps</h2>
           <ul style={{ fontSize: "13px", lineHeight: "1.7", paddingLeft: "20px" }}>
-            {nextSteps.map((s, i) => <li key={i}>{s}</li>)}
+            {nextSteps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
           </ul>
         </div>
       </div>
-      <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px", marginTop: "8px" }}>5. Detailed Results</h2>
+      <h2 style={{ fontSize: "16px", fontWeight: "bold", marginBottom: "8px", marginTop: "8px" }}>
+        5. Detailed Results
+      </h2>
       {page1Rows.length === 0 ? (
         <p style={{ fontSize: "13px", color: "#666" }}>No results in the last 12 months.</p>
       ) : (
@@ -300,7 +411,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
         </table>
       )}
       {restRows.length === 0 && footerBlock}
-    </div>
+    </div>,
   );
 
   restRows.forEach((rows, i) => {
@@ -313,7 +424,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
           <tbody>{rows.map(renderTableRow)}</tbody>
         </table>
         {i === restRows.length - 1 && footerBlock}
-      </div>
+      </div>,
     );
   });
 
@@ -337,7 +448,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
           width: PAGE_WIDTH,
           height: PAGE_HEIGHT,
           scrollX: 0,
-          scrollY: -window.scrollY
+          scrollY: -window.scrollY,
         });
         const imgData = canvas.toDataURL("image/jpeg", 0.92);
         if (i > 0) pdf.addPage();
@@ -353,11 +464,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   };
 
   if (markers.length === 0) {
-    return (
-      <div className="bg-white rounded-2xl p-6 text-center text-sm text-slate-400">
-        {t("history.noResults")}
-      </div>
-    );
+    return <div className="bg-white rounded-2xl p-6 text-center text-sm text-slate-400">{t("history.noResults")}</div>;
   }
 
   return (
