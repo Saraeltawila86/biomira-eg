@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Comment 25907baf-dba6-4167-bcca-701fdf1048f6: annotated Blood Count (CBC) label black on /markers only; browser verified black text, blue Core and coloured icons; catalogue tests pass.
 - [x] Correct and publish sitemap/search exclusions; live XML and robots verified unauthenticated on 2026-11-14 (apex 302 → www 200, application/xml, valid XML, homepage + terms).
 - [ ] Make biomira-eg.com serve directly as canonical host — owner must set biomira-eg.com as Primary in Project Settings → Domains; no available tool can change this hosting setting.
 - [x] Apply Priority Focus blue to category/subcategory wording throughout the app; preserve coloured icons.

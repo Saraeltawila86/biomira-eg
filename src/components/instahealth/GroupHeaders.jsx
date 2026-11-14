@@ -118,11 +118,11 @@ export function GroupHeader({ category, subcategory, group, note, open, onToggle
     </div>
   );
 }
-export function SubcategoryHeader({ category, subcategory, note, open, onToggle, neutral = false, className = "" }) {
+export function SubcategoryHeader({ category, subcategory, note, open, onToggle, neutral = false, className = "", labelClassName = "text-category-label" }) {
   const { lang } = useI18n();
   if (!subcategory) return null;
   const label = subcategoryLabel(category, subcategory, lang);
-  const heading = "text-category-label";
+  const heading = labelClassName;
   const hasNote = note != null && note !== "";
 
   if (onToggle) {

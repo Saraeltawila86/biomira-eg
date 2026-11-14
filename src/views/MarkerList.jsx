@@ -280,6 +280,7 @@ export default function MarkerList() {
                                 <SubcategoryHeader
                                   category={g.category}
                                   subcategory={sub.key}
+                                  labelClassName={g.category === "Core" && sub.key === "Blood Count (CBC)" ? "text-annotated-label" : undefined}
                                   note={countNote(subCounts, key)}
                                   open={sOpen}
                                   onToggle={() => setOpenSubs(prev => ({ ...prev, [key]: !sOpen }))}
