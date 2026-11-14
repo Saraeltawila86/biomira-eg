@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Audit, correct and publish the public sitemap and SEO exclusions; verify live XML, robots and canonical-domain responses.
 - [x] Apply Priority Focus blue to category/subcategory wording throughout the app; preserve coloured icons.
 - [x] Visitor-growth review: live busiest pages and signup entry checked; audience research and ranked recommendations saved in Project Files; app changes and outreach await approval
 - [x] Brand existing sign-in, signup and password pages for Biomira; verified public site access, mobile layout, real invalid-password rejection and existing member History access without replacing authentication
