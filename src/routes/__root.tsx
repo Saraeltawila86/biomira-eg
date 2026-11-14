@@ -46,9 +46,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -83,13 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "BioMira | Patient Health Management Platform" },
-      { name: "description", content: "BioMira keeps your lab results in one place: track your health markers, see trends over time and understand what changed." },
+      {
+        name: "description",
+        content:
+          "BioMira keeps your lab results in one place: track your health markers, see trends over time and understand what changed.",
+      },
       { name: "theme-color", content: "#002878" },
       { name: "application-name", content: "BioMira" },
       { name: "apple-mobile-web-app-title", content: "BioMira" },
       { property: "og:site_name", content: "BioMira" },
       { property: "og:title", content: "BioMira" },
-      { property: "og:description", content: "Track your lab results, spot trends and understand your health markers." },
+      {
+        property: "og:description",
+        content: "Track your lab results, spot trends and understand your health markers.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -97,8 +102,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         type: "application/ld+json",
         children: JSON.stringify([
-          { "@context": "https://schema.org", "@type": "Organization", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/", logo: "https://biomira-eg.com/__l5e/assets-v1/a6d7e7c8-716b-4b32-93a4-7a3e40d2dd21/biomira-icon.png" },
-          { "@context": "https://schema.org", "@type": "WebSite", name: "BioMira", alternateName: "BioMira", url: "https://biomira-eg.com/" },
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "BioMira",
+            alternateName: "BioMira",
+            url: "https://biomira-eg.com/",
+            logo: "https://biomira-eg.com/__l5e/assets-v1/a6d7e7c8-716b-4b32-93a4-7a3e40d2dd21/biomira-icon.png",
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "BioMira",
+            alternateName: "BioMira",
+            url: "https://biomira-eg.com/",
+          },
         ]),
       },
     ],
@@ -108,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/icon-apple-180.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
