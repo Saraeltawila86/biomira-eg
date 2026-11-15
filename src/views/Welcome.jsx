@@ -22,7 +22,7 @@ export default function Welcome() {
           alt="BioMira — Your Health in Perspective"
           fittingType="fit"
           originWidth={1920}
-          originHeight={640}
+          originHeight={641}
           className="w-full h-full select-none"
           draggable={false}
         />
