@@ -89,8 +89,8 @@ export default function ResetPassword() {
   return (
     <AuthLayout
       icon={Lock}
-      title="Set your BioMira password"
-      subtitle="Choose a new password for your BioMira account"
+      title="Set your Biomira password"
+      subtitle="Choose a new password for your Biomira account"
     >
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">

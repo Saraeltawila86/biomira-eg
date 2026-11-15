@@ -157,7 +157,7 @@ export const createXPayCheckout = createServerFn({ method: "POST" })
 
     const origin = await returnOrigin();
     const back = `${origin}/subscription-plans?session_id={CHECKOUT_SESSION_ID}`;
-    const planName = plan === "plan_5y" ? "BioMira 5-Year Plan" : "BioMira 2-Year Plan";
+    const planName = plan === "plan_5y" ? "Biomira 5-Year Plan" : "Biomira 2-Year Plan";
     let session;
     try {
       session = await createCheckoutSession(

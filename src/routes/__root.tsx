@@ -80,17 +80,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BioMira | Patient Health Management Platform" },
+      { title: "Biomira | Patient Health Management Platform" },
       {
         name: "description",
         content:
-          "BioMira keeps your lab results in one place: track your health markers, see trends over time and understand what changed.",
+          "Biomira keeps your lab results in one place: track your health markers, see trends over time and understand what changed.",
       },
       { name: "theme-color", content: "#002878" },
-      { name: "application-name", content: "BioMira" },
-      { name: "apple-mobile-web-app-title", content: "BioMira" },
-      { property: "og:site_name", content: "BioMira" },
-      { property: "og:title", content: "BioMira" },
+      { name: "application-name", content: "Biomira" },
+      { name: "apple-mobile-web-app-title", content: "Biomira" },
+      { property: "og:site_name", content: "Biomira" },
+      { property: "og:title", content: "Biomira" },
       {
         property: "og:description",
         content: "Track your lab results, spot trends and understand your health markers.",
@@ -105,16 +105,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           {
             "@context": "https://schema.org",
             "@type": "Organization",
-            name: "BioMira",
-            alternateName: "BioMira",
+            name: "Biomira",
+            alternateName: "Biomira",
             url: "https://biomira-eg.com/",
-            logo: "https://biomira-eg.com/__l5e/assets-v1/a6d7e7c8-716b-4b32-93a4-7a3e40d2dd21/biomira-icon.png",
+            logo: "https://www.biomira-eg.com/biomira-icon-512.png",
           },
           {
             "@context": "https://schema.org",
             "@type": "WebSite",
-            name: "BioMira",
-            alternateName: "BioMira",
+            name: "Biomira",
+            alternateName: "Biomira",
             url: "https://biomira-eg.com/",
           },
         ]),
@@ -125,6 +125,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
+      { rel: "icon", type: "image/png", sizes: "192x192", href: "/biomira-icon-192.png" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon-48x48.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },
@@ -154,7 +157,7 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-// The migrated BioMira screens read browser storage while rendering, so the
+// The migrated Biomira screens read browser storage while rendering, so the
 // app frame renders in the browser only; page titles and descriptions still
 // come from each route's head().
 const AppShell = lazy(() => import("@/components/app/AppShell"));

@@ -25,7 +25,7 @@ export default function SplashScreen({ onComplete }) {
       >
         <Image
           src={BRAND_LOGO_FULL_URL}
-          alt="BioMira — Your Health in Perspective"
+          alt="Biomira — Your Health in Perspective"
           fittingType="fit"
           originWidth={1920}
           originHeight={641}

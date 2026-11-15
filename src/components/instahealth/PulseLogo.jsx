@@ -1,7 +1,7 @@
 import { Image } from "@/components/ui/image";
 import { BRAND_ICON_URL } from "@/lib/brandAssets";
 
-// BioMira square app icon — the colourful ribbon on its navy tile.
+// Biomira square app icon — the colourful ribbon on its navy tile.
 export const APP_ICON_URL = BRAND_ICON_URL;
 
 export default function PulseLogo({ size = 34 }) {

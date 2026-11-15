@@ -16,11 +16,11 @@ export const DEFAULT_CONTACT = {
   phone: "",
   whatsapp: "",
   facebook: "https://www.facebook.com/profile.php?id=61596147811414",
-  website: "www.BioMira-eg.com"
+  website: "www.Biomira-eg.com"
 };
 
 export const DEFAULT_CONTENT = {
-  app_name: "BioMira",
+  app_name: "Biomira",
   tagline: "Your Health in Perspective",
   dashboard_note: "",
   support_note: "Need help? Contact our support team."

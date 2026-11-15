@@ -52,7 +52,7 @@ function SidebarBody({ onNavigate }) {
             B
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-semibold text-white">{config.content?.app_name || "BioMira"}</p>
+            <p className="text-sm font-semibold text-white">{config.content?.app_name || "Biomira"}</p>
             <p className="text-[11px] text-white/50">Admin Portal</p>
           </div>
         </div>

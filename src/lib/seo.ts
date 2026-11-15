@@ -1,4 +1,4 @@
-export const SITE_NAME = "BioMira";
+export const SITE_NAME = "Biomira";
 export const CANONICAL_ORIGIN = "https://biomira-eg.com";
 export const INDEXABLE_PATHS = ["/", "/terms"] as const;
 

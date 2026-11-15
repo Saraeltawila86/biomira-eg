@@ -138,7 +138,7 @@ export async function collectiveInsights(body: any) {
     const prompt = `You write educational health information for a patient, using ONLY data the app has already computed below. You are not a doctor and you do not give medical advice.
 
 APP-COMPUTED SUMMARY (these numbers are final — never change, recompute or estimate them):
-- Supported markers in the BioMira catalogue: ${total} (the only total you may mention)
+- Supported markers in the Biomira catalogue: ${total} (the only total you may mention)
 - Markers tested (distinct supported markers with at least one saved result): ${tested}
 - Normal: ${optimal}
 - Slightly outside the reference range: ${slightlyOutside}

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 /**
- * Sends a password-reset email. For people who used BioMira before the move,
+ * Sends a password-reset email. For people who used Biomira before the move,
  * this also prepares their new account first: the reset link proves they own
  * the email, and on confirmation their previous profile and records are linked.
  * Always answers the same way so it never reveals whether an email is known.

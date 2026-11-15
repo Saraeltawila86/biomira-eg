@@ -43,7 +43,7 @@ function buildSections(lang) {
       {
         title: "1. إخلاء المسؤولية الطبية",
         paragraphs: [
-          "تطبيق BioMira مخصص لتسجيل ومتابعة المعلومات الصحية فقط. التطبيق ليس جهازًا طبيًا ولا يقدّم تشخيصًا أو علاجًا أو نصيحة طبية.",
+          "تطبيق Biomira مخصص لتسجيل ومتابعة المعلومات الصحية فقط. التطبيق ليس جهازًا طبيًا ولا يقدّم تشخيصًا أو علاجًا أو نصيحة طبية.",
           "استشر دائمًا طبيبًا مؤهلًا. لا تؤجّل أو تتجاهل نصيحة طبية بسبب أي شيء يظهر في التطبيق. في الحالات الطارئة تواصل فورًا مع خدمات الطوارئ المحلية."
         ]
       },
@@ -108,7 +108,7 @@ function buildSections(lang) {
     {
       title: "1. Medical disclaimer",
       paragraphs: [
-        "BioMira is for record-keeping, tracking and information only. It is NOT a medical device and does not provide diagnosis, treatment or medical advice.",
+        "Biomira is for record-keeping, tracking and information only. It is NOT a medical device and does not provide diagnosis, treatment or medical advice.",
         "Always consult a qualified physician. Do not delay or ignore medical advice because of anything shown in the app. In an emergency, contact your local emergency services."
       ]
     },

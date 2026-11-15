@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(false);
         return;
       }
-      // Link a returning BioMira user's earlier profile and records once per session.
+      // Link a returning Biomira user's earlier profile and records once per session.
       if (claimedFor.current !== data.session.user.id) {
         claimedFor.current = data.session.user.id;
         await supabase.rpc("claim_my_legacy_account").then(() => null, () => null);
