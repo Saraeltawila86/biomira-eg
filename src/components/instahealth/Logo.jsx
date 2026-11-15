@@ -6,13 +6,13 @@ import PulseLogo from "./PulseLogo";
 export default function Logo({ showText = true, size = 36 }) {
   if (!showText) return <PulseLogo size={size} />;
   return (
-    <div style={{ height: size, width: Math.round(size * 3.84) }}>
+    <div style={{ height: size, width: Math.round(size * 2.95) }}>
       <Image
         src={BRAND_LOGO_URL}
         alt="Biomira"
         fittingType="fit"
-        originWidth={1738}
-        originHeight={452}
+        originWidth={1744}
+        originHeight={592}
         className="w-full h-full select-none"
         draggable={false}
       />

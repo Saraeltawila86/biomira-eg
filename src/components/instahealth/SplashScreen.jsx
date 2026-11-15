@@ -27,8 +27,8 @@ export default function SplashScreen({ onComplete }) {
           src={BRAND_LOGO_FULL_URL}
           alt="BioMira — Your Health in Perspective"
           fittingType="fit"
-          originWidth={1822}
-          originHeight={469}
+          originWidth={1920}
+          originHeight={640}
           className="w-full h-full select-none"
           draggable={false}
         />

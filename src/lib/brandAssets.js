@@ -1,9 +1,9 @@
-import iconAsset from "@/assets/biomira-icon.png.asset.json";
-import newLogo from "@/assets/biomira-logo-v3.png";
+import iconAsset from "@/assets/biomira-app-icon.png.asset.json";
+import welcomeLogo from "@/assets/biomira-welcome-logo.png.asset.json";
+import headerLogo from "@/assets/biomira-header-logo.png.asset.json";
 
-// New Biomira branding
 export const BRAND_ICON_URL = iconAsset.url;
-
-// Use the new logo everywhere, including headers and full-logo placements
-export const BRAND_LOGO_FULL_URL = newLogo;
-export const BRAND_LOGO_URL = newLogo;
+// Welcome / entrance screens
+export const BRAND_LOGO_FULL_URL = welcomeLogo.url;
+// App header
+export const BRAND_LOGO_URL = headerLogo.url;
