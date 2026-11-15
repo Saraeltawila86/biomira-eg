@@ -78,6 +78,13 @@
       "when": 1794560946282,
       "tag": "0010_restrict_retest_timing_reads_to_members",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794745179579,
+      "tag": "0011_scope_retest_timing_reads_to_subscribers",
+      "breakpoints": true
     }
   ]
 }

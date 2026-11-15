@@ -855,6 +855,7 @@ export type Database = {
     Functions: {
       claim_legacy_for_user: { Args: { _uid: string }; Returns: string }
       claim_my_legacy_account: { Args: never; Returns: string }
+      has_active_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

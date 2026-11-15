@@ -45,7 +45,7 @@ use the editor.
 - Standard ranges are edited only through the admin `adminApi` range actions, which keep the original `default_*` columns untouched so per-marker and global reset are always possible.
 - Visitor country comes from the edge country header, else an IP lookup in `src/lib/server/geo.ts`, so local-currency pricing follows the connection rather than device settings.
 - Trend-chart normal shading uses explicit numeric endpoints from `src/lib/chartReference.js`: missing minimum extends to the axis floor and missing maximum to the ceiling, preventing null range endpoints from reversing one-sided bands.
-- Shared retest timing is readable only by authenticated members with a non-null auth.uid(); keep administrator-only write policies so planning works without exposing timing to anonymous callers.
+- Shared retest timing is readable only by admins or members with a current active plan/trial (has_active_access); keep administrator-only write policies so planning works without exposing timing to unpaid sign-ups.
 - Category label text uses the semantic category-label token separately from category icon tones so wording can stay consistent without recolouring icons or status graphics.
 - Page/section headings and immediate subtitle paragraphs share the heading token; category-label aliases it and non-heading marker titles use text-heading, keeping text styling separate from status/icon colours.
 - Keep the static public sitemap limited to the SEO helper's indexable-path allowlist; other page heads default to noindex so member, account, admin and splash pages stay out of search without changing access controls.
