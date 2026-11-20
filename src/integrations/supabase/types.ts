@@ -50,6 +50,24 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage_counters: {
+        Row: {
+          requests: number
+          scope: string
+          window_start: string
+        }
+        Insert: {
+          requests: number
+          scope: string
+          window_start: string
+        }
+        Update: {
+          requests?: number
+          scope?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       app_config: {
         Row: {
           config: Json | null
@@ -855,6 +873,7 @@ export type Database = {
     Functions: {
       claim_legacy_for_user: { Args: { _uid: string }; Returns: string }
       claim_my_legacy_account: { Args: never; Returns: string }
+      consume_ai_allowance: { Args: never; Returns: string }
       has_active_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
