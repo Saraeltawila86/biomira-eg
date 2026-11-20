@@ -85,13 +85,6 @@
       "when": 1794745179579,
       "tag": "0011_scope_retest_timing_reads_to_subscribers",
       "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "7",
-      "when": 1795203874509,
-      "tag": "0012_gemini_usage_limits",
-      "breakpoints": true
     }
   ]
 }

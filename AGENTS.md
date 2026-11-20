@@ -35,7 +35,7 @@ use the editor.
 - Authentication context identity lives in a separate HMR-stable module so refreshing auth components cannot disconnect mounted providers from consumers.
 - Screens live in `src/views/` and are mounted by thin TanStack route files in `src/routes/`; migrated code imports routing helpers from `@/lib/router` (a react-router-style shim over TanStack) so source screens stay unchanged.
 - All data access goes through `src/api/client.js`, which keeps the old Base44 call shapes over Lovable Cloud tables; add new entity mappings there rather than calling the database ad hoc in screens.
-- AI calls go through `src/lib/server/ai.server.ts` using direct Gemini generateContent with one model constant; authenticated wrappers read the backend key and consume the atomic database allowance so no feature bypasses usage limits.
+- AI calls go through `src/lib/server/ai.server.ts` (single Gemini model constant, chat-completions surface) so every AI feature shares one server-side model choice.
 - Server-only logic (AI, XPay, admin) lives in `src/lib/server/` and is exposed only via `src/lib/functions/*.functions.ts`; client code must never import `src/lib/server/`.
 - Old-app members are linked by verified email: a database trigger on email confirmation claims the matching `legacy_users` row and reassigns its records, so never link accounts from client-supplied IDs.
 - Plan prices live in USD in `src/lib/server/plans.ts`; `src/lib/currency.js` `quotePlan` converts them with the shared daily rates for both the plans screen and the XPay checkout, so the shown price always equals the charged amount.

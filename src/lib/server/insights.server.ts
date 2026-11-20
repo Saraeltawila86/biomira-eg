@@ -3,7 +3,7 @@
 // computed by the app; the model only writes prose.
 import { invokeLLM } from "./ai.server";
 
-export async function healthInsights(body: any, apiKey: string) {
+export async function healthInsights(body: any) {
     const { markerName, markerGroup, markerUnit, optimalLower, optimalUpper, referenceLabel, results, language } = body;
     const langDirective = language === 'ar' ? 'Respond only in Arabic.' : 'Respond only in English.';
 
@@ -40,12 +40,12 @@ Return 3-4 short bullet points covering the three categories above. If a result 
         },
         required: ['insights']
       }
-    }, apiKey);
+    });
 
     return response;
 }
 
-export async function collectiveInsights(body: any, apiKey: string) {
+export async function collectiveInsights(body: any) {
     const { language, stats, keyFindings, trends, dataQuality, markers, patient } = body || {};
 
     const isAr = language === 'ar';
@@ -217,7 +217,7 @@ Return only the JSON object described by the schema.`;
         },
         required: ['overview', 'education', 'relatedMarkers', 'lifestyle', 'questions', 'followUp']
       }
-    }, apiKey);
+    });
 
     return response;
 }
