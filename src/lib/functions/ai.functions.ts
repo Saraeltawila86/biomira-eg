@@ -10,24 +10,34 @@ export const extractLabResults = createServerFn({ method: "POST" })
     return { file_uri: input.file_uri };
   })
   .handler(async ({ data, context }) => {
-    const { assertPlanAccess } = await import("@/lib/server/access");
-    await assertPlanAccess(context.supabase, context.userId);
+    const apiKey = process.env['GEMINI_API_KEY'];
+    if (!apiKey) throw new Error("Google Gemini is not configured yet. Please contact Biomira support.");
+    const { assertAiAccess } = await import("@/lib/server/ai-access");
+    await assertAiAccess(context.supabase, context.userId);
     const { extractFromReport } = await import("@/lib/server/lab-extraction.server");
-    return extractFromReport(context.supabase, context.userId, data.file_uri);
+    return extractFromReport(context.supabase, context.userId, data.file_uri, apiKey);
   });
 
 export const generateHealthInsights = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: Record<string, unknown>) => input ?? {})
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const apiKey = process.env['GEMINI_API_KEY'];
+    if (!apiKey) throw new Error("Google Gemini is not configured yet. Please contact Biomira support.");
+    const { assertAiAccess } = await import("@/lib/server/ai-access");
+    await assertAiAccess(context.supabase, context.userId);
     const { healthInsights } = await import("@/lib/server/insights.server");
-    return (await healthInsights(data)) as Json;
+    return (await healthInsights(data, apiKey)) as Json;
   });
 
 export const generateCollectiveInsights = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: Record<string, unknown>) => input ?? {})
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const apiKey = process.env['GEMINI_API_KEY'];
+    if (!apiKey) throw new Error("Google Gemini is not configured yet. Please contact Biomira support.");
+    const { assertAiAccess } = await import("@/lib/server/ai-access");
+    await assertAiAccess(context.supabase, context.userId);
     const { collectiveInsights } = await import("@/lib/server/insights.server");
-    return (await collectiveInsights(data)) as Json;
+    return (await collectiveInsights(data, apiKey)) as Json;
   });

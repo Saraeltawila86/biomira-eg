@@ -36,6 +36,7 @@ export async function extractFromReport(
   supabase: SupabaseClient<Database>,
   userId: string,
   fileUri: string,
+  apiKey: string,
 ) {
   const path = fileUri.startsWith(`${BUCKET}/`) ? fileUri.slice(BUCKET.length + 1) : fileUri;
   if (!path.startsWith(`${userId}/`)) throw new Error("This file does not belong to your account.");
@@ -173,7 +174,7 @@ Include every row that has a clear numeric value. Ignore headers, patient info, 
           }
         }
       }
-    });
+    }, apiKey);
 
     const num = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const text = (v: any) => (typeof v === 'string' ? v.trim() : '');
