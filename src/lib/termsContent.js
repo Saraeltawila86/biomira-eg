@@ -1,21 +1,14 @@
 import { CONTACT, GOVERNING_LAW, REFUND_POLICY, isPlaceholder } from "@/lib/appConfig";
 
-const REVIEW_NOTE = {
-  en: "Draft text. It should be reviewed by a legal professional before launch.",
-  ar: "نص مبدئي. يجب مراجعته من محامٍ مختص قبل الإطلاق."
-};
-
 const CONTACT_TITLE = { en: "Contact us", ar: "تواصل معنا" };
 
 function contactLines(lang) {
   const labels =
     lang === "ar"
-      ? { email: "البريد الإلكتروني", phone: "الهاتف / واتساب", facebook: "فيسبوك", website: "الموقع الإلكتروني" }
-      : { email: "Email", phone: "Phone / WhatsApp", facebook: "Facebook", website: "Website" };
+      ? { facebook: "فيسبوك", website: "الموقع الإلكتروني" }
+      : { facebook: "Facebook", website: "Website" };
   const pending = lang === "ar" ? "(سيتم تحديده)" : "(to be provided)";
   const rows = [
-    { label: labels.email, value: CONTACT.email },
-    { label: labels.phone, value: CONTACT.phone },
     { label: labels.facebook, value: CONTACT.facebook },
     { label: labels.website, value: CONTACT.website }
   ].filter((row) => row.value);
@@ -24,7 +17,6 @@ function contactLines(lang) {
 
 export function termsDocument(lang) {
   return {
-    reviewNote: REVIEW_NOTE[lang] || REVIEW_NOTE.en,
     contactTitle: CONTACT_TITLE[lang] || CONTACT_TITLE.en,
     governingLaw: isPlaceholder(GOVERNING_LAW)
       ? lang === "ar"

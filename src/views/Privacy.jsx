@@ -26,9 +26,6 @@ export default function Privacy() {
         <p className="text-xs text-slate-400 mt-1">
           {isAr ? "الإصدار" : "Version"} {PRIVACY_VERSION} · {isAr ? "آخر تحديث" : "Last updated"} {PRIVACY_UPDATED}
         </p>
-        <p className="mt-3 rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs text-amber-900">
-          {isAr ? "مسودة: يجب أن يراجعها محامٍ قبل الإطلاق." : "Draft: must be reviewed by a lawyer before launch."}
-        </p>
         {sections.map(([title, paras]) => (
           <section key={title} className="mt-5">
             <h2 className="text-base font-semibold">{title}</h2>

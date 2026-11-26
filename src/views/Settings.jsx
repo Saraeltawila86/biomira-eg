@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router";
-import { ChevronRight, LogOut, Shield, Bell, Globe, Ruler, Facebook, FileText, Mail, MapPin, Phone, MessageCircle } from "lucide-react";
+import { ChevronRight, LogOut, Shield, Bell, Globe, Ruler, Facebook, FileText, MapPin } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
@@ -74,14 +74,11 @@ export default function Settings() {
   const { config } = useAppConfig();
   const contact = config.contact || {};
   const contactLabels = isAr
-    ? { address: "العنوان", email: "البريد الإلكتروني", phone: "الهاتف", whatsapp: "واتساب", facebook: "فيسبوك", website: "الموقع الإلكتروني" }
-    : { address: "Address", email: "Email", phone: "Phone", whatsapp: "WhatsApp", facebook: "Facebook", website: "Website" };
+    ? { address: "العنوان", facebook: "فيسبوك", website: "الموقع الإلكتروني" }
+    : { address: "Address", facebook: "Facebook", website: "Website" };
   // Contact rows come from the published admin configuration; empty ones are hidden.
   const contactRows = [
     { Icon: MapPin, label: contactLabels.address, value: contact.address, href: null },
-    { Icon: Mail, label: contactLabels.email, value: contact.email, href: `mailto:${contact.email}` },
-    { Icon: Phone, label: contactLabels.phone, value: contact.phone, href: `tel:${contact.phone}` },
-    { Icon: MessageCircle, label: contactLabels.whatsapp, value: contact.whatsapp, href: `https://wa.me/${String(contact.whatsapp || "").replace(/[^\d+]/g, "")}` },
     { Icon: Facebook, label: contactLabels.facebook, value: contact.facebook, href: contact.facebook },
     { Icon: Globe, label: contactLabels.website, value: contact.website, href: normalizeUrl(contact.website) }
   ]

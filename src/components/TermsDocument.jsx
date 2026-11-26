@@ -1,4 +1,3 @@
-import { Info } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { contactLines, termsDocument } from "@/lib/termsContent";
 
@@ -10,12 +9,7 @@ export default function TermsDocument() {
 
   return (
     <>
-      <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2.5 text-xs text-amber-800">
-        <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-        <span>{doc.reviewNote}</span>
-      </div>
-
-      <div className="mt-6 space-y-6">
+      <div className="mt-4 space-y-6">
         {doc.sections.map((section) => (
           <section key={section.title}>
             <h2 className="text-sm font-bold text-slate-900">{section.title}</h2>

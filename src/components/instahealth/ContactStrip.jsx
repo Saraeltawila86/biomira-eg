@@ -1,4 +1,4 @@
-import { Facebook, Globe, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Facebook, Globe, MapPin } from "lucide-react";
 import { isPlaceholder } from "@/lib/appConfig";
 import { useAppConfig } from "@/lib/AppConfigContext";
 import { useI18n } from "@/lib/i18n";
@@ -16,15 +16,6 @@ export default function ContactStrip() {
   const address = isPlaceholder(contact.address) ? "" : contact.address;
 
   const entries = [
-    { key: "email", Icon: Mail, value: contact.email, text: contact.email, href: `mailto:${contact.email}` },
-    { key: "phone", Icon: Phone, value: contact.phone, text: contact.phone, href: `tel:${contact.phone}` },
-    {
-      key: "whatsapp",
-      Icon: MessageCircle,
-      value: contact.whatsapp,
-      text: isAr ? "واتساب" : "WhatsApp",
-      href: `https://wa.me/${String(contact.whatsapp || "").replace(/[^\d+]/g, "")}`
-    },
     {
       key: "facebook",
       Icon: Facebook,
