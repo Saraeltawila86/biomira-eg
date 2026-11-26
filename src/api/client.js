@@ -9,6 +9,8 @@ import { extractLabResults, generateCollectiveInsights, generateHealthInsights }
 import { createXPayCheckout, ensureSubscription, getExchangeRates, getVisitorCountry, syncXPayTransaction } from "@/lib/functions/billing.functions";
 import { adminApi } from "@/lib/functions/admin.functions";
 import { requestPasswordReset } from "@/lib/functions/account.functions";
+import { adminComplianceSummary, cancelAccountDeletion, exportMyData, requestAccountDeletion, signOutAllDevices } from "@/lib/functions/privacy.functions";
+import { APP_VERSION, CONSENTS, CONSENT_VERSION } from "@/lib/consents";
 
 const BUCKET = "lab-reports";
 export const OAUTH_RETURN_KEY = "biomira_oauth_return_to";
@@ -262,6 +264,8 @@ const auth = {
   },
   async loginViaEmailPassword(email, password) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop";
+    supabase.rpc("log_audit", { _action: error ? "sign_in_failed" : "sign_in", _device: device }).then(() => {}, () => {});
     if (error) {
       const message = /invalid login credentials/i.test(error.message)
         ? "Invalid email or password"
@@ -350,9 +354,32 @@ const functions = {
 
 // ----------------------------------------------------------------- files
 
-async function uploadToStorage(file) {
+const ALLOWED_UPLOAD_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+
+// Re-draws JPG/PNG/WebP photos so location (GPS) and other EXIF data are removed
+// before the file ever leaves the phone.
+async function stripImageMetadata(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || typeof createImageBitmap !== "function") return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    canvas.getContext("2d").drawImage(bmp, 0, 0);
+    const blob = await new Promise((r) => canvas.toBlob(r, file.type, 0.92));
+    return blob ? new File([blob], file.name, { type: file.type }) : file;
+  } catch {
+    return file;
+  }
+}
+
+async function uploadToStorage(rawFile) {
   const uid = await currentUserId();
   if (!uid) throw apiError("Please sign in first.", 401);
+  if (rawFile.type && !ALLOWED_UPLOAD_TYPES.includes(rawFile.type)) throw apiError("Only PDF, JPG, PNG, WebP or HEIC files are allowed.", 400);
+  if (rawFile.size > MAX_UPLOAD_BYTES) throw apiError("This file is larger than 15 MB.", 400);
+  const file = await stripImageMetadata(rawFile);
   const safeName = String(file.name || "report").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-80);
   const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
@@ -382,4 +409,72 @@ const integrations = {
   },
 };
 
-export const api = { entities, auth, functions, integrations };
+// ----------------------------------------------------------------- privacy
+
+const privacy = {
+  async consents() {
+    const uid = await currentUserId();
+    if (!uid) return [];
+    const { data, error } = await supabase.from("consent_records").select("*").eq("user_id", uid).order("created_at", { ascending: false });
+    if (error) throw apiError(error.message, 400);
+    return data || [];
+  },
+  /** Appends one record per choice; records are never edited or removed. */
+  async recordConsents(choices, lang) {
+    const uid = await currentUserId();
+    if (!uid) throw apiError("Please sign in first.", 401);
+    const rows = Object.entries(choices).map(([type, granted]) => {
+      const def = CONSENTS.find((c) => c.type === type);
+      return {
+        user_id: uid, consent_type: type, status: granted ? "granted" : "withdrawn",
+        version: CONSENT_VERSION, language: lang === "ar" ? "ar" : "en", app_version: APP_VERSION,
+        text_shown: def ? (lang === "ar" ? def.ar : def.en) : type,
+      };
+    });
+    const { error } = await supabase.from("consent_records").insert(rows);
+    if (error) throw apiError(error.message, 400);
+    supabase.rpc("log_audit", { _action: "consent_change", _detail: rows.map((r) => `${r.consent_type}:${r.status}`).join(",") }).then(() => {}, () => {});
+  },
+  async pendingDeletion() {
+    const uid = await currentUserId();
+    if (!uid) return null;
+    const { data } = await supabase.from("account_deletions").select("*").eq("user_id", uid).eq("status", "pending").maybeSingle();
+    return data || null;
+  },
+  async submitRequest(request_type, message) {
+    const { data: s } = await supabase.auth.getSession();
+    const u = s.session?.user;
+    if (!u) throw apiError("Please sign in first.", 401);
+    const { error } = await supabase.from("privacy_requests").insert({ user_id: u.id, user_email: u.email, request_type, message: String(message).slice(0, 2000) });
+    if (error) throw apiError(error.message, 400);
+  },
+  async reauthenticate(password) {
+    const { data: s } = await supabase.auth.getSession();
+    const email = s.session?.user?.email;
+    if (!email) throw apiError("Please sign in first.", 401);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw apiError("Password is not correct.", 401);
+  },
+  async isPasswordAccount() {
+    const { data } = await supabase.auth.getUser();
+    return (data.user?.identities || []).some((i) => i.provider === "email");
+  },
+  exportData: () => exportMyData(),
+  requestDeletion: () => requestAccountDeletion({ data: { confirm: "DELETE" } }),
+  cancelDeletion: () => cancelAccountDeletion(),
+  signOutAll: async () => {
+    await signOutAllDevices();
+    await supabase.auth.signOut({ scope: "local" });
+  },
+  adminSummary: () => adminComplianceSummary(),
+  async updateRequest(id, status, admin_note) {
+    const { error } = await supabase.from("privacy_requests").update({ status, admin_note, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) throw apiError(error.message, 400);
+  },
+  async addIncident(row) {
+    const { error } = await supabase.from("incidents").insert(row);
+    if (error) throw apiError(error.message, 400);
+  },
+};
+
+export const api = { entities, auth, functions, integrations, privacy };

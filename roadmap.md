@@ -30,3 +30,6 @@
 - [x] All Health Markers page: grey category/subcategory headings and badges, every group collapsed on open with Expand/Collapse taps, search auto-expands
 - [x] White cell differential families: absolute + percentage kept apart, counted once per family, units converted with printed value kept, lab comments shown but out of AI input; verified in EN/AR on phone and desktop
 - [x] Plan retest: dashboard sheet, calendar retest packages (edit dates, add/remove markers, cancel, completion + overdue states), admin "Retest Timing" screen; shalamo1shalamo1@gmail.com made administrator; verified in EN/AR on phone and desktop
+- [x] Privacy/security/legal layer: owner-only health data, separate versioned consents, AI consent enforced server-side, Privacy Policy, Privacy & Data screen (export, delete with 14-day grace, sign out everywhere, requests), admin Security & Compliance, daily retention job, upload type/size checks and photo location removal.
+- [ ] Privacy layer follow-ups: email alerts/notices (needs email sender domain), strengthened Terms text, inactive-account deletion, in-app PIN lock, AI input minimisation review, sign-up/upload request limits — not built yet.
+- [ ] Owner legal/admin actions (DPAs, lawyer review, placeholders, 2FA, regulator registration, backups) — owner only.

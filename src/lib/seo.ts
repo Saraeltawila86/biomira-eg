@@ -1,6 +1,6 @@
 export const SITE_NAME = "Biomira";
 export const CANONICAL_ORIGIN = "https://biomira-eg.com";
-export const INDEXABLE_PATHS = ["/", "/terms"] as const;
+export const INDEXABLE_PATHS = ["/", "/terms", "/privacy"] as const;
 
 export function searchPolicy(path?: string) {
   const indexable = INDEXABLE_PATHS.some((publicPath) => publicPath === path);

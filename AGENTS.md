@@ -50,3 +50,6 @@ use the editor.
 - Category label text uses the semantic category-label token separately from category icon tones so wording can stay consistent without recolouring icons or status graphics.
 - Page/section headings and immediate subtitle paragraphs share the heading token; category-label aliases it and non-heading marker titles use text-heading, keeping text styling separate from status/icon colours.
 - Keep the static public sitemap limited to the SEO helper's indexable-path allowlist; other page heads default to noindex so member, account, admin and splash pages stay out of search without changing access controls.
+- Consents are append-only `consent_records` rows (one per choice, versioned via `src/lib/consents.js` CONSENT_VERSION); TermsGate blocks the app until current-version answers exist and every AI server function calls `assertAiConsent` first, so withdrawal is enforced server-side, not just hidden in the UI.
+- Members' health rows (results, reminders, retest items) are owner-only under RLS with no admin read; admin screens get counts/status only, so admins can never open lab values or report files.
+- Account deletion is a 14-day grace record in `account_deletions`, purged by the daily `/api/public/jobs/privacy-retention` cron; signing in during the grace period cancels it.

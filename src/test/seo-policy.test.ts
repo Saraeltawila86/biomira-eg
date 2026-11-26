@@ -3,7 +3,7 @@ import { CANONICAL_ORIGIN, INDEXABLE_PATHS, searchPolicy } from "../lib/seo";
 
 describe("public search policy", () => {
   it("includes only the homepage and public terms", () => {
-    expect(INDEXABLE_PATHS).toEqual(["/", "/terms"]);
+    expect(INDEXABLE_PATHS).toEqual(["/", "/terms", "/privacy"]);
   });
 
   it("uses the requested HTTPS apex canonical domain", () => {

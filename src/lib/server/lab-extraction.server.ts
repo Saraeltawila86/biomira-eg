@@ -32,6 +32,21 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+
+export function sniffMime(b: Uint8Array): string | null {
+  const at = (i: number, ...v: number[]) => v.every((x, k) => b[i + k] === x);
+  if (at(0, 0x25, 0x50, 0x44, 0x46)) return "application/pdf";
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (at(0, 0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  if (at(4, 0x66, 0x74, 0x79, 0x70)) {
+    const brand = String.fromCharCode(b[8] ?? 0, b[9] ?? 0, b[10] ?? 0, b[11] ?? 0);
+    if (["heic", "heix", "hevc", "mif1", "msf1", "heif"].includes(brand)) return "image/heic";
+  }
+  return null;
+}
+
 export async function extractFromReport(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -42,8 +57,12 @@ export async function extractFromReport(
 
   const { data: blob, error: dlError } = await supabase.storage.from(BUCKET).download(path);
   if (dlError || !blob) throw new Error("Could not read the uploaded report.");
-  const mime = blob.type || "application/octet-stream";
-  const dataUrl = `data:${mime};base64,${toBase64(new Uint8Array(await blob.arrayBuffer()))}`;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new Error("This file is too large.");
+  // Check the real file type from its first bytes, not the name or browser label.
+  const mime = sniffMime(bytes);
+  if (!mime) throw new Error("Only PDF, JPG, PNG, WebP or HEIC reports can be read.");
+  const dataUrl = `data:${mime};base64,${toBase64(bytes)}`;
   const filename = path.split("/").pop() || "report";
   const attachment: LlmAttachment = mime.startsWith("image/")
     ? { kind: "image", dataUrl }

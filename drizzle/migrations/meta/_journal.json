@@ -85,6 +85,20 @@
       "when": 1794745179579,
       "tag": "0011_scope_retest_timing_reads_to_subscribers",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795714353935,
+      "tag": "0012_privacy_consents_rights_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795714720361,
+      "tag": "0013_audit_failed_sign_in",
+      "breakpoints": true
     }
   ]
 }

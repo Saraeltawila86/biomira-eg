@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          completed_at: string | null
+          id: string
+          purge_after: string
+          requested_at: string
+          status: string
+          user_hash: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          purge_after?: string
+          requested_at?: string
+          status?: string
+          user_hash?: string | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          purge_after?: string
+          requested_at?: string
+          status?: string
+          user_hash?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_accounts: {
         Row: {
           created_by: string | null
@@ -47,6 +77,33 @@ export type Database = {
           role?: string
           status?: string
           updated_date?: string
+        }
+        Relationships: []
+      }
+      ai_processing_log: {
+        Row: {
+          created_at: string
+          feature: string
+          id: number
+          model: string
+          provider: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feature: string
+          id?: number
+          model: string
+          provider: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feature?: string
+          id?: number
+          model?: string
+          provider?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -131,6 +188,72 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log: {
+        Row: {
+          action: string
+          country: string | null
+          created_at: string
+          detail: string | null
+          device: string | null
+          id: number
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          country?: string | null
+          created_at?: string
+          detail?: string | null
+          device?: string | null
+          id?: number
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          country?: string | null
+          created_at?: string
+          detail?: string | null
+          device?: string | null
+          id?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      consent_records: {
+        Row: {
+          app_version: string | null
+          consent_type: string
+          created_at: string
+          id: string
+          language: string | null
+          status: string
+          text_shown: string | null
+          user_id: string
+          version: string
+        }
+        Insert: {
+          app_version?: string | null
+          consent_type: string
+          created_at?: string
+          id?: string
+          language?: string | null
+          status: string
+          text_shown?: string | null
+          user_id: string
+          version: string
+        }
+        Update: {
+          app_version?: string | null
+          consent_type?: string
+          created_at?: string
+          id?: string
+          language?: string | null
+          status?: string
+          text_shown?: string | null
+          user_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       exchange_rates: {
         Row: {
           base: string
@@ -155,6 +278,39 @@ export type Database = {
           id?: string
           rates?: Json
           updated_date?: string
+        }
+        Relationships: []
+      }
+      incidents: {
+        Row: {
+          actions_taken: string | null
+          affected_data: string
+          created_at: string
+          created_by: string | null
+          discovered_at: string
+          id: string
+          regulator_notified: boolean
+          users_notified: boolean
+        }
+        Insert: {
+          actions_taken?: string | null
+          affected_data: string
+          created_at?: string
+          created_by?: string | null
+          discovered_at: string
+          id?: string
+          regulator_notified?: boolean
+          users_notified?: boolean
+        }
+        Update: {
+          actions_taken?: string | null
+          affected_data?: string
+          created_at?: string
+          created_by?: string | null
+          discovered_at?: string
+          id?: string
+          regulator_notified?: boolean
+          users_notified?: boolean
         }
         Relationships: []
       }
@@ -359,6 +515,45 @@ export type Database = {
           subtitle?: string | null
           unit?: string
           updated_date?: string
+        }
+        Relationships: []
+      }
+      privacy_requests: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          due_date: string
+          id: string
+          message: string
+          request_type: string
+          status: string
+          updated_at: string
+          user_email: string | null
+          user_id: string
+        }
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          message: string
+          request_type: string
+          status?: string
+          updated_at?: string
+          user_email?: string | null
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          message?: string
+          request_type?: string
+          status?: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -881,6 +1076,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      log_audit: {
+        Args: { _action: string; _detail?: string; _device?: string }
+        Returns: undefined
       }
     }
     Enums: {

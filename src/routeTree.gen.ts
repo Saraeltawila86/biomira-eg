@@ -19,6 +19,8 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MarkersRouteImport } from './routes/markers'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PrivacyDataRouteImport } from './routes/privacy-data'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -32,6 +34,7 @@ import { Route as AddScanRouteImport } from './routes/add.scan'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAdminsRouteImport } from './routes/admin.admins'
 import { Route as AdminAppearanceRouteImport } from './routes/admin.appearance'
+import { Route as AdminComplianceRouteImport } from './routes/admin.compliance'
 import { Route as AdminContentRouteImport } from './routes/admin.content'
 import { Route as AdminPreviewRouteImport } from './routes/admin.preview'
 import { Route as AdminRangesRouteImport } from './routes/admin.ranges'
@@ -39,6 +42,7 @@ import { Route as AdminRetestRouteImport } from './routes/admin.retest'
 import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
 import { Route as MarkerIdRouteImport } from './routes/marker.$id'
 import { Route as ApiPublicXpayCallbackRouteImport } from './routes/api/public/xpay-callback'
+import { Route as ApiPublicJobsPrivacyRetentionRouteImport } from './routes/api/public/jobs/privacy-retention'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +92,16 @@ const LoginRoute = LoginRouteImport.update({
 const MarkersRoute = MarkersRouteImport.update({
   id: '/markers',
   path: '/markers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyDataRoute = PrivacyDataRouteImport.update({
+  id: '/privacy-data',
+  path: '/privacy-data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -155,6 +169,11 @@ const AdminAppearanceRoute = AdminAppearanceRouteImport.update({
   path: '/appearance',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminComplianceRoute = AdminComplianceRouteImport.update({
+  id: '/compliance',
+  path: '/compliance',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminContentRoute = AdminContentRouteImport.update({
   id: '/content',
   path: '/content',
@@ -190,6 +209,12 @@ const ApiPublicXpayCallbackRoute = ApiPublicXpayCallbackRouteImport.update({
   path: '/api/public/xpay-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsPrivacyRetentionRoute =
+  ApiPublicJobsPrivacyRetentionRouteImport.update({
+    id: '/api/public/jobs/privacy-retention',
+    path: '/api/public/jobs/privacy-retention',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -202,6 +227,8 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/markers': typeof MarkersRoute
+  '/privacy': typeof PrivacyRoute
+  '/privacy-data': typeof PrivacyDataRoute
   '/register': typeof RegisterRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -213,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/add/scan': typeof AddScanRoute
   '/admin/admins': typeof AdminAdminsRoute
   '/admin/appearance': typeof AdminAppearanceRoute
+  '/admin/compliance': typeof AdminComplianceRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/preview': typeof AdminPreviewRoute
   '/admin/ranges': typeof AdminRangesRoute
@@ -222,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/add/': typeof AddIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/api/public/xpay-callback': typeof ApiPublicXpayCallbackRoute
+  '/api/public/jobs/privacy-retention': typeof ApiPublicJobsPrivacyRetentionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -232,6 +261,8 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/markers': typeof MarkersRoute
+  '/privacy': typeof PrivacyRoute
+  '/privacy-data': typeof PrivacyDataRoute
   '/register': typeof RegisterRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -243,6 +274,7 @@ export interface FileRoutesByTo {
   '/add/scan': typeof AddScanRoute
   '/admin/admins': typeof AdminAdminsRoute
   '/admin/appearance': typeof AdminAppearanceRoute
+  '/admin/compliance': typeof AdminComplianceRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/preview': typeof AdminPreviewRoute
   '/admin/ranges': typeof AdminRangesRoute
@@ -252,6 +284,7 @@ export interface FileRoutesByTo {
   '/add': typeof AddIndexRoute
   '/admin': typeof AdminIndexRoute
   '/api/public/xpay-callback': typeof ApiPublicXpayCallbackRoute
+  '/api/public/jobs/privacy-retention': typeof ApiPublicJobsPrivacyRetentionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -265,6 +298,8 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/login': typeof LoginRoute
   '/markers': typeof MarkersRoute
+  '/privacy': typeof PrivacyRoute
+  '/privacy-data': typeof PrivacyDataRoute
   '/register': typeof RegisterRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -276,6 +311,7 @@ export interface FileRoutesById {
   '/add/scan': typeof AddScanRoute
   '/admin/admins': typeof AdminAdminsRoute
   '/admin/appearance': typeof AdminAppearanceRoute
+  '/admin/compliance': typeof AdminComplianceRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/preview': typeof AdminPreviewRoute
   '/admin/ranges': typeof AdminRangesRoute
@@ -285,6 +321,7 @@ export interface FileRoutesById {
   '/add/': typeof AddIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/api/public/xpay-callback': typeof ApiPublicXpayCallbackRoute
+  '/api/public/jobs/privacy-retention': typeof ApiPublicJobsPrivacyRetentionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -299,6 +336,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/markers'
+    | '/privacy'
+    | '/privacy-data'
     | '/register'
     | '/reports'
     | '/reset-password'
@@ -310,6 +349,7 @@ export interface FileRouteTypes {
     | '/add/scan'
     | '/admin/admins'
     | '/admin/appearance'
+    | '/admin/compliance'
     | '/admin/content'
     | '/admin/preview'
     | '/admin/ranges'
@@ -319,6 +359,7 @@ export interface FileRouteTypes {
     | '/add/'
     | '/admin/'
     | '/api/public/xpay-callback'
+    | '/api/public/jobs/privacy-retention'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -329,6 +370,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/markers'
+    | '/privacy'
+    | '/privacy-data'
     | '/register'
     | '/reports'
     | '/reset-password'
@@ -340,6 +383,7 @@ export interface FileRouteTypes {
     | '/add/scan'
     | '/admin/admins'
     | '/admin/appearance'
+    | '/admin/compliance'
     | '/admin/content'
     | '/admin/preview'
     | '/admin/ranges'
@@ -349,6 +393,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/admin'
     | '/api/public/xpay-callback'
+    | '/api/public/jobs/privacy-retention'
   id:
     | '__root__'
     | '/'
@@ -361,6 +406,8 @@ export interface FileRouteTypes {
     | '/history'
     | '/login'
     | '/markers'
+    | '/privacy'
+    | '/privacy-data'
     | '/register'
     | '/reports'
     | '/reset-password'
@@ -372,6 +419,7 @@ export interface FileRouteTypes {
     | '/add/scan'
     | '/admin/admins'
     | '/admin/appearance'
+    | '/admin/compliance'
     | '/admin/content'
     | '/admin/preview'
     | '/admin/ranges'
@@ -381,6 +429,7 @@ export interface FileRouteTypes {
     | '/add/'
     | '/admin/'
     | '/api/public/xpay-callback'
+    | '/api/public/jobs/privacy-retention'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -394,6 +443,8 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LoginRoute: typeof LoginRoute
   MarkersRoute: typeof MarkersRoute
+  PrivacyRoute: typeof PrivacyRoute
+  PrivacyDataRoute: typeof PrivacyDataRoute
   RegisterRoute: typeof RegisterRoute
   ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -403,6 +454,7 @@ export interface RootRouteChildren {
   WelcomeRoute: typeof WelcomeRoute
   MarkerIdRoute: typeof MarkerIdRoute
   ApiPublicXpayCallbackRoute: typeof ApiPublicXpayCallbackRoute
+  ApiPublicJobsPrivacyRetentionRoute: typeof ApiPublicJobsPrivacyRetentionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -475,6 +527,20 @@ declare module '@tanstack/react-router' {
       path: '/markers'
       fullPath: '/markers'
       preLoaderRoute: typeof MarkersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-data': {
+      id: '/privacy-data'
+      path: '/privacy-data'
+      fullPath: '/privacy-data'
+      preLoaderRoute: typeof PrivacyDataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -568,6 +634,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAppearanceRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/compliance': {
+      id: '/admin/compliance'
+      path: '/compliance'
+      fullPath: '/admin/compliance'
+      preLoaderRoute: typeof AdminComplianceRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/content': {
       id: '/admin/content'
       path: '/content'
@@ -617,6 +690,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicXpayCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/privacy-retention': {
+      id: '/api/public/jobs/privacy-retention'
+      path: '/api/public/jobs/privacy-retention'
+      fullPath: '/api/public/jobs/privacy-retention'
+      preLoaderRoute: typeof ApiPublicJobsPrivacyRetentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -637,6 +717,7 @@ const AddRouteWithChildren = AddRoute._addFileChildren(AddRouteChildren)
 interface AdminRouteChildren {
   AdminAdminsRoute: typeof AdminAdminsRoute
   AdminAppearanceRoute: typeof AdminAppearanceRoute
+  AdminComplianceRoute: typeof AdminComplianceRoute
   AdminContentRoute: typeof AdminContentRoute
   AdminPreviewRoute: typeof AdminPreviewRoute
   AdminRangesRoute: typeof AdminRangesRoute
@@ -648,6 +729,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminsRoute: AdminAdminsRoute,
   AdminAppearanceRoute: AdminAppearanceRoute,
+  AdminComplianceRoute: AdminComplianceRoute,
   AdminContentRoute: AdminContentRoute,
   AdminPreviewRoute: AdminPreviewRoute,
   AdminRangesRoute: AdminRangesRoute,
@@ -669,6 +751,8 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LoginRoute: LoginRoute,
   MarkersRoute: MarkersRoute,
+  PrivacyRoute: PrivacyRoute,
+  PrivacyDataRoute: PrivacyDataRoute,
   RegisterRoute: RegisterRoute,
   ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -678,6 +762,7 @@ const rootRouteChildren: RootRouteChildren = {
   WelcomeRoute: WelcomeRoute,
   MarkerIdRoute: MarkerIdRoute,
   ApiPublicXpayCallbackRoute: ApiPublicXpayCallbackRoute,
+  ApiPublicJobsPrivacyRetentionRoute: ApiPublicJobsPrivacyRetentionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

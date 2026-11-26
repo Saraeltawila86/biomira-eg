@@ -144,7 +144,7 @@ export default function Settings() {
           } />
           <SettingRow Icon={Globe} label={t("settings.language")} value={langLabel} onClick={() => setSheet("language")} />
           <SettingRow Icon={Ruler} label={t("settings.units")} value={units} onClick={() => setSheet("units")} />
-          <SettingRow Icon={Shield} label={t("settings.privacy")} onClick={() => toast({ title: t("settings.privacyInfo") })} />
+          <SettingRow Icon={Shield} label={t("settings.privacy")} onClick={() => navigate(isAuthenticated ? "/privacy-data" : "/privacy")} />
         </div>
 
         {/* Contact us */}
@@ -175,6 +175,12 @@ export default function Settings() {
         >
           <FileText className="w-4 h-4" /> {t("settings.terms")}
         </button>
+        <button
+          onClick={() => navigate("/privacy")}
+          className="w-full mt-2 py-3.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-medium text-sm flex items-center justify-center gap-2"
+        >
+          <Shield className="w-4 h-4" /> {isAr ? "سياسة الخصوصية" : "Privacy Policy"}
+        </button>
 
         {isAuthenticated && (
           <button
@@ -185,7 +191,8 @@ export default function Settings() {
           </button>
         )}
 
-        <p className="text-center text-xs text-slate-300 mt-6">{t("settings.madeWithCare")}</p>
+        <p className="text-center text-xs text-slate-500 mt-6">{isAr ? "Biomira لا يحل محل طبيبك." : "Biomira does not replace your doctor."}</p>
+        <p className="text-center text-xs text-slate-300 mt-2">{t("settings.madeWithCare")}</p>
       </div>
 
       <OptionSheet

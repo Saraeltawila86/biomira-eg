@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
+import MedicalDisclaimer from "@/components/MedicalDisclaimer";
 import GoogleIcon from "@/components/GoogleIcon";
 import AppleIcon from "@/components/AppleIcon";
 import { toast } from "@/components/ui/use-toast";
@@ -270,12 +271,16 @@ export default function Register() {
           </div>
         </div>
         <ProfileFormFields dob={dob} gender={gender} onDob={setDob} onGender={setGender} disabled={loading} />
+        <MedicalDisclaimer />
         <label className="flex items-start gap-2.5 rounded-xl border border-border p-3 cursor-pointer">
           <Checkbox checked={accepted} onCheckedChange={(value) => setAccepted(Boolean(value))} className="mt-0.5" />
           <span className="text-xs text-muted-foreground leading-relaxed">
             {t("terms.agree")}{" "}
             <a href="/terms" target="_blank" rel="noreferrer" className="text-primary font-medium hover:underline">
               {t("terms.view")}
+            </a>{" · "}
+            <a href="/privacy" target="_blank" rel="noreferrer" className="text-primary font-medium hover:underline">
+              {lang === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}
             </a>
           </span>
         </label>

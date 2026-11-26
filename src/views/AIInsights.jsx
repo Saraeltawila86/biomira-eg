@@ -24,6 +24,7 @@ import {
 } from "@/lib/insightCache";
 import { subscribeInsightStatus, resetInsightStatus } from "@/lib/insightRunner";
 import AppLayout from "@/components/instahealth/AppLayout";
+import MedicalDisclaimer from "@/components/MedicalDisclaimer";
 import TopBar from "@/components/instahealth/TopBar";
 import AIDisclaimer from "@/components/instahealth/AIDisclaimer";
 import InsightOverview from "@/components/instahealth/insights/InsightOverview";
@@ -178,6 +179,7 @@ export default function AIInsights() {
     <AppLayout>
       <TopBar showBack />
       <div className="px-4 pt-4 pb-6">
+        <MedicalDisclaimer className="mb-3" />
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-primary" />

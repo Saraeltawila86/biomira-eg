@@ -121,7 +121,7 @@ export const adminApi = createServerFn({ method: "POST" })
         const [{ data: users }, { data: subs }, { data: results }] = await Promise.all([
           admin.from("profiles").select("id, email, full_name, created_date").order("created_date", { ascending: false }).limit(400),
           admin.from("subscriptions").select("*").order("created_date", { ascending: false }).limit(400),
-          admin.from("test_results").select("id, marker_name, value, unit, status, attachment_url, created_date").order("created_date", { ascending: false }).limit(500),
+          admin.from("test_results").select("id, status, attachment_url, created_date").order("created_date", { ascending: false }).limit(500),
         ]);
         const userList = users ?? [];
         const subList = subs ?? [];
@@ -160,7 +160,7 @@ export const adminApi = createServerFn({ method: "POST" })
           events.push({ id: `sub-${s.id}`, type: "subscription", title: `Subscription · ${s.plan}`, detail: s.status || "", date: s.created_date });
         }
         for (const r of resultList.slice(0, 12)) {
-          events.push({ id: `result-${r.id}`, type: "result", title: `${r.marker_name} · ${r.value}${r.unit ? " " + r.unit : ""}`, detail: r.status || "", date: r.created_date });
+          events.push({ id: `result-${r.id}`, type: "result", title: "Result saved", detail: "", date: r.created_date });
         }
         events.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
 
