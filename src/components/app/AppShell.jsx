@@ -10,6 +10,7 @@ import { AppConfigProvider } from "@/lib/AppConfigContext";
 import { SubscriptionProvider } from "@/lib/SubscriptionContext";
 import AppBootstrap from "@/components/AppBootstrap";
 import TermsGate from "@/components/TermsGate";
+import SubscriptionGate from "@/components/SubscriptionGate";
 import ProfileGate from "@/components/ProfileGate";
 import SplashScreen from "@/components/instahealth/SplashScreen";
 import InsightStatusToast from "@/components/instahealth/InsightStatusToast";
@@ -29,7 +30,9 @@ function AuthenticatedApp() {
       <SubscriptionProvider>
         <TermsGate>
           <ProfileGate>
-            <Outlet />
+            <SubscriptionGate>
+              <Outlet />
+            </SubscriptionGate>
           </ProfileGate>
         </TermsGate>
       </SubscriptionProvider>
