@@ -30,6 +30,9 @@ export const ensureSubscription = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { expireIfLapsed } = await import("@/lib/server/xpay");
     const { TRIAL_DAYS, addDaysISO, isoDay } = await import("@/lib/server/plans");
+    // Admins (the owner) never need a trial or plan: no record is created for them.
+    const { data: isOwner } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (isOwner) return { subscription: null, has_access: true };
     const { data: items } = await supabaseAdmin
       .from("subscriptions")
       .select("*")
