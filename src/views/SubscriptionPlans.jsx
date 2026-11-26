@@ -9,7 +9,7 @@ import CheckoutDialog from "@/components/instahealth/subscription/CheckoutDialog
 import { useSubscription } from "@/lib/SubscriptionContext";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useXPayCheckout } from "@/hooks/useXPayCheckout";
-import { PAID_PLAN_IDS, PLANS } from "@/lib/appConfig";
+import { PAID_PLAN_IDS, PLANS, planAllowanceDetails } from "@/lib/appConfig";
 import { daysRemaining } from "@/lib/subscription";
 import { useI18n } from "@/lib/i18n";
 
@@ -41,6 +41,10 @@ export default function SubscriptionPlans() {
   const trialFeatures = isAr
     ? ["وصول كامل خلال الفترة التجريبية", "بدون أي رسوم", ...features.slice(0, 3)]
     : ["Full access during the trial", "No charge at all", ...features.slice(0, 3)];
+
+  const allowanceNote = isAr
+    ? "طلبات الذكاء الاصطناعي مشتركة بين مسح التقارير وتحليلات المؤشرات والملخصات الصحية، وليست حصة شهرية. التخزين هو الحد الأقصى لحجم الملفات المحفوظة في وقت واحد."
+    : "AI calls are shared across report scans, marker insights and health summaries—not a monthly allowance. Storage is the maximum size of files saved at one time.";
 
   const currentPlan = subscription || null;
   const currentIsActive = currentPlan?.status === "active";
@@ -83,7 +87,7 @@ export default function SubscriptionPlans() {
         originalLabel={config.originalUsd ? priceFor(config.originalUsd).main.replace("≈ ", "") : null}
         saveLabel={config.originalUsd ? t("sub.save") : null}
         localLabel={config.usd > 0 ? priceFor(config.usd).sub : null}
-        features={planFeatureLists[planId]}
+        features={[...planAllowanceDetails(planId, lang), ...planFeatureLists[planId]]}
         badge={config.recommended ? t("sub.recommended") : null}
         highlighted={Boolean(config.recommended) && !isCurrent}
         isCurrent={isCurrent}
@@ -163,6 +167,7 @@ export default function SubscriptionPlans() {
           {renderPlan("plan_2y")}
           {renderPlan("plan_5y")}
         </div>
+        <p className="mt-3 text-xs text-muted-foreground leading-relaxed">{allowanceNote}</p>
 
         {/* Payment method */}
         <div className="mt-6 bg-white rounded-2xl p-5">
@@ -203,6 +208,8 @@ export default function SubscriptionPlans() {
         error={error}
         planTitle={`${planTitles[checkoutPlan || "plan_2y"]} · ${chargeLabel}`}
         billedNote={t("pay.billedNote").replace("{amount}", chargeLabel)}
+        allowances={planAllowanceDetails(checkoutPlan, lang)}
+        allowanceNote={allowanceNote}
         labels={{
           title: t("pay.checkoutTitle"),
           secureNote: t("pay.secureNote"),

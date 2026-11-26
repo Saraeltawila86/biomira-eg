@@ -39,6 +39,7 @@ use the editor.
 - Server-only logic (AI, XPay, admin) lives in `src/lib/server/` and is exposed only via `src/lib/functions/*.functions.ts`; client code must never import `src/lib/server/`.
 - Old-app members are linked by verified email: a database trigger on email confirmation claims the matching `legacy_users` row and reassigns its records, so never link accounts from client-supplied IDs.
 - Plan prices live in USD in `src/lib/server/plans.ts`; `src/lib/currency.js` `quotePlan` converts them with the shared daily rates for both the plans screen and the XPay checkout, so the shown price always equals the charged amount.
+- Plan selection and checkout reuse `planAllowanceDetails` from the display plan catalogue so capacity wording stays consistent; display configuration does not enforce quotas.
 - XPay uses the hosted Checkout Sessions API (api.xpay.app); a plan only activates after the server re-reads the session from XPay as paid at the billed amount (on return, on the next app load, or via the signed webhook), never from browser input.
 - Lab report files go in the private `lab-reports` bucket under `<user id>/`; extraction re-checks that path server-side before reading the file.
 - The biomarker catalogue is the `markers` rows with a `catalogue_key`; `src/lib/catalogue.js` holds the category tree, alias matching, standard-range and count helpers shared by every screen, the server and the AI prompt, so totals never come from hardcoded lists.

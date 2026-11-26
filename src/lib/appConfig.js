@@ -28,10 +28,20 @@ export const REFUND_POLICY = {
 // Display copy only. The amount actually charged is decided server-side in
 // src/lib/server/plans.ts — keep the two in step.
 export const PLANS = {
-  trial: { days: 7, usd: 0, originalUsd: null },
-  plan_2y: { days: 730, usd: 5, originalUsd: 10, recommended: true },
-  plan_5y: { days: 1825, usd: 10, originalUsd: 20 }
+  trial: { days: 7, usd: 0, originalUsd: null, storageMB: 25, aiCalls: 10 },
+  plan_2y: { days: 730, usd: 5, originalUsd: 10, recommended: true, storageMB: 100, aiCalls: 60 },
+  plan_5y: { days: 1825, usd: 10, originalUsd: 20, storageMB: 250, aiCalls: 150 }
 };
+
+// Shared display details for plan selection and the pre-payment confirmation.
+// These values describe allowances; enforcement is separate from this presentation layer.
+export function planAllowanceDetails(planId, lang = "en") {
+  const plan = PLANS[planId];
+  if (!plan) return [];
+  return lang === "ar"
+    ? [`${plan.storageMB} ميجابايت لتخزين التقارير الخاصة`, `${plan.aiCalls} طلب ذكاء اصطناعي طوال مدة الخطة`]
+    : [`${plan.storageMB} MB private report storage`, `${plan.aiCalls} AI calls over the full plan duration`];
+}
 
 export const PAID_PLAN_IDS = ["plan_2y", "plan_5y"];
 
