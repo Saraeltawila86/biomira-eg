@@ -5,6 +5,7 @@ import { fillText } from "@/lib/i18nCatalogue";
 import { referenceDisplay } from "@/lib/referenceRange";
 import CategoryBadge from "../CategoryBadge";
 import { useRetestFormat } from "@/lib/retestFormat";
+import ScheduleStatusChip from "@/components/instahealth/ScheduleStatusChip";
 
 const PILL_STYLES = {
   OPTIMAL: "bg-emerald-50 text-emerald-600",
@@ -13,9 +14,8 @@ const PILL_STYLES = {
   NOT_TESTED: "bg-slate-100 text-slate-500"
 };
 
-// The retest chip is deliberately neutral: green / amber / red are reserved for
-// the result status, so the plan never reads as a second diagnosis.
-const CHIP_STYLES = "rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 shrink-0";
+// The retest chip uses the neutral schedule colours (Upcoming / Missed): green /
+// amber / red are reserved for the result status, so it never reads as a diagnosis.
 
 export default function PriorityFocus({ markers, onPlanRetest, chipFor }) {
   const navigate = useNavigate();
@@ -76,10 +76,10 @@ export default function PriorityFocus({ markers, onPlanRetest, chipFor }) {
               {label && (
                 <button
                   onClick={() => navigate(`/calendar?event=${chip.event.id}`)}
-                  className={CHIP_STYLES}
+                  className="shrink-0"
                   title={label}
                 >
-                  {label}
+                  <ScheduleStatusChip info={{ status: chip.state === "overdue" ? "MISSED" : "UPCOMING" }} label={label} className="text-[10px]" />
                 </button>
               )}
               <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />

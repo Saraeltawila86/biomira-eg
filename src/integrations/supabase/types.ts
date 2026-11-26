@@ -607,6 +607,8 @@ export type Database = {
           minimum_weeks: number
           reminder_before_last_day_offset_days: number
           reminder_first_day_offset_days: number
+          reminder_time: string
+          reminder_week_before_offset_days: number
           updated_date: string
         }
         Insert: {
@@ -619,6 +621,8 @@ export type Database = {
           minimum_weeks?: number
           reminder_before_last_day_offset_days?: number
           reminder_first_day_offset_days?: number
+          reminder_time?: string
+          reminder_week_before_offset_days?: number
           updated_date?: string
         }
         Update: {
@@ -631,6 +635,8 @@ export type Database = {
           minimum_weeks?: number
           reminder_before_last_day_offset_days?: number
           reminder_first_day_offset_days?: number
+          reminder_time?: string
+          reminder_week_before_offset_days?: number
           updated_date?: string
         }
         Relationships: []

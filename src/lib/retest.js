@@ -17,7 +17,9 @@ export const RETEST_APP_DEFAULTS = {
   minimumWeeks: 2,
   groupingGapDays: 7,
   reminderFirstDayOffsetDays: 0,
-  reminderBeforeLastDayOffsetDays: 1
+  reminderBeforeLastDayOffsetDays: 1,
+  reminderWeekBeforeOffsetDays: 7,
+  reminderTime: "09:00"
 };
 
 const DAY_MS = 86400000;
@@ -103,7 +105,9 @@ export function retestConfigFromRow(row) {
     minimumWeeks: int(src.minimum_weeks, RETEST_APP_DEFAULTS.minimumWeeks),
     groupingGapDays: int(src.grouping_gap_days, RETEST_APP_DEFAULTS.groupingGapDays, 0),
     reminderFirstDayOffsetDays: int(src.reminder_first_day_offset_days, RETEST_APP_DEFAULTS.reminderFirstDayOffsetDays, 0),
-    reminderBeforeLastDayOffsetDays: int(src.reminder_before_last_day_offset_days, RETEST_APP_DEFAULTS.reminderBeforeLastDayOffsetDays, 0)
+    reminderBeforeLastDayOffsetDays: int(src.reminder_before_last_day_offset_days, RETEST_APP_DEFAULTS.reminderBeforeLastDayOffsetDays, 0),
+    reminderWeekBeforeOffsetDays: int(src.reminder_week_before_offset_days, RETEST_APP_DEFAULTS.reminderWeekBeforeOffsetDays, 0),
+    reminderTime: /^\d{2}:\d{2}$/.test(String(src.reminder_time || "")) ? src.reminder_time : RETEST_APP_DEFAULTS.reminderTime
   };
 }
 

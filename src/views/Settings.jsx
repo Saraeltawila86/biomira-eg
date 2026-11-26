@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router";
-import { ChevronRight, LogOut, Shield, Bell, Globe, Ruler, Facebook, FileText, MapPin } from "lucide-react";
+import { CalendarClock, ChevronRight, LogOut, Shield, Bell, Globe, Ruler, Facebook, FileText, MapPin } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useAppConfig } from "@/lib/AppConfigContext";
 import { SUBSCRIPTIONS_ENABLED } from "@/lib/featureFlags";
 import { adminSession } from "@/lib/adminClient";
+import { WEEK_BEFORE_KEY, notificationPermission } from "@/lib/notifications";
 
 const normalizeUrl = (value) => (/^https?:\/\//.test(value) ? value : `https://${value}`);
 
@@ -24,6 +25,14 @@ export default function Settings() {
   const { t, lang, setLang } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const [notifOn, setNotifOn] = useState(() => localStorage.getItem("instahealth_notifications") !== "off");
+  const [weekBeforeOn, setWeekBeforeOn] = useState(() => localStorage.getItem(WEEK_BEFORE_KEY) !== "off");
+  const [notifBlocked, setNotifBlocked] = useState(false);
+  useEffect(() => { setNotifBlocked(notificationPermission() === "denied"); }, []);
+  const toggleWeekBefore = () => {
+    const next = !weekBeforeOn;
+    setWeekBeforeOn(next);
+    localStorage.setItem(WEEK_BEFORE_KEY, next ? "on" : "off");
+  };
   const [units, setUnits] = useState(() => localStorage.getItem("instahealth_units") || "Metric");
   const [sheet, setSheet] = useState(null);
   const [canAdmin, setCanAdmin] = useState(false);
@@ -139,6 +148,12 @@ export default function Settings() {
           <SettingRow Icon={Bell} label={t("settings.notifications")} onClick={toggleNotif} right={
             <ToggleSwitch on={notifOn} />
           } />
+          <SettingRow Icon={CalendarClock} label={t("settings.weekBefore")} onClick={toggleWeekBefore} right={
+            <ToggleSwitch on={weekBeforeOn} />
+          } />
+          {notifBlocked && (
+            <p className="px-4 py-2.5 text-xs text-sched-missed bg-slate-50 border-b border-slate-100">{t("settings.notifBlocked")}</p>
+          )}
           <SettingRow Icon={Globe} label={t("settings.language")} value={langLabel} onClick={() => setSheet("language")} />
           <SettingRow Icon={Ruler} label={t("settings.units")} value={units} onClick={() => setSheet("units")} />
           <SettingRow Icon={Shield} label={t("settings.privacy")} onClick={() => navigate(isAuthenticated ? "/privacy-data" : "/privacy")} />

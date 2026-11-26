@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import CategoryBadge from "./CategoryBadge";
 import MarkerIcon from "./MarkerIcon";
 import MarkerPicker from "./MarkerPicker";
+import ScheduleStatusChip from "./ScheduleStatusChip";
 import { useRetestFormat } from "@/lib/retestFormat";
 import { catalogueMarkers, linkResults } from "@/lib/catalogue";
 import { statusForResult } from "@/lib/referenceRange";
@@ -32,7 +33,7 @@ const PILL_STYLES = {
 
 const STATUS_LABELS = { UPCOMING: "retest.upcoming", DUE: "retest.chipDue", OVERDUE: "retest.overdue", COMPLETED: "retest.completed" };
 
-export default function RetestPackageSheet({ open, onClose, event, items = [], config, onUpdated }) {
+export default function RetestPackageSheet({ open, onClose, event, items = [], config, onUpdated, scheduleInfo = null }) {
   const { t } = useI18n();
   const { windowLabel } = useRetestFormat();
   const { user } = useAuth();
@@ -132,7 +133,11 @@ export default function RetestPackageSheet({ open, onClose, event, items = [], c
               <h2 className="mt-1 text-lg font-bold text-slate-900">{windowLabel(start, end, undefined)}</h2>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{statusLabel}</span>
+              {scheduleInfo ? (
+                <ScheduleStatusChip info={scheduleInfo} />
+              ) : (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{statusLabel}</span>
+              )}
               <button onClick={onClose} className="p-1 text-slate-400" aria-label={t("retest.cancel")}>
                 <X className="w-5 h-5" />
               </button>
@@ -147,6 +152,7 @@ export default function RetestPackageSheet({ open, onClose, event, items = [], c
           <div className="rounded-2xl border border-slate-200 divide-y divide-slate-50">
             {items.map((item) => {
               const marker = markers.find((m) => m.id === item.marker_id);
+              const progress = scheduleInfo?.perMarker?.find((p) => p.item.id === item.id);
               return (
                 <div key={item.id} className="flex items-center gap-2.5 p-3">
                   <MarkerIcon marker={marker || { name: item.marker_name }} size="sm" />
@@ -160,7 +166,11 @@ export default function RetestPackageSheet({ open, onClose, event, items = [], c
                           {t(`status.${item.status}`)}
                         </span>
                       )}
-                      {item.state === "DONE" && <span className="font-semibold text-emerald-600">{t("retest.done")}</span>}
+                      {progress ? (
+                        <span className={`font-semibold ${progress.done ? "text-sched-tested" : "text-sched-upcoming"}`}>
+                          {progress.done ? `✓ ${t("sched.done")}` : t("sched.pending")}
+                        </span>
+                      ) : item.state === "DONE" && <span className="font-semibold text-emerald-600">{t("retest.done")}</span>}
                       {item.state === "REMOVED" && <span className="font-semibold text-slate-500">{t("retest.removed")}</span>}
                     </div>
                   </div>

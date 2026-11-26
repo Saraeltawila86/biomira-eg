@@ -34,7 +34,7 @@ const ENTITIES = {
   },
   RetestConfig: {
     table: "retest_config",
-    columns: ["default_interval_weeks_needs_attention", "default_interval_weeks_slightly_outside", "default_window_days", "minimum_weeks", "grouping_gap_days", "reminder_first_day_offset_days", "reminder_before_last_day_offset_days"],
+    columns: ["default_interval_weeks_needs_attention", "default_interval_weeks_slightly_outside", "default_window_days", "minimum_weeks", "grouping_gap_days", "reminder_first_day_offset_days", "reminder_before_last_day_offset_days", "reminder_week_before_offset_days", "reminder_time"],
   },
   RetestSetting: {
     table: "retest_settings",
@@ -99,6 +99,11 @@ function applyFilters(query, filters) {
     if (value === undefined) continue;
     if (value === null) query = query.is(key, null);
     else if (Array.isArray(value)) query = query.in(key, value);
+    else if (typeof value === "object" && ("$gte" in value || "$lte" in value)) {
+      // Date ranges, e.g. { test_date: { $gte: "2026-11-01", $lte: "2026-12-31" } }.
+      if (value.$gte !== undefined) query = query.gte(key, value.$gte);
+      if (value.$lte !== undefined) query = query.lte(key, value.$lte);
+    }
     else query = query.eq(key, value);
   }
   return query;
@@ -460,6 +465,9 @@ const privacy = {
     return (data.user?.identities || []).some((i) => i.provider === "email");
   },
   exportData: () => exportMyData(),
+  // Privacy activity log entry; never pass health values in `detail`.
+  logAudit: (action, detail) =>
+    supabase.rpc("log_audit", { _action: action, _detail: detail ?? null }).then(() => {}, () => {}),
   requestDeletion: () => requestAccountDeletion({ data: { confirm: "DELETE" } }),
   cancelDeletion: () => cancelAccountDeletion(),
   signOutAll: async () => {

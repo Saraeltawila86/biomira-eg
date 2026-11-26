@@ -54,3 +54,4 @@ use the editor.
 - Consents are append-only `consent_records` rows (one per choice, versioned via `src/lib/consents.js` CONSENT_VERSION); TermsGate blocks the app until current-version answers exist and every AI server function calls `assertAiConsent` first, so withdrawal is enforced server-side, not just hidden in the UI.
 - Members' health rows (results, reminders, retest items) are owner-only under RLS with no admin read; admin screens get counts/status only, so admins can never open lab values or report files.
 - Account deletion is a 14-day grace record in `account_deletions`, purged by the daily `/api/public/jobs/privacy-retention` cron; signing in during the grace period cancels it.
+- Scheduled-test status (Upcoming/Tested/Missed), report-dot grouping and month swipe live in `src/lib/scheduleStatus.js` and are computed in code from dates and saved results, so Calendar, Dashboard and reminders always agree without AI.

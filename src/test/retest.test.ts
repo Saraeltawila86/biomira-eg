@@ -44,7 +44,9 @@ describe("retest config", () => {
       minimumWeeks: 2,
       groupingGapDays: 7,
       reminderFirstDayOffsetDays: 0,
-      reminderBeforeLastDayOffsetDays: 1
+      reminderBeforeLastDayOffsetDays: 1,
+      reminderWeekBeforeOffsetDays: 7,
+      reminderTime: "09:00"
     });
   });
 

@@ -45,6 +45,10 @@
   --color-ring-offset-background: var(--background);
   --color-navy: var(--navy);
   --color-category-label: var(--category-label);
+  --color-sched-upcoming: var(--sched-upcoming);
+  --color-sched-tested: var(--sched-tested);
+  --color-sched-missed: var(--sched-missed);
+  --color-report-dot: var(--report-dot);
   --color-heading: var(--heading);
   --color-annotated-label: var(--annotated-label);
   --color-chart-1: var(--chart-1);
@@ -98,6 +102,11 @@
   --heading: #000000;
   --category-label: var(--heading);
   --annotated-label: #000000;
+  /* Scheduled test status: neutral hues kept apart from result green/amber/red. */
+  --sched-upcoming: oklch(0.55 0.17 255);
+  --sched-tested: oklch(0.52 0.19 300);
+  --sched-missed: oklch(0.40 0.02 260);
+  --report-dot: oklch(0.30 0.09 260);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -110,6 +119,10 @@
 
 .dark {
   --annotated-label: #f5f5f5;
+  --sched-upcoming: oklch(0.72 0.14 255);
+  --sched-tested: oklch(0.74 0.15 300);
+  --sched-missed: oklch(0.75 0.02 260);
+  --report-dot: oklch(0.82 0.08 260);
   --heading: #f5f5f5;
   --category-label: var(--heading);
   --background: oklch(0.212 0.031 247.9);

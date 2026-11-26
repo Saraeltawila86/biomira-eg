@@ -15,6 +15,7 @@ import {
   reminderDatesFor,
   scheduledByMarker
 } from "./retest";
+import { packageScheduleStatus, weekBeforeReminderDate } from "./scheduleStatus";
 
 let rulesCache = null;
 let rulesPromise = null;
@@ -79,20 +80,28 @@ export function packageMarkers(items, markers = []) {
 async function writeReminders(eventId, start, end, config, description) {
   // Replacing the window means replacing its reminders.
   await api.entities.TestReminder.deleteMany({ parent_event_id: eventId }).catch(() => null);
+  const cfg = config || {};
+  const time = cfg.reminderTime || "09:00";
   const dates = reminderDatesFor({ start, end, config });
-  for (const date of dates) {
-    await api.entities.TestReminder.create({
-      kind: "RETEST_REMINDER",
-      parent_event_id: eventId,
-      marker_name: String(description || "").split("\n")[0] || "Retest",
-      test_date: date,
-      test_time: "08:00",
-      status: "UPCOMING",
-      status_label: "Reminder",
-      description
-    });
+  const base = {
+    kind: "RETEST_REMINDER",
+    parent_event_id: eventId,
+    marker_name: String(description || "").split("\n")[0] || "Retest",
+    start_date: start,
+    end_date: end,
+    test_time: time,
+    status: "UPCOMING",
+    description
+  };
+  // 1 week before the start; skipped (never sent late) when the start is closer.
+  const early = weekBeforeReminderDate({ start, offset: cfg.reminderWeekBeforeOffsetDays ?? 7 });
+  if (early && !dates.includes(early)) {
+    await api.entities.TestReminder.create({ ...base, test_date: early, status_label: "WEEK_BEFORE" });
   }
-  return dates;
+  for (const date of dates) {
+    await api.entities.TestReminder.create({ ...base, test_date: date, status_label: "Reminder" });
+  }
+  return early ? [early, ...dates] : dates;
 }
 
 /**
@@ -190,6 +199,38 @@ export async function markOverduePackages(events, today) {
     await api.entities.TestReminder.update(event.id, { status: "OVERDUE", status_label: "Overdue" }).catch(() => null);
   }
   return overdue.length;
+}
+
+/**
+ * Bring stored package statuses in line with the computed Upcoming / Tested /
+ * Missed status: a fully tested package is marked Completed and its pending
+ * reminders are cancelled (also when results arrive late); a passed window
+ * with pending markers is marked Overdue.
+ */
+export async function syncPackageStatuses(events, items, results, today) {
+  const byEvent = new Map();
+  for (const item of items || []) {
+    if (!byEvent.has(item.event_id)) byEvent.set(item.event_id, []);
+    byEvent.get(item.event_id).push(item);
+  }
+  for (const event of events || []) {
+    if (event.status === "DISMISSED") continue;
+    const info = packageScheduleStatus({ event, items: byEvent.get(event.id) || [], results, today });
+    if (info.status === "TESTED" && event.status !== "COMPLETED") {
+      await api.entities.TestReminder.update(event.id, { status: "COMPLETED", status_label: "Completed" }).catch(() => null);
+      await api.entities.TestReminder.deleteMany({ parent_event_id: event.id, status: "UPCOMING" }).catch(() => null);
+    } else if (info.status === "MISSED" && event.status !== "OVERDUE" && event.status !== "COMPLETED") {
+      await api.entities.TestReminder.update(event.id, { status: "OVERDUE", status_label: "Overdue" }).catch(() => null);
+    }
+  }
+}
+
+/** Results since the oldest package was planned, enough to work out statuses. */
+export async function loadResultsSince(events) {
+  const dates = (events || []).map((e) => dateOf(e.created_date) || dateOf(e.start_date)).filter(isValidISODate).sort();
+  if (!dates.length) return [];
+  const rows = await api.entities.TestResult.filter({ test_date: { $gte: dates[0] } }, "-test_date", 2000).catch(() => []);
+  return rows || [];
 }
 
 /** True when a package holds a marker the lab usually measures fasting. */

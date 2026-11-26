@@ -19,6 +19,7 @@ import {
   packageNeedsFasting
 } from "@/lib/retest";
 import { createRetestPackages, packageDescription } from "@/lib/retestClient";
+import { askNotificationPermission, notificationPermission } from "@/lib/notifications";
 
 const PILL_STYLES = {
   OPTIMAL: "bg-emerald-50 text-emerald-600",
@@ -163,6 +164,11 @@ export default function PlanRetestSheet({ open, onClose, items = [], config, sch
           })
       });
       toast({ title: t("retest.created"), description: fillText(t("retest.createdDesc"), { n: payload.length }) });
+      // Right moment to ask: explain why, then show the browser prompt once.
+      if (notificationPermission() === "default") {
+        toast({ title: t("settings.notifications"), description: t("sched.permissionWhy") });
+        askNotificationPermission();
+      }
       onCreated?.();
       onClose();
     } catch (e) {
