@@ -143,7 +143,7 @@ const translations = {
     "scan.uncertain": "Uncertain - please verify", "scan.tapToConfirm": "tap to confirm",
     "scan.nameMismatch": "The name on this report doesn't match your profile name. Please verify this is your report.",
     "scan.patientName": "Name on report",
-    "chart.patientResult": "Patient Result", "chart.normalRange": "Normal range", "chart.nextThreshold": "Next threshold",
+    "chart.patientResult": "User Result", "chart.normalRange": "Normal range", "chart.nextThreshold": "Next threshold",
     "legend.title": "What the statuses mean", "legend.normal": "Within the reference range",
     "legend.slightly": "Outside by up to 25% of the nearest limit", "legend.attention": "Outside by more than 25%",
     "dash.planRetest": "Plan retest",

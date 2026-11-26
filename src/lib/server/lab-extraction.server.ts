@@ -107,7 +107,7 @@ LAB FLAGS AND COMMENTS:
 
 REPORT HEADER (applies to the whole report, return once):
 - report_date: the report / collection date printed on the report, as YYYY-MM-DD ("Date", "Report date", "تاريخ التقرير"). Complete a partial date when the year is obvious. null if not visible.
-- patient_name: the patient's full name exactly as printed. Never the doctor's or the laboratory's name. null if not visible.
+- patient_name: the user's full name exactly as printed. Never the doctor's or the laboratory's name. null if not visible.
 - laboratory_name: the laboratory / hospital name if visible, else null.
 
 REFERENCE LIMITS — every result must end up with AT MOST ONE lower_limit and ONE upper_limit. Never return a list of bands as the reference. Recognise these shapes:
@@ -139,7 +139,7 @@ For each matching result also return:
 - test_date: the collection date for THIS row in YYYY-MM-DD when printed per row, otherwise null
 - laboratory_name: the lab name for this row if visible, otherwise null
 
-Include every row that has a clear numeric value. Ignore headers, patient info, doctor signatures and free text that is not a test result.`;
+Include every row that has a clear numeric value. Ignore headers, user info, doctor signatures and free text that is not a test result.`;
 
     const result: any = await invokeLLM({
       prompt,

@@ -1,4 +1,4 @@
-// Tolerant patient-name comparison for lab reports.
+// Tolerant user-name comparison for lab reports.
 // Ignores case, honorifics/titles, word order, Arabic diacritics and common
 // spelling or transliteration differences (Mohamed / Muhammad, إبراهيم / ابراهيم).
 

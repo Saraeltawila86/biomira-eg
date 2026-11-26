@@ -1,15 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Dashboard from "@/views/Dashboard";
 
-const TITLE = "Biomira | Patient Health Management Platform";
-const DESCRIPTION = "Biomira is a comprehensive patient health management platform designed to simplify medical tracking, health data organization, and clinical information management.";
+const TITLE = "Biomira | User Health Management Platform";
+const DESCRIPTION = "Biomira is a comprehensive user health management platform designed to simplify medical tracking, health data organization, and clinical information management.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
-      { name: "keywords", content: "Biomira, Patient Health Management, Medical Tracking, Health Data Management" },
+      { name: "keywords", content: "Biomira, User Health Management, Medical Tracking, Health Data Management" },
       { name: "robots", content: "index, follow" },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },

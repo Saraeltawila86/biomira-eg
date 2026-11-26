@@ -155,7 +155,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
 
   const periodLabel = `${formatDate(yearAgo, { month: "short", day: "numeric", year: "numeric" })} — ${formatDate(now, { month: "short", day: "numeric", year: "numeric" })}`;
   const today = formatDate(new Date(), { month: "long", day: "numeric", year: "numeric" });
-  const userName = user?.full_name || "Patient";
+  const userName = user?.full_name || "User";
   const summaryCards = [
     { label: "Optimal", value: counts.OPTIMAL, color: "#28a745" },
     { label: "Suboptimal", value: counts.SLIGHTLY_OUTSIDE, color: "#ffc107" },
@@ -217,7 +217,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
       </div>
       <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", textAlign: "center" }}>
         <h1 style={{ fontSize: "24px", fontWeight: "bold", margin: 0 }}>Biomira Report</h1>
-        <p style={{ fontSize: "14px", color: "#666", margin: "4px 0 0" }}>Patient Health Summary</p>
+        <p style={{ fontSize: "14px", color: "#666", margin: "4px 0 0" }}>User Health Summary</p>
       </div>
       <div style={{ textAlign: "right", fontSize: "12px", color: "#666" }}>
         <p style={{ margin: 0 }}>Date Generated:</p>

@@ -68,7 +68,7 @@ export default function AdminSections() {
       </PageHeader>
 
       <div className="p-4 sm:p-6">
-        <Panel title="Home page layout" subtitle="Top to bottom order used on the patient home page">
+        <Panel title="Home page layout" subtitle="Top to bottom order used on the user home page">
           <ul className="divide-y divide-slate-100">
             {sections.map((section, index) => (
               <li key={section.key} className="flex items-center gap-2 py-2.5">

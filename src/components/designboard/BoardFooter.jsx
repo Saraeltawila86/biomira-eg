@@ -30,7 +30,7 @@ export default function BoardFooter() {
         </div>
       </div>
       <p className="text-[11px] text-slate-400">
-        Screens captured from the live app · sample patient data · insta-health-flow.api.app
+        Screens captured from the live app · sample user data · insta-health-flow.api.app
       </p>
     </div>
   );

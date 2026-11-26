@@ -131,11 +131,11 @@ export async function collectiveInsights(body: any) {
     const ageText = Number.isFinite(age) && age > 0 ? `${age} years` : 'not provided';
     const genderText =
       patient?.gender === 'male' ? 'Male' : patient?.gender === 'female' ? 'Female' : 'not provided';
-    const patientBlock = `PATIENT CONTEXT (supplied by the app; use it only to keep the general information appropriate for this age and sex):
+    const patientBlock = `USER CONTEXT (supplied by the app; use it only to keep the general information appropriate for this age and sex):
 - Age: ${ageText}
 - Sex: ${genderText}`;
 
-    const prompt = `You write educational health information for a patient, using ONLY data the app has already computed below. You are not a doctor and you do not give medical advice.
+    const prompt = `You write educational health information for a user, using ONLY data the app has already computed below. You are not a doctor and you do not give medical advice.
 
 APP-COMPUTED SUMMARY (these numbers are final — never change, recompute or estimate them):
 - Supported markers in the Biomira catalogue: ${total} (the only total you may mention)
@@ -166,7 +166,7 @@ STRICT RULES (follow every one of them):
 - A reference range with no lower limit (or a lower limit of 0) means there is NO lower limit: never describe a value as low because of a zero lower limit.
 - Laboratory comments are not part of this data. Never quote, paraphrase or infer a comment written by a laboratory.
 - Never recommend, name, or dose any medicine, supplement, or treatment.
-- Use ONLY the user's real saved data and reference ranges. Never invent values, ranges, dates, or marker counts. You may use the PATIENT CONTEXT age and sex only to keep the general education appropriate for that age and sex; never infer a condition from them.
+- Use ONLY the user's real saved data and reference ranges. Never invent values, ranges, dates, or marker counts. You may use the USER CONTEXT age and sex only to keep the general education appropriate for that age and sex; never infer a condition from them.
 - Use ONLY the lower limit, upper limit and status given by the app. Never invent, widen, narrow or re-classify them, and never describe a result as normal, borderline or high based on any other range. You may quote the printed reference text for context only, without drawing a different conclusion from it.
 - Use a calm, supportive, non-alarming tone.
 - Respond ONLY in the language selected in Settings (English or Arabic), with correct RTL layout for Arabic.
@@ -177,7 +177,7 @@ Write exactly these fields:
 2. "education": one entry per marker listed under KEY FINDINGS. Explain in one or two simple sentences what that marker generally measures and what it can commonly be associated with, as general information only (for example "Ferritin reflects the body's iron stores"). Never conclude a cause.
 3. "relatedMarkers": short notes where several results together are worth discussing with a doctor (for example two related markers both low), without concluding what the cause is. Each entry has "category" (the catalogue category of the markers involved: Core, Lipids or Nutrients) and "note". Use the marker names exactly as listed above. Empty array if nothing applies.
 4. "lifestyle": general, non-prescriptive wellbeing and nutrition information only (for example "foods commonly rich in iron include..."). No doses, no treatment plans, no supplements.
-5. "questions": three to five short questions the patient can bring to a consultation with their doctor.
+5. "questions": three to five short questions the user can bring to a consultation with their doctor.
 6. "followUp": when to consider retesting or speaking to a healthcare professional, including a clear recommendation to see a doctor promptly for any result marked "Needs attention".
 
 Return only the JSON object described by the schema.`;
