@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.biomiraeg.app",
+        "sha256_cert_fingerprints": ["C4:78:89:0E:7A:D5:2F:67:D4:B2:75:2E:EC:A6:17:6B:E9:FF:70:BE:15:5F:25:0A:8D:60:99:F1:BB:C3:00:57"]
+      }
+    }]
