@@ -86,13 +86,14 @@ Return structured JSON with separate fields:
 8. followUp: general follow-up information, including prompt doctor review for Needs attention.
 9. monitorNext: {markerId, marker, note} entries using the supplied Plan retest intervals/windows exactly; never choose different intervals.
 10. dataQualityNotes: notes about missing markers, old results, uncertain values and converted units using only supplied data quality facts.
+Keep every explanation, factor, summary and note brief: one or two short sentences each.
 Return only the JSON object described by the schema.`;
 
   const entry = (extra: any) => ({ type: "object", properties: { markerId: { type: "string" }, marker: { type: "string" }, ...extra.properties }, required: ["markerId", "marker", ...(extra.required || [])] });
   return insightRequest({
     prompt,
     schemaName: "collective_insights_rich",
-    maxTokens: 6500,
+    maxTokens: 16000,
     response_json_schema: {
       type: "object",
       properties: {
