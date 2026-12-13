@@ -27,7 +27,7 @@ export default function HealthScoreCard({ counts, total, onStatusClick }) {
         <h2 className="text-sm font-semibold text-slate-900">{t("dash.healthScore")}</h2>
         <span className="text-xs text-slate-400">{total} {t("dash.markersShort")}</span>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col">
         <div className="w-full min-w-0">
           <Pie3DChart
             data={entries}
