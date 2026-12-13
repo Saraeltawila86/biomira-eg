@@ -94,9 +94,9 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
             <ellipse
               cx={dot.x}
               cy={dot.y}
-              rx={mobile ? 4.5 : 5.5}
-              ry={mobile ? 2.8 : 3.3}
-              fill={`color-mix(in srgb, ${slice.color} 32%, white)`}
+              rx={mobile ? 2.6 : 3.2}
+              ry={mobile ? 1.6 : 1.9}
+              fill="var(--heading)"
               pointerEvents="none"
             />
           </g>
