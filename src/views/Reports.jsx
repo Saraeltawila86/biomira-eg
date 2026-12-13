@@ -10,6 +10,7 @@ import { CategoryHeader, GroupHeader, SubcategoryHeader } from "@/components/ins
 import { openAttachment } from "@/lib/attachment";
 import { catalogueMarkers, groupByCategory, linkResults } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
+import { loadAllSavedResults } from "@/lib/resultHistory";
 import { referenceDisplay, statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
@@ -37,11 +38,10 @@ export default function Reports() {
           setReports([]);
           return;
         }
-        const [markers, page] = await Promise.all([
+        const [markers, items] = await Promise.all([
           loadMarkers(),
-          api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
+          loadAllSavedResults(user?.id)
         ]);
-        const items = page.items || [];
         const linked = linkResults(markers, items);
         const byId = Object.fromEntries([...catalogueMarkers(markers), ...linked.customMarkers].map(m => [m.id, m]));
         const grouped = new Map();

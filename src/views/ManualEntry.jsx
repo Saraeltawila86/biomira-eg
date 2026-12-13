@@ -114,6 +114,8 @@ export default function ManualEntry() {
       const existing = await findDuplicate();
       if (existing) setDuplicatePair({ a: candidate, b: existing, aIncoming: true, bIncoming: false });
       else setReview(true);
+    } catch (error) {
+      toast({ title: error.message, variant: "destructive" });
     } finally {
       setSaving(false);
     }

@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { requestInsightGeneration } from "@/lib/insightRunner";
 import { duplicatePairs } from "@/lib/duplicates";
+import { loadAllSavedResults } from "@/lib/resultHistory";
 import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
 import { fillText } from "@/lib/i18nCatalogue";
 
@@ -47,7 +48,7 @@ export default function ScanResults() {
     api.auth.me().then(async (me) => {
       setUser(me);
       if (me?.id) {
-        const rows = await api.entities.TestResult.filter({ created_by_id: me.id }, "-test_date", 2000).catch(() => []);
+        const rows = await loadAllSavedResults(me.id).catch(() => []);
         setSavedResults(rows);
       }
     }).catch(() => {});
@@ -101,13 +102,11 @@ export default function ScanResults() {
     const remove = side === "a" ? duplicatePair.b : duplicatePair.a;
     setDuplicateBusy(true);
     try {
-      if (remove.id && !keep.id) {
+      if (remove.id) {
         await api.functions.invoke("removeDuplicateForReplacement", { deleteId: remove.id });
         setSavedResults((current) => current.filter((result) => result.id !== remove.id));
-      } else if (remove._row !== undefined) {
-        removeResult(remove._row);
       }
-      if (keep.id) setResults((current) => current.filter((result) => result._row !== remove._row));
+      if (remove._row !== undefined) removeResult(remove._row);
       setDuplicatePair(null);
       toast({ title: t("duplicate.resolved") });
     } catch (err) {

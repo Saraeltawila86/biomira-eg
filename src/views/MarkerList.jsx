@@ -17,6 +17,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
 import { existingDuplicateGroups } from "@/lib/duplicates";
+import { loadAllSavedResults } from "@/lib/resultHistory";
+import { useToast } from "@/components/ui/use-toast";
 import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
 
 const STATUS_FILTERS = ["OPTIMAL", "SLIGHTLY_OUTSIDE", "NEEDS_ATTENTION", "NOT_TESTED"];
@@ -30,6 +32,7 @@ const unitOfMarker = (m) => ({ kind: "marker", key: m.id, marker: m, members: [m
 export default function MarkerList() {
   const { t, lang } = useI18n();
   const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const filter = searchParams.get("filter") || "all";
   const [markers, setMarkers] = useState([]);
@@ -63,12 +66,10 @@ export default function MarkerList() {
         // The catalogue is public; a guest's list simply shows every marker as untested.
         const [m, rPage] = await Promise.all([
           loadMarkers(),
-          isAuthenticated
-            ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
-            : { items: [] }
+          isAuthenticated ? loadAllSavedResults(user?.id) : []
         ]);
         setMarkers(m);
-        setResults(rPage.items || []);
+        setResults(rPage);
       } finally {
         setLoading(false);
       }
@@ -96,6 +97,8 @@ export default function MarkerList() {
       await api.functions.invoke("resolveDuplicateResult", { keepId: keep.id, deleteId: remove.id });
       setResults((current) => current.filter((result) => result.id !== remove.id));
       setDuplicatePair(null);
+    } catch (error) {
+      toast({ title: error.message, variant: "destructive" });
     } finally {
       setDuplicateBusy(false);
     }

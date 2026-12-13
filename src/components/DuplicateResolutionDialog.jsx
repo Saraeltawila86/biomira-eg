@@ -5,7 +5,8 @@ import { sameIdenticalReportResult } from "@/lib/duplicates";
 
 function sourceOf(result, t) {
   if (result?.attachment_url) return `${t("duplicate.report")}: ${String(result.attachment_url).split("/").pop()}`;
-  return `${t("duplicate.source")}: ${result?.source || "MANUAL"}`;
+  const source = result?.source || "MANUAL";
+  return `${t("duplicate.source")}: ${t(`duplicate.source.${source}`)}`;
 }
 
 export default function DuplicateResolutionDialog({ pair, markerName, busy = false, onKeep, onCancel }) {

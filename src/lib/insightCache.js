@@ -7,6 +7,8 @@ import { ageFromDob } from "./profile";
 import { catalogueMarkers, catalogueUnits, groupLabel, groupPathLabel, unitLabel } from "./catalogue";
 import { loadRetestRules } from "./retestClient";
 import { dateOf, daysBetweenISO, suggestRetestWindow, todayISO } from "./retest";
+import { loadAllSavedResults } from "./resultHistory";
+export { loadAllSavedResults } from "./resultHistory";
 
 const LOCALES = { en: enUS, ar };
 export const INSIGHTS_PAYLOAD_VERSION = 3;
@@ -142,18 +144,6 @@ export async function generateCollectiveInsights({ markers, results, lang = "en"
 export async function clearCachedInsights() {
   const me = await api.auth.me();
   await api.entities.Insight.deleteMany({ created_by_id: me.id });
-}
-
-/** Every saved result, paged instead of truncating history at the first 1,000. */
-export async function loadAllSavedResults(userId) {
-  const rows = [];
-  for (let skip = 0; skip < 100000; skip += 1000) {
-    const page = await api.entities.TestResult.filter({ created_by_id: userId }, { sort: "-test_date", limit: 1000, skip });
-    const items = page.items || [];
-    rows.push(...items);
-    if (items.length < 1000) break;
-  }
-  return rows;
 }
 
 export function formatGeneratedAgo(date, lang = "en") {

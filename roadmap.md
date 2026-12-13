@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Seven requested changes: Priority Focus both statuses and expansion; permanent report deletion with dependent cleanup; Arabic/localized richer AI insights; time-scaled charts; same-marker/date duplicate resolution; move first-upload notice into revised first-login consent.
+- [x] Seven requested changes implemented: Priority Focus both statuses and expansion; permanent report deletion with dependent cleanup; Arabic/localized richer AI insights; time-scaled charts; same-marker/date duplicate resolution; first-upload disclosure moved into revised first-login consent. 123 tests and clean preview build passed; English/Arabic consent browser-checked without submitting. Live destructive deletion and fresh AI generation were not exercised because separate test-account sign-in was declined.
 - [ ] Make biomira-eg.com serve directly as canonical host — owner must set biomira-eg.com as Primary in Project Settings → Domains; no available tool can change this hosting setting.
 - [ ] Import real Base44 data (members, results, reminders, subscriptions, report files) — waiting on owner's Base44 exports.
 - [ ] Verification emails say "Base44 To New Horizons" — waiting on owner's choice (rename project / branded emails).
