@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Made the pie wedges read as extruded 3D blocks with outer/radial faces, added count-only line labels on mobile and desktop, and removed percentages from those labels; desktop/mobile browser checks passed.
 - [x] Restored the old donut's fixed status colors on the 3D pie and added live marker counts to each desktop line label; browser color/label checks passed.
 - [x] Replaced only the Dashboard health-score donut with a responsive custom-SVG 3D pie; preserved live counts, title, card and status navigation. 137 tests and browser hover/filter/mobile checks passed.
 - [x] Created and visually verified a two-page, double-sided A4 landscape bi-fold Biomira brochure PDF in Files with 3 mm bleed, crop marks and embedded fonts; no website publishing.

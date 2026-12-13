@@ -70,6 +70,9 @@ export function slicePaths(slice, { cx, cy, rx, ry, depth }) {
     full: false,
     top: `M ${cx} ${cy} L ${start.x} ${start.y} A ${rx} ${ry} 0 ${largeArc} 1 ${end.x} ${end.y} Z`,
     side: `M ${start.x} ${start.y} A ${rx} ${ry} 0 ${largeArc} 1 ${end.x} ${end.y} L ${end.x} ${end.y + depth} A ${rx} ${ry} 0 ${largeArc} 0 ${start.x} ${start.y + depth} Z`,
+    startWall: `M ${cx} ${cy} L ${start.x} ${start.y} L ${start.x} ${start.y + depth} L ${cx} ${cy + depth} Z`,
+    endWall: `M ${cx} ${cy} L ${end.x} ${end.y} L ${end.x} ${end.y + depth} L ${cx} ${cy + depth} Z`,
+    bottomEdge: `M ${start.x} ${start.y + depth} A ${rx} ${ry} 0 ${largeArc} 1 ${end.x} ${end.y + depth}`,
   };
 }
 

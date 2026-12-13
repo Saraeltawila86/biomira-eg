@@ -50,6 +50,14 @@ describe("3D pie data", () => {
     }
   });
 
+  it("builds separate outer and radial faces for each wedge block", () => {
+    const [slice] = buildPieSlices([{ key: "A", label: "A", value: 35 }, { key: "B", label: "B", value: 65 }]);
+    const paths = slicePaths(slice, { cx: 200, cy: 150, rx: 100, ry: 60, depth: 24 });
+    expect(paths.startWall).toContain("150 L");
+    expect(paths.endWall).toContain("174");
+    expect(paths.bottomEdge).toContain("A 100 60");
+  });
+
   it("handles an empty data set and a single full pie", () => {
     expect(buildPieSlices([{ key: "A", label: "A", value: 0 }])).toEqual([]);
     const [slice] = buildPieSlices([{ key: "A", label: "A", value: 10 }]);

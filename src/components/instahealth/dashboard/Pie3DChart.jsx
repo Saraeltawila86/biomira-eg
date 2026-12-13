@@ -2,24 +2,29 @@ import { useState } from "react";
 import { buildPieSlices, ellipsePoint, layoutPieLabels, slicePaths } from "@/lib/pie3d";
 
 function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, countLabel }) {
-  const geometry = mobile
-    ? { cx: 150, cy: 102, rx: 91, ry: 50, depth: 15 }
-    : { cx: 230, cy: 164, rx: 105, ry: 61, depth: 19 };
   const leftCount = slices.filter(slice => Math.cos(slice.midAngle) < 0).length;
   const rightCount = slices.length - leftCount;
-  const height = mobile ? 215 : Math.max(370, 100 + Math.max(leftCount, rightCount) * 84);
-  const width = mobile ? 300 : 460;
-  const labels = mobile ? new Map() : layoutPieLabels(slices, {
+  const height = Math.max(mobile ? 360 : 350, 100 + Math.max(leftCount, rightCount) * 72);
+  const width = mobile ? 340 : 460;
+  const geometry = {
+    cx: width / 2,
+    cy: height / 2 - 12,
+    rx: mobile ? 70 : 105,
+    ry: mobile ? 42 : 61,
+    depth: mobile ? 19 : 22,
+  };
+  const labels = layoutPieLabels(slices, {
     cy: geometry.cy,
     ry: geometry.ry,
-    minY: 48,
-    maxY: height - 58,
-    gap: 84,
+    minY: 46,
+    maxY: height - 46,
+    gap: 72,
   });
+  const painterOrder = [...slices].sort((a, b) => Math.sin(a.midAngle) - Math.sin(b.midAngle));
 
   const offsetFor = slice => {
     const active = hovered === slice.key;
-    const pull = slice.largest ? 11 : active ? 4 : 0;
+    const pull = (slice.largest ? 12 : 2) + (active ? 4 : 0);
     return {
       x: Math.cos(slice.midAngle) * pull,
       y: Math.sin(slice.midAngle) * pull * 0.65 - (slice.largest ? 7 : 0) - (active ? 6 : 0),
@@ -50,22 +55,26 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
       role="group"
       aria-label={ariaLabel}
     >
-      {slices.map(slice => {
+      {painterOrder.map(slice => {
         const offset = offsetFor(slice);
-        const paths = slicePaths(slice, { ...geometry, depth: geometry.depth + (slice.largest ? 8 : 0) });
+        const paths = slicePaths(slice, { ...geometry, depth: geometry.depth + (slice.largest ? 10 : 0) });
         return (
-          <path
-            key={`side-${slice.key}`}
-            d={paths.side}
-            fill={`color-mix(in srgb, ${slice.color} 70%, black)`}
-            transform={`translate(${offset.x} ${offset.y})`}
-            pointerEvents="none"
-          />
+          <g key={`block-${slice.key}`} transform={`translate(${offset.x} ${offset.y})`} pointerEvents="none">
+            <path d={paths.startWall} fill={`color-mix(in srgb, ${slice.color} 56%, black)`} />
+            <path d={paths.endWall} fill={`color-mix(in srgb, ${slice.color} 76%, black)`} />
+            <path d={paths.side} fill={`color-mix(in srgb, ${slice.color} 65%, black)`} />
+            <path
+              d={paths.bottomEdge}
+              fill="none"
+              stroke={`color-mix(in srgb, ${slice.color} 48%, black)`}
+              strokeWidth="1.1"
+            />
+          </g>
         );
       })}
       {slices.map(slice => {
         const offset = offsetFor(slice);
-        const paths = slicePaths(slice, { ...geometry, depth: geometry.depth + (slice.largest ? 8 : 0) });
+        const paths = slicePaths(slice, { ...geometry, depth: geometry.depth + (slice.largest ? 10 : 0) });
         const dot = ellipsePoint(geometry.cx, geometry.cy, geometry.rx * 0.6, geometry.ry * 0.6, slice.midAngle);
         return (
           <g
@@ -76,8 +85,8 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
             <path
               d={paths.top}
               fill={slice.color}
-              stroke={slice.color}
-              strokeWidth="0.7"
+              stroke={`color-mix(in srgb, ${slice.color} 88%, black)`}
+              strokeWidth="0.8"
               {...interactionProps(slice)}
             >
               <title>{`${slice.label}: ${slice.value} (${slice.percentage}%)`}</title>
@@ -93,7 +102,7 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
           </g>
         );
       })}
-      {!mobile && slices.map(slice => {
+      {slices.map(slice => {
         const label = labels.get(slice.key);
         if (!label) return null;
         const offset = offsetFor(slice);
@@ -101,10 +110,10 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
         dot.x += offset.x;
         dot.y += offset.y;
         const right = label.side === "right";
-        const elbowX = right ? 350 : 110;
-        const centerX = right ? 395 : 65;
-        const lineStart = right ? 335 : 5;
-        const lineEnd = right ? 455 : 125;
+        const elbowX = mobile ? (right ? 245 : 95) : (right ? 350 : 110);
+        const centerX = mobile ? (right ? 290 : 50) : (right ? 395 : 65);
+        const lineStart = mobile ? (right ? 240 : 0) : (right ? 335 : 5);
+        const lineEnd = mobile ? (right ? 340 : 100) : (right ? 455 : 125);
         return (
           <g key={`label-${slice.key}`} {...interactionProps(slice)}>
             <path
@@ -115,14 +124,11 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
               vectorEffect="non-scaling-stroke"
             />
             <line x1={lineStart} x2={lineEnd} y1={label.y} y2={label.y} stroke={slice.color} strokeWidth="1.5" />
-            <text x={centerX} y={label.y - 15} textAnchor="middle" fill="var(--heading)" fontSize="27" fontWeight="600">
-              {slice.percentage}<tspan fontSize="13" dx="2">%</tspan>
+            <text x={centerX} y={label.y - 13} textAnchor="middle" fill="var(--heading)" fontSize={mobile ? 22 : 25} fontWeight="600">
+              {slice.value}<tspan fontSize={mobile ? 9 : 11} dx="3">{countLabel}</tspan>
             </text>
-            <text x={centerX} y={label.y + 19} textAnchor="middle" fill="var(--heading)" fontSize="12">
+            <text x={centerX} y={label.y + 18} textAnchor="middle" fill="var(--heading)" fontSize={mobile ? 10.5 : 12}>
               {slice.label}
-            </text>
-            <text x={centerX} y={label.y + 34} textAnchor="middle" fill="var(--muted-foreground)" fontSize="10">
-              {slice.value} {countLabel}
             </text>
           </g>
         );
