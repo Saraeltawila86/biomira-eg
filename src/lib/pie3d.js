@@ -41,7 +41,7 @@ export function buildPieSlices(entries, colorTokens = PIE_COLOR_TOKENS) {
     angle = endAngle;
     return {
       ...entry,
-      color: colorTokens[index % colorTokens.length],
+      color: entry.color || colorTokens[index % colorTokens.length],
       percentage: percentages[index],
       startAngle,
       endAngle,

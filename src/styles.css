@@ -108,6 +108,10 @@
   --chart-pie-pink: #B64F82;
   --chart-pie-slate: #64748B;
   --chart-pie-lime: #809B32;
+  --chart-status-optimal: #059669;
+  --chart-status-slightly-outside: #EAB308;
+  --chart-status-needs-attention: #EF4444;
+  --chart-status-not-tested: #94A3B8;
   --navy: oklch(0.351 0.090 251.1);
   --heading: #000000;
   --category-label: var(--heading);

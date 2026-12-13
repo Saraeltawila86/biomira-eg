@@ -3,6 +3,12 @@ import { buildPieSlices } from "@/lib/pie3d";
 import Pie3DChart from "./Pie3DChart";
 
 const STATUS_KEYS = ["OPTIMAL", "SLIGHTLY_OUTSIDE", "NEEDS_ATTENTION", "NOT_TESTED"];
+const STATUS_COLOR_TOKENS = {
+  OPTIMAL: "var(--chart-status-optimal)",
+  SLIGHTLY_OUTSIDE: "var(--chart-status-slightly-outside)",
+  NEEDS_ATTENTION: "var(--chart-status-needs-attention)",
+  NOT_TESTED: "var(--chart-status-not-tested)",
+};
 
 export default function HealthScoreCard({ counts, total, onStatusClick }) {
   const { t } = useI18n();
@@ -10,6 +16,7 @@ export default function HealthScoreCard({ counts, total, onStatusClick }) {
     key,
     label: t(`status.${key}`),
     value: counts?.[key] || 0,
+    color: STATUS_COLOR_TOKENS[key],
   }));
   const slices = buildPieSlices(entries);
   const sliceByKey = Object.fromEntries(slices.map(slice => [slice.key, slice]));
@@ -27,6 +34,7 @@ export default function HealthScoreCard({ counts, total, onStatusClick }) {
             onSelect={onStatusClick}
             emptyLabel={t("dash.noChartData")}
             loadingLabel={t("dash.loadingChart")}
+            countLabel={t("dash.markersShort")}
             ariaLabel={t("dash.healthScore")}
           />
         </div>

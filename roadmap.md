@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Restored the old donut's fixed status colors on the 3D pie and added live marker counts to each desktop line label; browser color/label checks passed.
 - [x] Replaced only the Dashboard health-score donut with a responsive custom-SVG 3D pie; preserved live counts, title, card and status navigation. 137 tests and browser hover/filter/mobile checks passed.
 - [x] Created and visually verified a two-page, double-sided A4 landscape bi-fold Biomira brochure PDF in Files with 3 mm bleed, crop marks and embedded fonts; no website publishing.
 - [x] Replaced same-day duplicate handling with optional local test time/time-of-day and context tags across extraction, entry/review, inline duplicate resolution, latest-result ordering, charts, calendar/reports, AI history/stale fingerprints and full-data export; existing data preserved. 132 tests and clean build passed; manual-entry EN/AR RTL and context choices browser-checked without saving. Live report extraction, same-day saves/deletion and fresh AI generation were not exercised.

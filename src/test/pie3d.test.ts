@@ -20,6 +20,16 @@ describe("3D pie data", () => {
     expect(slices.reduce((sum: number, slice: { percentage: number }) => sum + slice.percentage, 0)).toBe(100);
   });
 
+  it("keeps status colors tied to their categories, not slice size", () => {
+    const slices = buildPieSlices([
+      { key: "OPTIMAL", label: "Normal", value: 2, color: "var(--chart-status-optimal)" },
+      { key: "NEEDS_ATTENTION", label: "Needs Attention", value: 8, color: "var(--chart-status-needs-attention)" },
+    ]);
+    expect(slices[0].key).toBe("NEEDS_ATTENTION");
+    expect(slices[0].color).toBe("var(--chart-status-needs-attention)");
+    expect(slices[1].color).toBe("var(--chart-status-optimal)");
+  });
+
   it("rounds awkward live percentages to exactly 100", () => {
     expect(roundedPercentages([1, 1, 1])).toEqual([34, 33, 33]);
   });

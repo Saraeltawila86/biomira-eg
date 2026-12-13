@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { buildPieSlices, ellipsePoint, layoutPieLabels, slicePaths } from "@/lib/pie3d";
 
-function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel }) {
+function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, countLabel }) {
   const geometry = mobile
     ? { cx: 150, cy: 102, rx: 91, ry: 50, depth: 15 }
     : { cx: 230, cy: 164, rx: 105, ry: 61, depth: 19 };
   const leftCount = slices.filter(slice => Math.cos(slice.midAngle) < 0).length;
   const rightCount = slices.length - leftCount;
-  const height = mobile ? 215 : Math.max(340, 100 + Math.max(leftCount, rightCount) * 72);
+  const height = mobile ? 215 : Math.max(370, 100 + Math.max(leftCount, rightCount) * 84);
   const width = mobile ? 300 : 460;
   const labels = mobile ? new Map() : layoutPieLabels(slices, {
     cy: geometry.cy,
     ry: geometry.ry,
     minY: 48,
-    maxY: height - 52,
+    maxY: height - 58,
+    gap: 84,
   });
 
   const offsetFor = slice => {
@@ -120,6 +121,9 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel }
             <text x={centerX} y={label.y + 19} textAnchor="middle" fill="var(--heading)" fontSize="12">
               {slice.label}
             </text>
+            <text x={centerX} y={label.y + 34} textAnchor="middle" fill="var(--muted-foreground)" fontSize="10">
+              {slice.value} {countLabel}
+            </text>
           </g>
         );
       })}
@@ -127,15 +131,15 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel }
   );
 }
 
-export default function Pie3DChart({ data, onSelect, emptyLabel, loadingLabel, loading = false, ariaLabel }) {
+export default function Pie3DChart({ data, onSelect, emptyLabel, loadingLabel, countLabel, loading = false, ariaLabel }) {
   const [hovered, setHovered] = useState(null);
   const slices = buildPieSlices(data);
   if (loading) return <div className="h-52 grid place-items-center text-sm text-muted-foreground" role="status">{loadingLabel}</div>;
   if (!slices.length) return <div className="h-52 grid place-items-center text-sm text-muted-foreground">{emptyLabel}</div>;
   return (
     <div className="w-full min-w-0">
-      <PieGraphic slices={slices} mobile hovered={hovered} setHovered={setHovered} onSelect={onSelect} ariaLabel={ariaLabel} />
-      <PieGraphic slices={slices} mobile={false} hovered={hovered} setHovered={setHovered} onSelect={onSelect} ariaLabel={ariaLabel} />
+      <PieGraphic slices={slices} mobile hovered={hovered} setHovered={setHovered} onSelect={onSelect} ariaLabel={ariaLabel} countLabel={countLabel} />
+      <PieGraphic slices={slices} mobile={false} hovered={hovered} setHovered={setHovered} onSelect={onSelect} ariaLabel={ariaLabel} countLabel={countLabel} />
     </div>
   );
 }
