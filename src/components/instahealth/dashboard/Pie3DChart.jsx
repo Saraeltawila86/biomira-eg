@@ -96,7 +96,7 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
               cy={dot.y}
               rx={mobile ? 2.6 : 3.2}
               ry={mobile ? 1.6 : 1.9}
-              fill="var(--heading)"
+              fill="var(--foreground)"
               pointerEvents="none"
             />
           </g>
@@ -119,11 +119,11 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
             <path
               d={`M ${dot.x} ${dot.y} L ${elbowX} ${dot.y} L ${elbowX} ${label.y} L ${centerX} ${label.y}`}
               fill="none"
-              stroke={slice.color}
+              stroke="var(--heading)"
               strokeWidth="1.2"
               vectorEffect="non-scaling-stroke"
             />
-            <line x1={lineStart} x2={lineEnd} y1={label.y} y2={label.y} stroke={slice.color} strokeWidth="1.5" />
+            <line x1={lineStart} x2={lineEnd} y1={label.y} y2={label.y} stroke="var(--heading)" strokeWidth="1.5" />
             <text x={centerX} y={label.y - 13} textAnchor="middle" fill="var(--heading)" fontSize={mobile ? 22 : 25} fontWeight="600">
               {slice.value}<tspan fontSize={mobile ? 9 : 11} dx="3">{countLabel}</tspan>
             </text>
