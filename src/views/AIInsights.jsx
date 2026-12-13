@@ -41,6 +41,7 @@ import GeneratedAt from "@/components/instahealth/insights/GeneratedAt";
 import { fill, useNumberFormat } from "@/components/instahealth/insights/insightFormat";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
+import { englishInsightMarkerNames } from "@/lib/insightMarkerNames";
 
 export default function AIInsights() {
   const { t, lang, formatDate } = useI18n();
@@ -151,11 +152,11 @@ export default function AIInsights() {
     }
   };
 
-  const narrative = payload?.narrative || {};
+  const narrative = englishInsightMarkerNames(payload?.narrative || {}, catalogueRows.map(marker => ({ id: marker.id, name: marker.name, nameAr: marker.name_ar })));
   const languageMismatch = Boolean(payload?.lang && payload.lang !== lang);
   const displayMarker = (entry) => {
     const marker = catalogueRows.find((item) => item.id === entry.markerId) || matchMarker(entry.marker, markerIndex);
-    return lang === "ar" ? marker?.name_ar || entry.markerAr || entry.marker : entry.marker;
+    return marker?.name || entry.marker;
   };
   const education = (narrative.education || []).map((entry) => ({
     ...groupOfMarker(entry.markerId, entry.marker),

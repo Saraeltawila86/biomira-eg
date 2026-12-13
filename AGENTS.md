@@ -55,3 +55,5 @@ use the editor.
 - Members' health rows (results, reminders, retest items) are owner-only under RLS with no admin read; admin screens get counts/status only, so admins can never open lab values or report files.
 - Account deletion is a 14-day grace record in `account_deletions`, purged by the daily `/api/public/jobs/privacy-retention` cron; signing in during the grace period cancels it.
 - Scheduled-test status (Upcoming/Tested/Missed), report-dot grouping and month swipe live in `src/lib/scheduleStatus.js` and are computed in code from dates and saved results, so Calendar, Dashboard and reminders always agree without AI.
+
+- AI insight prose follows the selected language while catalogue marker names remain English; use the shared insightMarkerNames helper for generated and cached displays to preserve names without rewriting stored records.

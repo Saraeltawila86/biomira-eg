@@ -1,6 +1,7 @@
 // Educational insight prompts. Every value, limit, date, status, count, trend
 // and retest interval is computed by the app before Gemini writes prose.
 import { invokeLLM } from "./ai.server";
+import { englishInsightMarkerNames } from "../insightMarkerNames";
 import { insightHasWrongLanguage, validCollectiveNarrative, validMarkerNarrative } from "./insightValidation";
 
 type Usage = { input_tokens?: number; output_tokens?: number; total_tokens?: number };
@@ -14,7 +15,7 @@ async function insightRequest(options: any, language: string, valid: (value: any
   // A wrong-language answer gets exactly one automatic correction attempt.
   response = await invokeLLM<any>({
     ...options,
-    prompt: `${options.prompt}\n\nYour previous answer used the wrong language. Rewrite it now ONLY in ${language === "ar" ? "Modern Standard Arabic" : "English"}, preserving the same JSON fields and all supplied facts.`,
+    prompt: `${options.prompt}\n\nYour previous answer used the wrong language. Rewrite the explanations in ${language === "ar" ? "Modern Standard Arabic" : "English"}, but keep all marker names in English, preserving the same JSON fields and all supplied facts.`,
     onUsage: hooks.onUsage,
   });
   if (!valid(response)) throw new Error("The AI service returned an incomplete answer. Please retry.");
@@ -26,30 +27,31 @@ export async function healthInsights(body: any, hooks: Hooks = {}) {
   const { markerName, markerNameAr, markerGroup, markerUnit, optimalLower, optimalUpper, referenceLabel, results, language, history } = body;
   const isAr = language === "ar";
   const langDirective = isAr
-    ? "Respond ONLY in Modern Standard Arabic with simple wording. Use the supplied Arabic catalogue marker name. Keep values and units readable, for example 12.5 g/dL."
+    ? "Respond in Modern Standard Arabic with simple wording, but ALWAYS keep marker names exactly in English as supplied. Never translate marker names. Keep values and units readable, for example 12.5 g/dL."
     : "Respond ONLY in English. Keep values and units readable, for example 12.5 g/dL.";
   const prompt = `You are a wellness information assistant, NOT a doctor.
 ${langDirective}
-Marker: ${isAr ? markerNameAr || markerName : markerName}${markerGroup ? ` (${markerGroup})` : ""}
+Marker: ${markerName}${markerGroup ? ` (${markerGroup})` : ""}
 Unit: ${markerUnit}
 App limits: lower ${optimalLower ?? "none"}, upper ${optimalUpper ?? "none"}. Printed reference context: ${referenceLabel || "not printed"}.
 All saved results: ${JSON.stringify(results)}
 App-computed history: ${JSON.stringify(history || null)}
 
 Never diagnose or name a specific disease or condition as the likely cause. Never recommend, name or dose any medicine, supplement or treatment. Use ONLY the real saved data and app-calculated limits, statuses and history. Never invent values or re-classify results. Do not use the lab's own comment text. Results on the same day with different confirmed times or time-of-day choices are separate measurements. Describe day-to-day or within-day variation only as an observation and never judge which measurement is correct. Use each supplied test_time, time_of_day and context_tag; never invent missing times. Return 3-4 short bullets covering a statistical summary, general healthy lifestyle information and next actions. For Needs attention, recommend seeing a doctor promptly. Return JSON with an "insights" array of strings.`;
-  return insightRequest({
+  const response = await insightRequest({
     prompt,
     schemaName: "marker_insights",
     maxTokens: 1400,
     response_json_schema: { type: "object", properties: { insights: { type: "array", items: { type: "string" } } }, required: ["insights"] }
   }, isAr ? "ar" : "en", validMarkerNarrative, hooks);
+  return englishInsightMarkerNames(response, [{ name: markerName, nameAr: markerNameAr }]);
 }
 
 export async function collectiveInsights(body: any, hooks: Hooks = {}) {
   const { language, stats, keyFindings, trends, dataQuality, markers, patient, history, relatedPatterns, monitoring } = body || {};
   const isAr = language === "ar";
   const langDirective = isAr
-    ? "Respond ONLY in the selected language: Modern Standard Arabic. Use simple wording, use each supplied Arabic catalogue marker name (markerAr), and keep values and units readable (for example 12.5 g/dL)."
+    ? "Respond in Modern Standard Arabic with simple wording, but ALWAYS keep every marker name in English using name or marker from the supplied catalogue. Never use nameAr or markerAr in output. This applies to marker fields AND names within every explanation, question and summary. Keep values and units readable (for example 12.5 g/dL)."
     : "Respond ONLY in the selected language: English. Keep values and units readable (for example 12.5 g/dL).";
   const prompt = `You write educational health information using ONLY app-computed data. You are not a doctor and this is not medical advice.
 ${langDirective}
@@ -90,7 +92,7 @@ Keep every explanation, factor, summary and note brief: one or two short sentenc
 Return only the JSON object described by the schema.`;
 
   const entry = (extra: any) => ({ type: "object", properties: { markerId: { type: "string" }, marker: { type: "string" }, ...extra.properties }, required: ["markerId", "marker", ...(extra.required || [])] });
-  return insightRequest({
+  const response = await insightRequest({
     prompt,
     schemaName: "collective_insights_rich",
     maxTokens: 16000,
@@ -111,4 +113,5 @@ Return only the JSON object described by the schema.`;
       required: ["overview", "education", "factors", "lifestyle", "history", "relatedMarkers", "questions", "followUp", "monitorNext", "dataQualityNotes"]
     }
   }, isAr ? "ar" : "en", validCollectiveNarrative, hooks);
+  return englishInsightMarkerNames(response, [...(markers || []), ...(keyFindings || []), ...(history || [])]);
 }

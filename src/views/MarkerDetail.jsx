@@ -31,6 +31,7 @@ export default function MarkerDetail() {
   const [loading, setLoading] = useState(true);
   const [insights, setInsights] = useState(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const fileInputRef = useRef(null);
@@ -73,6 +74,7 @@ export default function MarkerDetail() {
     let cancelled = false;
     (async () => {
       setInsightsLoading(true);
+      setInsightsError(false);
       try {
         const { insights: data, record, stale, languageMismatch } = await loadOrGenerateMarkerInsights(marker, results, { lang });
         if (cancelled) return;
@@ -80,7 +82,7 @@ export default function MarkerDetail() {
         setInsightRecord(record);
         setInsightNotice(languageMismatch ? "language" : stale ? "stale" : "");
       } catch {
-        if (!cancelled) setInsights(null);
+        if (!cancelled) { setInsights(null); setInsightsError(true); }
       } finally {
         if (!cancelled) setInsightsLoading(false);
       }
@@ -91,12 +93,14 @@ export default function MarkerDetail() {
   const handleRegenerate = async () => {
     if (!marker || results.length === 0) return;
     setInsightsLoading(true);
+    setInsightsError(false);
     try {
       const { insights: data, record } = await loadOrGenerateMarkerInsights(marker, results, { force: true, lang });
       setInsights(data);
       setInsightRecord(record);
       setInsightNotice("");
     } catch {
+      setInsightsError(true);
     } finally {
       setInsightsLoading(false);
     }
@@ -257,7 +261,7 @@ export default function MarkerDetail() {
               </div>
               <button onClick={handleRegenerate} disabled={insightsLoading} className="flex items-center gap-1 text-xs font-medium text-primary disabled:opacity-50">
                 <RefreshCw className={`w-3.5 h-3.5 ${insightsLoading ? "animate-spin" : ""}`} />
-                {t("insights.regenerate")}
+                {t(insights ? "insights.regenerate" : "detail.generateInsights")}
               </button>
             </div>
             {insightNotice && !insightsLoading && (
@@ -269,6 +273,9 @@ export default function MarkerDetail() {
                     })
                   : t("insights.changed")}
               </div>
+            )}
+            {insightsError && !insightsLoading && (
+              <p role="alert" className="mb-2 text-sm text-destructive">{t("detail.noInsights")}</p>
             )}
             {insightsLoading ? (
               <div className="flex items-center gap-2 text-sm text-slate-500">
@@ -283,7 +290,7 @@ export default function MarkerDetail() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-400">{t("detail.noInsights")}</p>
+              !insightsError && <p className="text-sm text-slate-400">{t("detail.insightsNotGenerated")}</p>
             )}
             {insights && !insightsLoading && <AIDisclaimer className="mt-3" />}
             {insightRecord?.updated_date && !insightsLoading && insights && (

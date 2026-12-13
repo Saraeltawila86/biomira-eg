@@ -21,6 +21,11 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
     gap: 72,
   });
   const painterOrder = [...slices].sort((a, b) => Math.sin(a.midAngle) - Math.sin(b.midAngle));
+  // Trim unused bottom canvas, not the slice/label geometry or card layout.
+  const contentBottom = Math.max(
+    geometry.cy + geometry.ry + geometry.depth + 30,
+    ...[...labels.values()].map(label => label.y + 24),
+  );
 
   const offsetFor = slice => {
     const active = hovered === slice.key;
@@ -50,7 +55,7 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
 
   return (
     <svg
-      viewBox={`0 0 ${width} ${height}`}
+      viewBox={`0 0 ${width} ${Math.ceil(contentBottom)}`}
       className={mobile ? "w-full h-auto sm:hidden" : "hidden sm:block w-full h-auto"}
       role="group"
       aria-label={ariaLabel}

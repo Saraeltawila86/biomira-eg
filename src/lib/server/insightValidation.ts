@@ -1,7 +1,9 @@
 function stringsIn(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap(stringsIn);
-  if (value && typeof value === "object") return Object.values(value).flatMap(stringsIn);
+  if (value && typeof value === "object") return Object.entries(value)
+    .filter(([key]) => !["marker", "markerId", "markerAr", "name", "nameAr", "category", "direction"].includes(key))
+    .flatMap(([, entry]) => stringsIn(entry));
   return [];
 }
 

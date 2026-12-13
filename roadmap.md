@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Corrected marker insights empty/error states and retry behavior; kept English marker names in Arabic generated/cached AI text; compacted pie-to-legend canvas. Real English/Arabic marker generation, simulated empty/error UI, desktop/mobile spacing verified; 144 tests passed. Collective AI paths code-reviewed, not freshly generated.
 - [x] Made the pie wedges read as extruded 3D blocks with outer/radial faces, added count-only line labels on mobile and desktop, and removed percentages from those labels; desktop/mobile browser checks passed.
 - [x] Restored the old donut's fixed status colors on the 3D pie and added live marker counts to each desktop line label; browser color/label checks passed.
 - [x] Replaced only the Dashboard health-score donut with a responsive custom-SVG 3D pie; preserved live counts, title, card and status navigation. 137 tests and browser hover/filter/mobile checks passed.

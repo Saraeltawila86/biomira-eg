@@ -9,6 +9,7 @@ import { loadRetestRules } from "./retestClient";
 import { dateOf, daysBetweenISO, suggestRetestWindow, todayISO } from "./retest";
 import { loadAllSavedResults } from "./resultHistory";
 import { compareResultsChronologically } from "./resultTime";
+import { englishInsightMarkerNames } from "./insightMarkerNames";
 export { loadAllSavedResults } from "./resultHistory";
 
 const LOCALES = { en: enUS, ar };
@@ -60,11 +61,12 @@ async function saveInsight(existing, scope, markerId, fingerprint, payload, extr
 /** Marker pages load saved prose only. Generation happens after a save or on Refresh. */
 export async function loadOrGenerateMarkerInsights(marker, results, { force = false, lang = "en" } = {}) {
   const fingerprint = computeMarkerFingerprint(marker, results, lang);
+  const displayInsights = (payload) => englishInsightMarkerNames(payload?.insights || null, [{ name: marker.name, nameAr: marker.name_ar }]);
   if (!force) {
     const cached = await getCached("marker", marker.id, lang);
-    if (cached) return { insights: cached.payload?.insights || null, record: cached, fromCache: true, stale: cached.input_fingerprint !== fingerprint };
+    if (cached) return { insights: displayInsights(cached.payload), record: cached, fromCache: true, stale: cached.input_fingerprint !== fingerprint };
     const otherLanguage = await getCached("marker", marker.id);
-    if (otherLanguage) return { insights: otherLanguage.payload?.insights || null, record: otherLanguage, fromCache: true, languageMismatch: true };
+    if (otherLanguage) return { insights: displayInsights(otherLanguage.payload), record: otherLanguage, fromCache: true, languageMismatch: true };
     return { insights: null, record: null, fromCache: true };
   }
 
@@ -87,9 +89,12 @@ export async function loadOrGenerateMarkerInsights(marker, results, { force = fa
     })
   });
   const payload = res.data;
+  if (!payload || !Array.isArray(payload.insights) || !payload.insights.length || payload.error) {
+    throw new Error("Insight generation failed. Please retry.");
+  }
   const existing = await getCached("marker", marker.id, lang);
   const record = await saveInsight(existing, "marker", marker.id, fingerprint, payload, { generated_at: new Date().toISOString(), language: lang });
-  return { insights: payload?.insights || null, record, fromCache: false };
+  return { insights: displayInsights(payload), record, fromCache: false };
 }
 
 export async function getCollectiveInsight(lang = null) {
