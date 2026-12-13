@@ -98,6 +98,16 @@
   --chart-3: oklch(0.581 0.168 302.2);
   --chart-4: oklch(0.351 0.090 251.1);
   --chart-5: oklch(0.813 0.130 186.6);
+  --chart-pie-teal: #0C9196;
+  --chart-pie-navy: #2B4566;
+  --chart-pie-orange: #FD9712;
+  --chart-pie-blue: #0965B3;
+  --chart-pie-red: #F42A0C;
+  --chart-pie-violet: #7452B8;
+  --chart-pie-green: #4C8B57;
+  --chart-pie-pink: #B64F82;
+  --chart-pie-slate: #64748B;
+  --chart-pie-lime: #809B32;
   --navy: oklch(0.351 0.090 251.1);
   --heading: #000000;
   --category-label: var(--heading);
