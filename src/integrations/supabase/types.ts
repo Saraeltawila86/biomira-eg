@@ -961,6 +961,7 @@ export type Database = {
           attachment_url: string | null
           category: string | null
           category_used: string | null
+          context_tag: string | null
           created_by: string | null
           created_by_id: string | null
           created_date: string
@@ -989,7 +990,9 @@ export type Database = {
           subcategory: string | null
           subtitle: string | null
           test_date: string
+          test_time: string | null
           tier_label: string | null
+          time_of_day: string
           uncertain: boolean | null
           unit: string
           unit_note: string | null
@@ -1002,6 +1005,7 @@ export type Database = {
           attachment_url?: string | null
           category?: string | null
           category_used?: string | null
+          context_tag?: string | null
           created_by?: string | null
           created_by_id?: string | null
           created_date?: string
@@ -1030,7 +1034,9 @@ export type Database = {
           subcategory?: string | null
           subtitle?: string | null
           test_date: string
+          test_time?: string | null
           tier_label?: string | null
+          time_of_day?: string
           uncertain?: boolean | null
           unit: string
           unit_note?: string | null
@@ -1042,6 +1048,7 @@ export type Database = {
           attachment_url?: string | null
           category?: string | null
           category_used?: string | null
+          context_tag?: string | null
           created_by?: string | null
           created_by_id?: string | null
           created_date?: string
@@ -1070,7 +1077,9 @@ export type Database = {
           subcategory?: string | null
           subtitle?: string | null
           test_date?: string
+          test_time?: string | null
           tier_label?: string | null
+          time_of_day?: string
           uncertain?: boolean | null
           unit?: string
           unit_note?: string | null

@@ -6,6 +6,7 @@ import { CATEGORY_TREE, OTHER_CATEGORY, categoryInfo, categoryLabel, subcategory
 import { calculateStatusFromLimits } from "@/lib/referenceRange";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
+import ResultTimeFields from "@/components/ResultTimeFields";
 
 const numOrNull = (v) => (v === "" || v == null || !isFinite(Number(v)) ? null : Number(v));
 
@@ -162,6 +163,10 @@ export default function ScanReviewItem({ result, errors = {}, onChange, onRemove
           />
           {errors.unit && <span className="text-[10px] text-rose-500">{t(errors.unit)}</span>}
         </label>
+      </div>
+
+      <div className="mt-3">
+        <ResultTimeFields result={result} onChange={onChange} />
       </div>
 
       <div className="flex items-center gap-2 mt-3">

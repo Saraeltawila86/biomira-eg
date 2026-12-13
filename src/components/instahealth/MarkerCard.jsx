@@ -7,6 +7,7 @@ import { STATUS_DOT } from "@/lib/healthUtils";
 import { referenceDisplay } from "@/lib/referenceRange";
 import { useI18n } from "@/lib/i18n";
 import CategoryBadge from "./CategoryBadge";
+import ResultMeta from "@/components/ResultMeta";
 
 const SPARK_COLORS = {
   OPTIMAL: "#10b981",
@@ -86,6 +87,7 @@ export default function MarkerCard({
         ) : (
           <p className="text-xs text-slate-400 mt-1">{t("detail.noResults")}</p>
         )}
+        {latestResult && <ResultMeta result={latestResult} className="mt-1 text-[10px] text-slate-400" />}
       </div>
       <div className="flex flex-col items-end gap-1.5">
         {sparkValues.length >= 2 && <MiniSparkline values={sparkValues} color={SPARK_COLORS[status]} />}

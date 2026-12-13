@@ -27,6 +27,7 @@ import PlanRetestSheet from "@/components/instahealth/PlanRetestSheet";
 import { dateOf, retestChipState, retestConfigFromRow, suggestRetestWindow } from "@/lib/retest";
 import { invalidateRetestRules, loadRetestPackages, loadRetestRules, markOverduePackages, scheduledPackages } from "@/lib/retestClient";
 import { sortPriorityMarkers } from "@/lib/priorityFocus";
+import { compareResultsChronologically } from "@/lib/resultTime";
 
 const STATUS_ORDER = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 1, NEEDS_ATTENTION: 2, NOT_TESTED: 3 };
 
@@ -224,12 +225,12 @@ export default function Dashboard() {
   for (const r of results) {
     const m = markerForResult(r);
     if (!m) continue;
-    if (!recentByMarker[m.id] || new Date(r.test_date) > new Date(recentByMarker[m.id].test_date)) {
+    if (!recentByMarker[m.id] || compareResultsChronologically(r, recentByMarker[m.id]) > 0) {
       recentByMarker[m.id] = r;
     }
   }
   const recentResults = Object.values(recentByMarker)
-    .sort((a, b) => new Date(b.test_date) - new Date(a.test_date))
+    .sort((a, b) => compareResultsChronologically(b, a))
     .slice(0, 6)
     .map(r => {
       const marker = markerForResult(r);

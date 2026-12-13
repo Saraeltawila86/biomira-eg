@@ -8,6 +8,7 @@ import { catalogueMarkers, catalogueUnits, groupLabel, groupPathLabel, unitLabel
 import { loadRetestRules } from "./retestClient";
 import { dateOf, daysBetweenISO, suggestRetestWindow, todayISO } from "./retest";
 import { loadAllSavedResults } from "./resultHistory";
+import { compareResultsChronologically } from "./resultTime";
 export { loadAllSavedResults } from "./resultHistory";
 
 const LOCALES = { en: enUS, ar };
@@ -19,10 +20,10 @@ function hashString(str) {
   return h.toString(36);
 }
 
-const resultFingerprint = (r) => `${r.id}|${r.value}|${r.test_date}|${r.status}|${r.unit}|${r.marker_name}|${r.lower_limit}|${r.upper_limit}|${r.reference_label}|${r.uncertain}|${r.printed_unit}`;
+const resultFingerprint = (r) => `${r.id}|${r.value}|${r.test_date}|${r.test_time || ""}|${r.time_of_day || "not_specified"}|${r.context_tag || ""}|${r.status}|${r.unit}|${r.marker_name}|${r.lower_limit}|${r.upper_limit}|${r.reference_label}|${r.uncertain}|${r.printed_unit}`;
 
 export function computeMarkerFingerprint(marker, results, lang = "en") {
-  const sorted = [...results].sort((a, b) => (a.test_date || "").localeCompare(b.test_date || "") || (a.id || "").localeCompare(b.id || ""));
+  const sorted = [...results].sort(compareResultsChronologically);
   return hashString(JSON.stringify({
     l: lang,
     m: `${marker.optimal_lower}|${marker.optimal_upper}|${marker.unit}|${marker.category}|${marker.subcategory || ""}|${marker.name_ar || ""}`,
@@ -32,7 +33,7 @@ export function computeMarkerFingerprint(marker, results, lang = "en") {
 
 export function computeCollectiveFingerprint(allMarkers, results, lang = "en", profile = null) {
   const sm = catalogueMarkers(allMarkers).sort((a, b) => (a.id || "").localeCompare(b.id || ""));
-  const sr = [...results].sort((a, b) => (a.test_date || "").localeCompare(b.test_date || "") || (a.id || "").localeCompare(b.id || ""));
+  const sr = [...results].sort(compareResultsChronologically);
   return hashString(JSON.stringify({
     l: lang,
     p: profile ? `${profile.date_of_birth || ""}|${profile.gender || ""}` : "",
@@ -67,7 +68,7 @@ export async function loadOrGenerateMarkerInsights(marker, results, { force = fa
     return { insights: null, record: null, fromCache: true };
   }
 
-  const chronological = [...results].sort((a, b) => String(a.test_date || "").localeCompare(String(b.test_date || "")));
+  const chronological = [...results].sort(compareResultsChronologically);
   const newest = chronological[chronological.length - 1];
   const newestLimits = resolveLimits(newest, marker);
   const res = await api.functions.invoke("generateHealthInsights", {
@@ -82,7 +83,7 @@ export async function loadOrGenerateMarkerInsights(marker, results, { force = fa
     history: markerHistoryAnalysis(marker, chronological),
     results: chronological.map(r => {
       const limits = resolveLimits(r, marker);
-      return { test_date: r.test_date, value: r.value, unit: r.unit, status: statusForResult(r, marker), lowerLimit: limits.lowerLimit, upperLimit: limits.upperLimit, referenceLabel: limits.referenceLabel };
+      return { test_date: r.test_date, test_time: r.test_time || null, time_of_day: r.time_of_day || "not_specified", context_tag: r.context_tag || null, value: r.value, unit: r.unit, status: statusForResult(r, marker), lowerLimit: limits.lowerLimit, upperLimit: limits.upperLimit, referenceLabel: limits.referenceLabel };
     })
   });
   const payload = res.data;

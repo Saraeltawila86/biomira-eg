@@ -2,6 +2,7 @@ import { useNavigate } from "@/lib/router";
 import MiniSparkline from "@/components/instahealth/MiniSparkline";
 import { useI18n } from "@/lib/i18n";
 import CategoryBadge from "@/components/instahealth/CategoryBadge";
+import ResultMeta from "@/components/ResultMeta";
 
 const STATUS_COLORS = {
   OPTIMAL: "#059669",
@@ -33,6 +34,7 @@ export default function RecentChanges({ items }) {
                 <span className="text-lg font-bold text-slate-900">{result?.value ?? "—"}</span>
                 {result?.unit && <span className="text-[10px] text-slate-400">{result.unit}</span>}
               </div>
+              <ResultMeta result={result} className="mt-1 text-[9px] text-slate-400" />
               <div className="flex items-center gap-1 mt-1">
                 <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[status] }} />
                 <span className="text-[10px] text-slate-500">{trend}</span>

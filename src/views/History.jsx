@@ -22,6 +22,7 @@ import { fillText } from "@/lib/i18nCatalogue";
 import { openAttachment } from "@/lib/attachment";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
+import ResultMeta from "@/components/ResultMeta";
 
 export default function History() {
   const navigate = useNavigate();
@@ -256,7 +257,7 @@ export default function History() {
                                       {fillText(t("scan.asPrinted"), { value: r.printed_value ?? r.value, unit: r.printed_unit })}
                                     </p>
                                   )}
-                                  <p className="text-xs text-slate-400">{formatDate(r.test_date, { month: "short", day: "numeric", year: "numeric" })}</p>
+                                  <ResultMeta result={r} className="text-xs text-slate-400" />
                                   <p className="text-xs text-slate-400 mt-0.5">Ref: {referenceDisplay(r, m)} {r.unit || m.unit}</p>
                                   {r.category_used && <p className="text-[11px] font-medium text-slate-600" dir="auto">{r.category_used}</p>}
                                 </div>

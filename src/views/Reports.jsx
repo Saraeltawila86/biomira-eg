@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
 import { useToast } from "@/components/ui/use-toast";
+import ResultMeta from "@/components/ResultMeta";
 
 /** One entry per uploaded lab report file, with its results grouped Category > Sub-category. */
 export default function Reports() {
@@ -191,6 +192,7 @@ export default function Reports() {
                                                 {fillText(t("scan.asPrinted"), { value: r.printed_value ?? r.value, unit: r.printed_unit })}
                                               </span>
                                             )}
+                                            <ResultMeta result={r} className="mt-0.5 text-[10px] text-slate-400" />
                                             {!marker?.catalogue_key && <CategoryBadge category={g.category} subcategory={sub.key} className="mt-0.5" />}
                                           </span>
                                           <StatusBadge status={statusForResult(r, marker)} />

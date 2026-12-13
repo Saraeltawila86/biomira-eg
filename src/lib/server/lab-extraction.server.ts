@@ -107,6 +107,7 @@ LAB FLAGS AND COMMENTS:
 
 REPORT HEADER (applies to the whole report, return once):
 - report_date: the report / collection date printed on the report, as YYYY-MM-DD ("Date", "Report date", "تاريخ التقرير"). Complete a partial date when the year is obvious. null if not visible.
+- collection_time: the sample COLLECTION time only, in 24-hour HH:MM format (for example "Collected 26-10-2026 12:11" -> "12:11"). Never use printed, registered, received, verified or authenticated times. null when no collection time is visible. Never invent or estimate a time.
 - patient_name: the user's full name exactly as printed. Never the doctor's or the laboratory's name. null if not visible.
 - laboratory_name: the laboratory / hospital name if visible, else null.
 
@@ -137,6 +138,7 @@ For each matching result also return:
 - reference_uncertain: true only when the favourable band or its bounds are unclear.
 - uncertain: true only when the printed VALUE itself is doubtful (handwriting, smudge).
 - test_date: the collection date for THIS row in YYYY-MM-DD when printed per row, otherwise null
+- test_time: the collection time for THIS row in 24-hour HH:MM when printed per row, otherwise null. Never use printed, registered, received, verified or authenticated times.
 - laboratory_name: the lab name for this row if visible, otherwise null
 
 Include every row that has a clear numeric value. Ignore headers, user info, doctor signatures and free text that is not a test result.`;
@@ -149,6 +151,7 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
         type: 'object',
         properties: {
           report_date: { type: ['string', 'null'] },
+          collection_time: { type: ['string', 'null'] },
           patient_name: { type: ['string', 'null'] },
           laboratory_name: { type: ['string', 'null'] },
           lab_comment: { type: ['string', 'null'] },
@@ -185,6 +188,7 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
                 reference_uncertain: { type: 'boolean' },
                 uncertain: { type: 'boolean' },
                 test_date: { type: ['string', 'null'] },
+                test_time: { type: ['string', 'null'] },
                 laboratory_name: { type: ['string', 'null'] }
               },
               required: ['marker_name', 'value']
@@ -196,6 +200,10 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
 
     const num = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const text = (v: any) => (typeof v === 'string' ? v.trim() : '');
+    const cleanTime = (v: any) => {
+      const value = text(v);
+      return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value) ? value : null;
+    };
 
     const cleanCategories = (list: any) =>
       (Array.isArray(list) ? list : [])
@@ -296,6 +304,7 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
         return {
           marker_name: r.marker_name,
           matched_marker_name: known ? known.name : text(r.marker_name),
+          matched_marker_name_ar: known ? known.name_ar || known.name : text(r.marker_name),
           marker_id: known ? known.id : null,
           is_uncategorized: !known,
           category: known ? known.category : OTHER_CATEGORY,
@@ -325,6 +334,7 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
           reference_uncertain: referenceUncertain,
           uncertain: !!r.uncertain,
           test_date: r.test_date || null,
+          test_time: cleanTime(r.test_time),
           laboratory_name: text(r.laboratory_name) || null,
           range_source: rangeSource,
         };
@@ -339,6 +349,7 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
     return {
       report: {
         report_date: reportDate,
+        collection_time: cleanTime(result?.collection_time),
         patient_name: result?.patient_name || null,
         laboratory_name: result?.laboratory_name || null,
         lab_comment: labComment

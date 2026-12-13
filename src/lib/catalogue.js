@@ -10,6 +10,7 @@
 // Pure JavaScript (no React), shared by the browser and the server.
 
 import { statusForResult } from "./referenceRange";
+import { compareResultsChronologically, resultSortMinutes } from "./resultTime";
 
 export const OTHER_CATEGORY = "Other";
 
@@ -571,8 +572,12 @@ export function countingResultFor(unit, history) {
     const list = history?.get(m.id);
     if (!list || !list.length) continue;
     const r = list[list.length - 1];
-    const rank = `${String(r.test_date || "")}|${m.marker_form === "absolute" ? "b" : "a"}`;
-    if (!best || rank > best.rank) best = { rank, result: r, marker: m };
+    const chronology = best ? compareResultsChronologically(r, best.result) : 1;
+    const sameDayAndSlot = best && r.test_date === best.result.test_date && resultSortMinutes(r) === resultSortMinutes(best.result);
+    const replace = !best || (sameDayAndSlot
+      ? m.marker_form === "absolute" && best.marker.marker_form !== "absolute"
+      : chronology > 0);
+    if (replace) best = { result: r, marker: m };
   }
   return best ? { result: best.result, marker: best.marker } : null;
 }
@@ -608,7 +613,7 @@ export function unitLabel(unit, lang = "en") {
 
 // ------------------------------------------------------------------ results
 
-const byDateAsc = (a, b) => String(a.test_date || "").localeCompare(String(b.test_date || "")) || String(a.id || "").localeCompare(String(b.id || ""));
+const byDateAsc = compareResultsChronologically;
 
 /**
  * Links a member's results to the catalogue.

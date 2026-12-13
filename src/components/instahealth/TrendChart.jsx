@@ -3,7 +3,9 @@ import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, 
 import { convertValue } from "@/lib/healthUtils";
 import { resolveLimits, statusForResult, formatLimits } from "@/lib/referenceRange";
 import { referenceChartBand, referenceChartDomain } from "@/lib/chartReference";
-import { chartTimeDomain, chartTimestamp, filterChartRange, timeSegmentStyles, withTimeSegments } from "@/lib/chartTime";
+import { chartResultTimestamp, chartTimeDomain, filterChartRange, offsetDuplicateTimestamps, timeSegmentStyles, withTimeSegments } from "@/lib/chartTime";
+import { compareResultsChronologically, formatResultTime } from "@/lib/resultTime";
+import { ContextTag } from "@/components/ResultMeta";
 import { useI18n } from "@/lib/i18n";
 
 const STATUS_COLOR = {
@@ -24,14 +26,14 @@ const ActiveStatusDot = ({ cx, cy, payload }) =>
   );
 
 export default function TrendChart({ results, optimalLower, optimalUpper, unit, markerName, formatDate }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [range, setRange] = useState("All");
-  const sortedResults = [...results].sort((a, b) => chartTimestamp(a.test_date) - chartTimestamp(b.test_date));
+  const sortedResults = [...results].sort(compareResultsChronologically);
   const latest = sortedResults[sortedResults.length - 1];
   const displayUnit = latest?.unit || unit;
 
   const allPoints = sortedResults.map((r) => {
-    const timestamp = chartTimestamp(r.test_date);
+    const timestamp = chartResultTimestamp(r);
     const converted = r.unit && r.unit !== displayUnit && markerName ? convertValue(r.value, r.unit, displayUnit, markerName) : null;
     const value = converted != null ? converted : Number(r.value);
     const limits = resolveLimits(r, { optimal_lower: optimalLower, optimal_upper: optimalUpper });
@@ -52,11 +54,14 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
       referenceLabel: limits.referenceLabel,
       originalValue: r.value,
       originalUnit: r.unit,
+      test_time: r.test_time || null,
+      time_of_day: r.time_of_day || "not_specified",
+      context_tag: r.context_tag || null,
       converted: converted != null && r.unit?.toLowerCase() !== displayUnit?.toLowerCase()
     };
   }).filter((point) => point.timestamp != null && Number.isFinite(point.value));
 
-  const visiblePoints = filterChartRange(allPoints, range);
+  const visiblePoints = offsetDuplicateTimestamps(filterChartRange(allPoints, range));
   const domain = referenceChartDomain(visiblePoints);
   const timeDomain = chartTimeDomain(visiblePoints);
   const segments = timeSegmentStyles(visiblePoints);
@@ -65,8 +70,10 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
     refBand: referenceChartBand(point.refLow, point.refHigh, domain)
   }));
   const spanDays = (timeDomain[1] - timeDomain[0]) / 86400000;
-  const tickDate = (timestamp) => formatDate(timestamp, spanDays <= 62
-    ? { day: "numeric", month: "short" }
+  const tickDate = (timestamp) => formatDate(timestamp, spanDays <= 2
+    ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
+    : spanDays <= 62
+      ? { day: "numeric", month: "short" }
     : spanDays <= 450
       ? { month: "short", year: "2-digit" }
       : { month: "short", year: "numeric" });
@@ -78,8 +85,12 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
     const note = data.converted ? ` (${t("chart.was")} ${data.originalValue} ${data.originalUnit})` : "";
     return (
       <div className="rounded-xl border border-slate-100 bg-white p-2.5 text-xs shadow-lg" dir="auto">
-        <p className="mb-0.5 text-slate-400">{formatDate(data.timestamp, { day: "numeric", month: "long", year: "numeric" })}</p>
+        <p className="mb-0.5 text-slate-400">
+          {formatDate(data.testDate, { day: "numeric", month: "long", year: "numeric" })}
+          {formatResultTime(data, t, lang) && ` · ${formatResultTime(data, t, lang)}`}
+        </p>
         <p className="font-semibold text-heading"><bdi dir="ltr">{data.value} {displayUnit}</bdi>{note}</p>
+        <ContextTag value={data.context_tag} />
         <p className="mt-0.5" style={{ color: STATUS_COLOR[data.status] }}>{t(`status.${data.status}`)}</p>
         {data.referenceLabel && <p className="mt-0.5 text-slate-400" dir="auto">{data.referenceLabel}</p>}
         {(data.refLow != null || data.refHigh != null) && (

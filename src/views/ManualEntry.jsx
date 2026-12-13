@@ -16,17 +16,21 @@ import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
 import { requestInsightGeneration } from "@/lib/insightRunner";
 import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
+import ResultTimeFields from "@/components/ResultTimeFields";
+import ResultMeta from "@/components/ResultMeta";
+import { duplicatePairs } from "@/lib/duplicates";
+import { todayISO } from "@/lib/retest";
 
 const asText = (v) => (v == null ? "" : String(v));
 
 export default function ManualEntry() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { t, formatDate } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useAuth();
   const { catalogue } = useCatalogue();
   const [form, setForm] = useState({
-    markerId: "", value: "", unit: "", test_date: new Date().toISOString().slice(0, 10), laboratory_name: "", notes: "",
+    markerId: "", value: "", unit: "", test_date: todayISO(), test_time: null, time_of_day: "not_specified", context_tag: null, laboratory_name: "", notes: "",
     refLower: "", refUpper: "", rangeSource: "manual", reason: ""
   });
   const [review, setReview] = useState(false);
@@ -92,7 +96,8 @@ export default function ManualEntry() {
     marker_id: selected.id, marker_name: selected.name, subtitle: selected.subtitle,
     category: selected.category, subcategory: selected.subcategory, value: Number(form.value),
     unit: form.unit || selected.unit, printed_value: Number(form.value), printed_unit: form.unit || selected.unit,
-    test_date: form.test_date, status, source: "MANUAL", laboratory_name: form.laboratory_name, notes: form.notes,
+    test_date: form.test_date, test_time: form.test_time || null, time_of_day: form.time_of_day || "not_specified", context_tag: form.context_tag || null,
+    status, source: "MANUAL", laboratory_name: form.laboratory_name, notes: form.notes,
     lower_limit: limits.lower, upper_limit: limits.upper, reference_type: referenceTypeFor(limits.lower, limits.upper),
     reference_label: formatLimits(limits.lower, limits.upper), reference_range: formatLimits(limits.lower, limits.upper),
     full_reference_text: formatLimits(limits.lower, limits.upper), category_used: "",
@@ -104,7 +109,7 @@ export default function ManualEntry() {
     const existing = await api.entities.TestResult.filter({
       created_by_id: user.id, marker_id: selected.id, test_date: form.test_date
     }, "-created_date", 10);
-    return existing[0] || null;
+    return duplicatePairs([candidate], existing)[0] || null;
   };
 
   const beginReview = async () => {
@@ -112,7 +117,7 @@ export default function ManualEntry() {
     setSaving(true);
     try {
       const existing = await findDuplicate();
-      if (existing) setDuplicatePair({ a: candidate, b: existing, aIncoming: true, bIncoming: false });
+      if (existing) setDuplicatePair(existing);
       else setReview(true);
     } catch (error) {
       toast({ title: error.message, variant: "destructive" });
@@ -132,7 +137,7 @@ export default function ManualEntry() {
     setSaving(true);
     try {
       const existing = await findDuplicate();
-      if (existing) setDuplicatePair({ a: candidate, b: existing, aIncoming: true, bIncoming: false });
+      if (existing) setDuplicatePair(existing);
       else await saveNew();
     } catch (error) {
       toast({ title: error.message, variant: "destructive" });
@@ -141,8 +146,8 @@ export default function ManualEntry() {
     }
   };
 
-  const resolveManualDuplicate = async (side) => {
-    if (!duplicatePair || duplicateBusy) return;
+  const resolveManualDuplicate = async (side, draft = duplicatePair) => {
+    if (!draft || duplicateBusy) return;
     setDuplicateBusy(true);
     try {
       if (side === "b") {
@@ -152,9 +157,32 @@ export default function ManualEntry() {
         navigate("/");
         return;
       }
-      await api.functions.invoke("removeDuplicateForReplacement", { deleteId: duplicatePair.b.id });
+      await api.functions.invoke("removeDuplicateForReplacement", { deleteId: draft.b.id });
       setDuplicatePair(null);
       await saveNew();
+    } catch (error) {
+      toast({ title: error.message, variant: "destructive" });
+    } finally {
+      setDuplicateBusy(false);
+    }
+  };
+
+  const keepBothManualResults = async (draft) => {
+    if (duplicateBusy) return;
+    setDuplicateBusy(true);
+    try {
+      await api.entities.TestResult.update(draft.b.id, {
+        test_time: draft.b.test_time || null,
+        time_of_day: draft.b.time_of_day || "not_specified"
+      });
+      setForm((current) => ({
+        ...current,
+        test_time: draft.a.test_time || null,
+        time_of_day: draft.a.time_of_day || "not_specified"
+      }));
+      setDuplicatePair(null);
+      setReview(true);
+      toast({ title: t("duplicate.resolved") });
     } catch (error) {
       toast({ title: error.message, variant: "destructive" });
     } finally {
@@ -261,6 +289,13 @@ export default function ManualEntry() {
               </div>
 
               <div>
+                <ResultTimeFields
+                  result={{ ...form, marker_id: selected?.id, marker_name: selected?.name, name: selected?.name, name_ar: selected?.name_ar, category: selected?.category }}
+                  onChange={(next) => setForm((current) => ({ ...current, test_time: next.test_time, time_of_day: next.time_of_day, context_tag: next.context_tag }))}
+                />
+              </div>
+
+              <div>
                 <label className="text-sm font-medium text-slate-700">{t("manual.laboratory")} <span className="text-slate-400 font-normal">{t("manual.optional")}</span></label>
                 <input
                   type="text"
@@ -292,7 +327,10 @@ export default function ManualEntry() {
                 <CategoryBadge category={selected.category} subcategory={selected.subcategory} className="mt-1.5" />
               </div>
               <Row label={t("manual.result")} value={`${form.value} ${form.unit || selected.unit}`} />
-              <Row label={t("manual.date")} value={formatDate(form.test_date, { month: "short", day: "numeric", year: "numeric" })} />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-slate-500">{t("manual.date")}</span>
+                <ResultMeta result={candidate} className="justify-end text-sm font-medium text-slate-900" />
+              </div>
               <Row label={t("manual.refRange")} value={`${formatLimits(limits.lower, limits.upper)} ${form.unit || selected.unit}`} />
               <Row label={t("manual.rangeSource")} value={sourceLabel} />
               <div className="flex items-center justify-between">
@@ -319,9 +357,10 @@ export default function ManualEntry() {
       </div>
       <DuplicateResolutionDialog
         pair={duplicatePair}
-        markerName={selected?.name}
+        markerName={lang === "ar" ? selected?.name_ar || selected?.name : selected?.name}
         busy={duplicateBusy}
         onKeep={resolveManualDuplicate}
+        onKeepBoth={keepBothManualResults}
         onCancel={() => setDuplicatePair(null)}
       />
     </AppLayout>

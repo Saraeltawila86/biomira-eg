@@ -16,13 +16,14 @@ import {
 } from "@/lib/catalogue";
 import { BRAND_LOGO_URL } from "@/lib/brandAssets";
 import { toast } from "@/components/ui/use-toast";
+import { compareResultsChronologically, formatResultTime } from "@/lib/resultTime";
 
 const PAGE_WIDTH = 794;
 const PAGE_HEIGHT = 1123;
 const PADDING = 40;
 
 export default function DoctorReport({ markers: allMarkers, results }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, lang } = useI18n();
   const [generating, setGenerating] = useState(false);
   const [user, setUser] = useState(null);
   const pageRefs = useRef([]);
@@ -93,7 +94,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
   }
 
   const getTrend = (markerId) => {
-    const rs = historyByMarker[markerId]?.sort((a, b) => new Date(b.test_date) - new Date(a.test_date));
+    const rs = historyByMarker[markerId]?.sort((a, b) => compareResultsChronologically(b, a));
     if (!rs || rs.length < 2) return "stable";
     return rs[0].value > rs[1].value ? "up" : rs[0].value < rs[1].value ? "down" : "stable";
   };
@@ -132,7 +133,7 @@ export default function DoctorReport({ markers: allMarkers, results }) {
 
   const Sparkline = ({ data, color }) => {
     if (!data || data.length < 2) return <span style={{ fontSize: "10px", color: "#999" }}>—</span>;
-    const sorted = [...data].sort((a, b) => new Date(a.test_date) - new Date(b.test_date));
+    const sorted = [...data].sort(compareResultsChronologically);
     const values = sorted.map((r) => r.value);
     const min = Math.min(...values);
     const max = Math.max(...values);
@@ -292,6 +293,11 @@ export default function DoctorReport({ markers: allMarkers, results }) {
           {latest ? (
             <>
               {`${latest.value} ${latest.unit}`}
+              <span style={{ display: "block", marginTop: "2px", fontSize: "9px", color: "#666" }}>
+                {formatDate(latest.test_date, { day: "numeric", month: "short", year: "numeric" })}
+                {formatResultTime(latest, t, lang) && ` · ${formatResultTime(latest, t, lang)}`}
+                {latest.context_tag && ` · ${t(`context.${latest.context_tag}`)}`}
+              </span>
               {latest.printed_unit && latest.printed_unit !== latest.unit && (
                 <span style={{ display: "block", fontSize: "10px", color: "#666" }}>
                   as printed: {latest.printed_value ?? latest.value} {latest.printed_unit}

@@ -88,15 +88,36 @@ export default function MarkerList() {
   const duplicateGroups = existingDuplicateGroups(results);
   const duplicateCount = duplicateGroups.reduce((total, group) => total + group.rows.length - 1, 0);
 
-  const resolveExistingDuplicate = async (side) => {
-    if (!duplicatePair || duplicateBusy) return;
-    const keep = side === "a" ? duplicatePair.a : duplicatePair.b;
-    const remove = side === "a" ? duplicatePair.b : duplicatePair.a;
+  const resolveExistingDuplicate = async (side, draft = duplicatePair) => {
+    if (!draft || duplicateBusy) return;
+    const keep = side === "a" ? draft.a : draft.b;
+    const remove = side === "a" ? draft.b : draft.a;
     setDuplicateBusy(true);
     try {
       await api.functions.invoke("resolveDuplicateResult", { keepId: keep.id, deleteId: remove.id });
       setResults((current) => current.filter((result) => result.id !== remove.id));
       setDuplicatePair(null);
+    } catch (error) {
+      toast({ title: error.message, variant: "destructive" });
+    } finally {
+      setDuplicateBusy(false);
+    }
+  };
+
+  const keepBothExistingResults = async (draft) => {
+    if (duplicateBusy) return;
+    setDuplicateBusy(true);
+    try {
+      await Promise.all([draft.a, draft.b].map((result) => api.entities.TestResult.update(result.id, {
+        test_time: result.test_time || null,
+        time_of_day: result.time_of_day || "not_specified"
+      })));
+      setResults((current) => current.map((result) => {
+        const edited = [draft.a, draft.b].find((item) => item.id === result.id);
+        return edited ? { ...result, test_time: edited.test_time || null, time_of_day: edited.time_of_day || "not_specified" } : result;
+      }));
+      setDuplicatePair(null);
+      toast({ title: t("duplicate.resolved") });
     } catch (error) {
       toast({ title: error.message, variant: "destructive" });
     } finally {
@@ -242,15 +263,20 @@ export default function MarkerList() {
         {duplicateCount > 0 && (
           <button
             type="button"
-            onClick={() => {
-              const rows = duplicateGroups[0].rows;
-              setDuplicatePair({ a: rows[0], b: rows[1], key: duplicateGroups[0].key });
-            }}
+            onClick={() => setDuplicatePair(duplicateGroups[0].pairs[0])}
             className="mt-3 min-h-11 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-start text-xs font-semibold text-amber-800"
           >
             {fillText(t("duplicate.banner"), { n: duplicateCount })}
           </button>
         )}
+        <DuplicateResolutionDialog
+          pair={duplicatePair}
+          markerName={lang === "ar" ? markers.find((marker) => marker.id === duplicatePair?.a?.marker_id)?.name_ar || duplicatePair?.a?.marker_name : duplicatePair?.a?.marker_name}
+          busy={duplicateBusy}
+          onKeep={resolveExistingDuplicate}
+          onKeepBoth={keepBothExistingResults}
+          onCancel={() => setDuplicatePair(null)}
+        />
 
         <label className="mt-4 flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2.5">
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
@@ -366,13 +392,6 @@ export default function MarkerList() {
           </>
         )}
       </div>
-      <DuplicateResolutionDialog
-        pair={duplicatePair}
-        markerName={duplicatePair?.a?.marker_name}
-        busy={duplicateBusy}
-        onKeep={resolveExistingDuplicate}
-        onCancel={() => setDuplicatePair(null)}
-      />
     </AppLayout>
   );
 }

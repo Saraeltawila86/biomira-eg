@@ -19,15 +19,17 @@ import { duplicatePairs } from "@/lib/duplicates";
 import { loadAllSavedResults } from "@/lib/resultHistory";
 import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
 import { fillText } from "@/lib/i18nCatalogue";
+import { timeOfDayFromTime } from "@/lib/resultTime";
+import { todayISO } from "@/lib/retest";
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = todayISO;
 
 export default function ScanResults() {
   const [params] = useSearchParams();
   const mode = params.get("mode") === "upload" ? "upload" : "camera";
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const fileRef = useRef(null);
 
   const [stage, setStage] = useState("idle"); // idle | scanning | review | saving
@@ -81,9 +83,20 @@ export default function ScanResults() {
       setLabComment(report.lab_comment || "");
       setReportDate(date);
       setNameMismatch(namesLikelyMatch(onReport, user?.full_name) === false);
-      setResults(extracted.map((r, i) => ({
-        ...r, test_date: date, _row: i, source: mode === "camera" ? "OCR_CAMERA" : "OCR_UPLOAD", attachment_url: attachmentUrl
-      })));
+      setResults(extracted.map((r, i) => {
+        const testTime = r.test_time || report.collection_time || null;
+        return {
+          ...r,
+          test_date: date,
+          test_time: testTime,
+          time_of_day: timeOfDayFromTime(testTime),
+          time_needs_verify: Boolean(testTime),
+          context_tag: null,
+          _row: i,
+          source: mode === "camera" ? "OCR_CAMERA" : "OCR_UPLOAD",
+          attachment_url: attachmentUrl
+        };
+      }));
       setStage("review");
     } catch (err) {
       setError(err.message || "Failed to scan the report. Please try again.");
@@ -96,10 +109,10 @@ export default function ScanResults() {
   const duplicates = duplicatePairs(results, savedResults, reportDate);
   const duplicateRows = new Set(duplicates.flatMap((pair) => [pair.a?._row, pair.b?._row]).filter((row) => row !== undefined));
 
-  const resolveScanDuplicate = async (side) => {
-    if (!duplicatePair || duplicateBusy) return;
-    const keep = side === "a" ? duplicatePair.a : duplicatePair.b;
-    const remove = side === "a" ? duplicatePair.b : duplicatePair.a;
+  const resolveScanDuplicate = async (side, draft = duplicatePair) => {
+    if (!draft || duplicateBusy) return;
+    const keep = side === "a" ? draft.a : draft.b;
+    const remove = side === "a" ? draft.b : draft.a;
     setDuplicateBusy(true);
     try {
       if (remove.id) {
@@ -115,6 +128,32 @@ export default function ScanResults() {
       setDuplicateBusy(false);
     }
   };
+  const keepBothScanResults = async (draft) => {
+    if (duplicateBusy) return;
+    setDuplicateBusy(true);
+    try {
+      const existing = [draft.a, draft.b].filter((result) => result.id);
+      await Promise.all(existing.map((result) => api.entities.TestResult.update(result.id, {
+        test_time: result.test_time || null,
+        time_of_day: result.time_of_day || "not_specified"
+      })));
+      setResults((current) => current.map((result) => {
+        const edited = [draft.a, draft.b].find((item) => item._row !== undefined && item._row === result._row);
+        return edited || result;
+      }));
+      setSavedResults((current) => current.map((result) => {
+        const edited = existing.find((item) => item.id === result.id);
+        return edited ? { ...result, test_time: edited.test_time || null, time_of_day: edited.time_of_day || "not_specified" } : result;
+      }));
+      setDuplicatePair(null);
+      toast({ title: t("duplicate.resolved") });
+    } catch (err) {
+      toast({ title: err.message, variant: "destructive" });
+    } finally {
+      setDuplicateBusy(false);
+    }
+  };
+
   // Review list grouped Category > Sub-category > group; unknown tests come last under Other.
   const groups = groupByCategory(results, (r) => ({ category: r.category, subcategory: r.subcategory, group: r.group_key }));
 
@@ -130,6 +169,16 @@ export default function ScanResults() {
           >
             {fillText(t("duplicate.note"), { marker: r.matched_marker_name || r.marker_name, date: reportDate })}
           </button>
+        )}
+        {duplicatePair && (duplicatePair.a?._row === r._row || (duplicatePair.a?._row === undefined && duplicatePair.b?._row === r._row)) && (
+          <DuplicateResolutionDialog
+            pair={duplicatePair}
+            markerName={lang === "ar" ? r.matched_marker_name_ar || r.matched_marker_name : r.matched_marker_name || r.marker_name}
+            busy={duplicateBusy}
+            onKeep={resolveScanDuplicate}
+            onKeepBoth={keepBothScanResults}
+            onCancel={() => setDuplicatePair(null)}
+          />
         )}
         <ScanReviewItem
           result={r}
@@ -195,6 +244,9 @@ export default function ScanResults() {
           unit_note: r.unit_note || "",
           lab_comment: r.lab_comment || "",
           test_date: reportDate,
+          test_time: r.test_time || null,
+          time_of_day: r.time_of_day || "not_specified",
+          context_tag: r.context_tag || null,
           ...limits,
           reference_uncertain: !!r.reference_uncertain,
           source: mode === "camera" ? "OCR_CAMERA" : "OCR_UPLOAD",
@@ -404,13 +456,6 @@ export default function ScanResults() {
           </div>
         )}
       </div>
-      <DuplicateResolutionDialog
-        pair={duplicatePair}
-        markerName={duplicatePair?.a?.matched_marker_name || duplicatePair?.a?.marker_name}
-        busy={duplicateBusy}
-        onKeep={resolveScanDuplicate}
-        onCancel={() => setDuplicatePair(null)}
-      />
     </AppLayout>
   );
 }

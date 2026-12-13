@@ -22,6 +22,17 @@ describe("app-computed insight history", () => {
     expect(summary.latestIsWorstSoFar).toBe(false);
   });
 
+  it("keeps separate same-day measurements and their time/context in computed history", () => {
+    const summary = markerHistoryAnalysis(marker, [
+      { ...rows[2], id: "day-a", test_time: "08:30", context_tag: "fasting" },
+      { ...rows[2], id: "day-b", value: 15, test_time: "18:30", context_tag: "after_meal" },
+    ])!;
+    expect(summary.resultCount).toBe(2);
+    expect(summary.withinDayVariation).toHaveLength(1);
+    expect(summary.withinDayVariation[0]!.observedRange).toBe(1);
+    expect(summary.latest.testTime).toBe("18:30");
+  });
+
   it("reports an observed outside-range run without claiming continuous proof", () => {
     const summary = markerHistoryAnalysis(marker, rows.slice(0, 2))!;
     expect(summary.outsideSince).toBe("2026-01-01");

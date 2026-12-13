@@ -1,4 +1,5 @@
 import { dateFromISO } from "@/lib/retest";
+import { resultSortMinutes } from "@/lib/resultTime";
 
 export const LONG_GAP_CONFIG = { multiplier: 3, maximumDays: 183 };
 export const RANGE_DAYS = { "3M": 92, "6M": 183, "1Y": 365 };
@@ -6,6 +7,24 @@ export const RANGE_DAYS = { "3M": 92, "6M": 183, "1Y": 365 };
 export function chartTimestamp(value) {
   const date = dateFromISO(String(value || "").slice(0, 10));
   return date ? date.getTime() : null;
+}
+
+export function chartResultTimestamp(result) {
+  const date = dateFromISO(String(result?.test_date || "").slice(0, 10));
+  if (!date) return null;
+  const minutes = Math.max(0, resultSortMinutes(result));
+  date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+  return date.getTime();
+}
+
+/** Keep same-slot points visible with a five-minute display-only offset. */
+export function offsetDuplicateTimestamps(points) {
+  const seen = new Map();
+  return points.map((point) => {
+    const count = seen.get(point.timestamp) || 0;
+    seen.set(point.timestamp, count + 1);
+    return count ? { ...point, timestamp: point.timestamp + count * 5 * 60000 } : point;
+  });
 }
 
 export function filterChartRange(points, range = "All") {
@@ -23,7 +42,8 @@ export function chartTimeDomain(points) {
   }
   const first = points[0].timestamp;
   const last = points[points.length - 1].timestamp;
-  const margin = Math.max(86400000, (last - first) * 0.03);
+  const span = last - first;
+  const margin = span < 86400000 ? Math.max(3600000, span * 0.08) : Math.max(86400000, span * 0.03);
   return [first - margin, last + margin];
 }
 

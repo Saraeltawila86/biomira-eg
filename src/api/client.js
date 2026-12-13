@@ -25,7 +25,7 @@ const ENTITIES = {
   TestResult: {
     table: "test_results",
     owned: true,
-    columns: ["marker_id", "marker_name", "subtitle", "category", "subcategory", "value", "unit", "printed_value", "printed_unit", "unit_note", "lab_comment", "test_date", "status", "source", "laboratory_name", "notes", "lower_limit", "upper_limit", "reference_type", "reference_label", "category_used", "full_reference_text", "reference_uncertain", "reference_range", "reference_categories", "uncertain", "range_source", "attachment_url", "reference_lower", "reference_upper", "reference_tiers", "tier_label"],
+    columns: ["marker_id", "marker_name", "subtitle", "category", "subcategory", "value", "unit", "printed_value", "printed_unit", "unit_note", "lab_comment", "test_date", "test_time", "time_of_day", "context_tag", "status", "source", "laboratory_name", "notes", "lower_limit", "upper_limit", "reference_type", "reference_label", "category_used", "full_reference_text", "reference_uncertain", "reference_range", "reference_categories", "uncertain", "range_source", "attachment_url", "reference_lower", "reference_upper", "reference_tiers", "tier_label"],
   },
   TestReminder: {
     table: "test_reminders",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartTimeDomain, chartTimestamp, filterChartRange, medianDateGap, timeSegmentStyles, withTimeSegments } from "@/lib/chartTime";
+import { chartResultTimestamp, chartTimeDomain, chartTimestamp, filterChartRange, medianDateGap, offsetDuplicateTimestamps, timeSegmentStyles, withTimeSegments } from "@/lib/chartTime";
 
 const point = (date: string, value: number) => ({ timestamp: chartTimestamp(date)!, value });
 
@@ -30,6 +30,14 @@ describe("time-scaled marker charts", () => {
     const domain = chartTimeDomain([point("2026-11-05", 12.5)]);
     expect(domain[0]).toBeLessThan(timestamp!);
     expect(domain[1]).toBeGreaterThan(timestamp!);
+  });
+
+  it("orders same-day points by local time and offsets identical missing-time points", () => {
+    const morning = chartResultTimestamp({ test_date: "2026-11-05", test_time: "08:30" });
+    const evening = chartResultTimestamp({ test_date: "2026-11-05", test_time: "18:30" });
+    expect(evening! - morning!).toBe(10 * 3600000);
+    const points = [{ timestamp: morning!, value: 1 }, { timestamp: morning!, value: 2 }];
+    expect(offsetDuplicateTimestamps(points)[1]!.timestamp).toBe(morning! + 5 * 60000);
   });
 
   it("uses the median of actual positive gaps", () => {

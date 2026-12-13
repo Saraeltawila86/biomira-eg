@@ -64,6 +64,14 @@ describe("marker families", () => {
     expect(countingResultFor(familyOf(), history)?.marker.id).toBe("neut-abs");
   });
 
+  it("uses the later confirmed time across family forms on the same day", () => {
+    const history = new Map([
+      ["neut-abs", [result({ id: "a1", value: 4.38, unit: "x10^9/L", test_time: "08:30" })]],
+      ["neut-pct", [result({ id: "p1", value: 62, unit: "%", test_time: "18:30" })]]
+    ]);
+    expect(countingResultFor(familyOf(), history)?.marker.id).toBe("neut-pct");
+  });
+
   it("still counts a family that only has a percentage", () => {
     const history = new Map([["neut-pct", [result({ id: "p1", value: 62, unit: "%", test_date: "2026-01-01" })]]]);
     expect(unitStatus(familyOf(), history)).toBe("OPTIMAL");

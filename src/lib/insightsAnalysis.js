@@ -4,6 +4,7 @@ import { resolveLimits, statusForResult } from "./referenceRange";
 import { catalogueMarkers, catalogueUnits, countingResultFor, linkResults } from "./catalogue";
 import { convertValue } from "./healthUtils";
 import { daysBetweenISO } from "./retest";
+import { compareResultsChronologically } from "./resultTime";
 
 const STATUS_RANK = { NEEDS_ATTENTION: 2, SLIGHTLY_OUTSIDE: 1, OPTIMAL: 0 };
 
@@ -22,16 +23,20 @@ function deviationScore(result, marker) {
 }
 
 export function markerHistoryAnalysis(marker, list = []) {
-  const latest = list[list.length - 1];
+  const chronological = [...list].sort(compareResultsChronologically);
+  const latest = chronological[chronological.length - 1];
   if (!latest) return null;
   const displayUnit = latest.unit || marker.unit || "";
-  const points = list.map((result) => {
+  const points = chronological.map((result) => {
     const converted = result.unit && displayUnit && result.unit !== displayUnit
       ? convertValue(Number(result.value), result.unit, displayUnit, marker.name)
       : null;
     return {
       id: result.id,
       date: result.test_date,
+      testTime: result.test_time || null,
+      timeOfDay: result.time_of_day || "not_specified",
+      contextTag: result.context_tag || null,
       value: converted ?? Number(result.value),
       originalValue: result.value,
       originalUnit: result.unit,
@@ -57,6 +62,16 @@ export function markerHistoryAnalysis(marker, list = []) {
       statusChanges.push({ date: points[index].date, from: points[index - 1].status, to: points[index].status });
     }
   }
+  const sameDay = new Map();
+  for (const point of points) {
+    if (!sameDay.has(point.date)) sameDay.set(point.date, []);
+    sameDay.get(point.date).push(point);
+  }
+  const withinDayVariation = [...sameDay.entries()].filter(([, rows]) => rows.length > 1).map(([date, rows]) => ({
+    date,
+    measurements: rows.map((row) => ({ value: row.value, testTime: row.testTime, timeOfDay: row.timeOfDay, contextTag: row.contextTag })),
+    observedRange: Math.max(...rows.map((row) => row.value)) - Math.min(...rows.map((row) => row.value))
+  }));
   return {
     markerId: marker.id,
     marker: marker.name,
@@ -66,8 +81,8 @@ export function markerHistoryAnalysis(marker, list = []) {
     groupKey: marker.group_key || null,
     unit: displayUnit,
     resultCount: points.length,
-    first: { date: first.date, value: first.value, status: first.status },
-    latest: { date: last.date, value: last.value, status: last.status },
+    first: { date: first.date, testTime: first.testTime, timeOfDay: first.timeOfDay, contextTag: first.contextTag, value: first.value, status: first.status },
+    latest: { date: last.date, testTime: last.testTime, timeOfDay: last.timeOfDay, contextTag: last.contextTag, value: last.value, status: last.status },
     direction: change > 0 ? "rising" : change < 0 ? "falling" : "stable",
     change,
     changePercent: first.value !== 0 ? (change / Math.abs(first.value)) * 100 : null,
@@ -78,6 +93,7 @@ export function markerHistoryAnalysis(marker, list = []) {
     outsideSince: outsideStart < points.length ? points[outsideStart].date : null,
     outsideObservedDays: outsideStart < points.length ? Math.max(0, daysBetweenISO(points[outsideStart].date, last.date)) : 0,
     statusChanges,
+    withinDayVariation,
     latestIsBestSoFar: last.score === Math.min(...scores),
     latestIsWorstSoFar: last.score === Math.max(...scores),
     points,
@@ -107,7 +123,7 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
     const supporting = unit.kind === "family"
       ? unit.members.filter((m) => m.id !== marker.id).map((m) => {
           const result = (linked.history.get(m.id) || []).slice(-1)[0];
-          return result ? { marker: m.name, form: m.marker_form, value: result.value, unit: result.unit, status: statusForResult(result, m) } : null;
+          return result ? { marker: m.name, form: m.marker_form, value: result.value, unit: result.unit, testDate: result.test_date, testTime: result.test_time || null, timeOfDay: result.time_of_day || "not_specified", contextTag: result.context_tag || null, status: statusForResult(result, m) } : null;
         }).filter(Boolean)
       : [];
     const latestStatus = statusForResult(latest, marker);
@@ -138,7 +154,7 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
         familyKey: unit.kind === "family" ? unit.key : null, markerForm: marker.marker_form || null,
         role: "counting", supporting, value: latest.value, unit: unitText, status: latestStatus,
         lowerLimit: lower, upperLimit: upper, referenceLabel: limits.referenceLabel,
-        distancePercent, testDate: latest.test_date
+        distancePercent, testDate: latest.test_date, testTime: latest.test_time || null, timeOfDay: latest.time_of_day || "not_specified", contextTag: latest.context_tag || null
       });
     }
 
@@ -149,7 +165,8 @@ export function buildInsightsAnalysis(allMarkers = [], results = []) {
         category: marker.category, subcategory: marker.subcategory || null, familyKey: unit.kind === "family" ? unit.key : null,
         markerForm: marker.marker_form || null, role: "counting", unit: unitText,
         direction: latest.value > previous.value ? "up" : latest.value < previous.value ? "down" : "stable",
-        latest: { value: latest.value, date: latest.test_date }, previous: { value: previous.value, date: previous.test_date }
+        latest: { value: latest.value, date: latest.test_date, testTime: latest.test_time || null, timeOfDay: latest.time_of_day || "not_specified", contextTag: latest.context_tag || null },
+        previous: { value: previous.value, date: previous.test_date, testTime: previous.test_time || null, timeOfDay: previous.time_of_day || "not_specified", contextTag: previous.context_tag || null }
       });
     }
     const summary = markerHistoryAnalysis(marker, list);

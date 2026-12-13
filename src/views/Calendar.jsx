@@ -31,6 +31,7 @@ import {
   swipeMonthStep
 } from "@/lib/scheduleStatus";
 import { useRetestFormat } from "@/lib/retestFormat";
+import { formatResultTime } from "@/lib/resultTime";
 
 // Reminder rows a package owns are not events of their own: they only fire the
 // notification, so the list shows the package once.
@@ -422,6 +423,7 @@ export default function Calendar() {
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-semibold text-slate-900">{t(`sched.src.${rep.source}`)}</span>
                       <span className="block text-xs text-slate-500">{fillText(t("sched.resultsCount"), { n: rep.count })}</span>
+                      {rep.times?.length > 0 && <span className="block text-[11px] text-slate-400">{rep.times.map((item) => formatResultTime(item, t, lang)).join(" · ")}</span>}
                     </span>
                     <span className="text-xs font-semibold text-primary whitespace-nowrap">{t("sched.viewReport")}</span>
                   </button>

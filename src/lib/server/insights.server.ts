@@ -36,7 +36,7 @@ App limits: lower ${optimalLower ?? "none"}, upper ${optimalUpper ?? "none"}. Pr
 All saved results: ${JSON.stringify(results)}
 App-computed history: ${JSON.stringify(history || null)}
 
-Never diagnose or name a specific disease or condition as the likely cause. Never recommend, name or dose any medicine, supplement or treatment. Use ONLY the real saved data and app-calculated limits, statuses and history. Never invent values or re-classify results. Do not use the lab's own comment text. Return 3-4 short bullets covering a statistical summary, general healthy lifestyle information and next actions. For Needs attention, recommend seeing a doctor promptly. Return JSON with an "insights" array of strings.`;
+Never diagnose or name a specific disease or condition as the likely cause. Never recommend, name or dose any medicine, supplement or treatment. Use ONLY the real saved data and app-calculated limits, statuses and history. Never invent values or re-classify results. Do not use the lab's own comment text. Results on the same day with different confirmed times or time-of-day choices are separate measurements. Describe day-to-day or within-day variation only as an observation and never judge which measurement is correct. Use each supplied test_time, time_of_day and context_tag; never invent missing times. Return 3-4 short bullets covering a statistical summary, general healthy lifestyle information and next actions. For Needs attention, recommend seeing a doctor promptly. Return JSON with an "insights" array of strings.`;
   return insightRequest({
     prompt,
     schemaName: "marker_insights",
@@ -73,6 +73,7 @@ STRICT RULES (include literally and obey each):
 - End with: "AI-generated content may contain mistakes. It is not medical advice. Please verify with your doctor." Translate this closing note when Arabic is selected and append it to overview.
 - Families with absolute and percentage forms are ONE marker, counted once using the app's counting result. Never convert the forms into each other.
 - Missing lower limits (including 0) mean no lower limit. Never invent a limit.
+- Results on the same day with different confirmed times or time-of-day choices are separate measurements. Describe day-to-day or within-day variation only as an observation and never judge which measurement is correct. Use supplied testTime/test_time, timeOfDay/time_of_day and contextTag/context_tag values; never invent missing times.
 
 Return structured JSON with separate fields:
 1. overview: 2-4 calm sentences using only the supplied counts, ending with the required closing note.

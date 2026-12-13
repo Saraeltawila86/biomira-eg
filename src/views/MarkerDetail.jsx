@@ -18,6 +18,7 @@ import { loadMarkers } from "@/lib/catalogueClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
+import ResultMeta from "@/components/ResultMeta";
 
 export default function MarkerDetail() {
   const { id } = useParams();
@@ -201,7 +202,7 @@ export default function MarkerDetail() {
               <StatusBadge status={statusForResult(latest, marker)} />
             </div>
             <p className="text-3xl font-bold text-slate-900 mt-2">{latest.value} <span className="text-lg font-normal text-slate-400">{latest.unit}</span></p>
-            <p className="text-xs text-slate-400 mt-1">{formatDate(latest.test_date, { month: "long", day: "numeric", year: "numeric" })}</p>
+            <ResultMeta result={latest} className="mt-1 text-xs text-slate-400" />
             {latest.category_used && (
               <p className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700" dir="auto">
                 {latest.category_used}
@@ -302,7 +303,7 @@ export default function MarkerDetail() {
                 <div key={r.id} className="flex items-center justify-between px-4 py-3 border-b border-slate-50 last:border-0">
                   <div className="flex-1">
                     <p className="text-sm font-medium text-slate-900">{r.value} {r.unit}</p>
-                    <p className="text-xs text-slate-400">{formatDate(r.test_date, { month: "short", day: "numeric", year: "numeric" })}</p>
+                    <ResultMeta result={r} className="text-xs text-slate-400" />
                     {r.category_used && <p className="text-[11px] font-medium text-slate-600" dir="auto">{r.category_used}</p>}
                   </div>
                   <div className="flex items-center gap-2">

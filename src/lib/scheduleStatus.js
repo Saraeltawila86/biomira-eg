@@ -87,10 +87,14 @@ export function reportsByDate(results = []) {
     const key = `${source}|${r.attachment_url || ""}`;
     if (!byDate.has(day)) byDate.set(day, new Map());
     const reports = byDate.get(day);
-    if (!reports.has(key)) reports.set(key, { source, date: day, count: 0, ids: [] });
+    if (!reports.has(key)) reports.set(key, { source, date: day, count: 0, ids: [], times: [] });
     const rep = reports.get(key);
     rep.count += 1;
     rep.ids.push(r.id);
+    const timeKey = `${r.test_time || ""}|${r.time_of_day || "not_specified"}`;
+    if ((r.test_time || (r.time_of_day && r.time_of_day !== "not_specified")) && !rep.times.some((item) => item.key === timeKey)) {
+      rep.times.push({ key: timeKey, test_time: r.test_time || null, time_of_day: r.time_of_day || "not_specified" });
+    }
   }
   return new Map([...byDate].map(([day, m]) => [day, [...m.values()]]));
 }

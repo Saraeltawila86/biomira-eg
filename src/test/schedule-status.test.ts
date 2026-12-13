@@ -82,11 +82,12 @@ describe("month grid", () => {
   });
   it("puts report dots on the test date and groups by source", () => {
     const map = reportsByDate([
-      { id: "a", test_date: "2025-03-04", source: "OCR_UPLOAD", attachment_url: "f1" },
+      { id: "a", test_date: "2025-03-04", test_time: "08:30", source: "OCR_UPLOAD", attachment_url: "f1" },
       { id: "b", test_date: "2025-03-04", source: "OCR_UPLOAD", attachment_url: "f1" },
       { id: "c", test_date: "2025-03-04", source: "MANUAL" }
     ]);
     expect(map.get("2025-03-04")?.map((r) => [r.source, r.count])).toEqual([["upload", 2], ["manual", 1]]);
+    expect(map.get("2025-03-04")?.[0]?.times[0]?.test_time).toBe("08:30");
   });
   it("loads the visible month plus neighbours", () => {
     expect(monthLoadRange(2026, 0)).toEqual({ from: "2025-12-01", to: "2026-02-28" });
