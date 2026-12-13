@@ -23,7 +23,7 @@ export default function HealthScoreCard({ counts, total, onStatusClick }) {
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-      <div className="mb-1 flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-900">{t("dash.healthScore")}</h2>
         <span className="text-xs text-slate-400">{total} {t("dash.markersShort")}</span>
       </div>
@@ -45,7 +45,7 @@ export default function HealthScoreCard({ counts, total, onStatusClick }) {
               <button
                 key={key}
                 onClick={() => onStatusClick?.(key)}
-                className="w-full flex items-center gap-2 hover:bg-slate-50 rounded-lg px-1 py-1 -mx-1 transition cursor-pointer"
+                className="w-full flex items-center gap-2 hover:bg-slate-50 rounded-lg px-1 py-0.5 -mx-1 transition cursor-pointer"
               >
                 <span
                   className="w-2 h-2 rounded-full shrink-0"

@@ -4,7 +4,7 @@ import { buildPieSlices, ellipsePoint, layoutPieLabels, slicePaths } from "@/lib
 function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, countLabel }) {
   const leftCount = slices.filter(slice => Math.cos(slice.midAngle) < 0).length;
   const rightCount = slices.length - leftCount;
-  const height = Math.max(mobile ? 300 : 292, 84 + Math.max(leftCount, rightCount) * 68);
+  const height = Math.max(mobile ? 270 : 260, 76 + Math.max(leftCount, rightCount) * 68);
   const width = mobile ? 340 : 460;
   const geometry = {
     cx: width / 2,
@@ -22,10 +22,14 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
   });
   const painterOrder = [...slices].sort((a, b) => Math.sin(a.midAngle) - Math.sin(b.midAngle));
 
-  const offsetFor = slice => ({
-    x: 0,
-    y: hovered === slice.key ? -5 : 0,
-  });
+  const offsetFor = slice => {
+    const active = hovered === slice.key;
+    const pull = (slice.largest ? 12 : 2) + (active ? 4 : 0);
+    return {
+      x: Math.cos(slice.midAngle) * pull,
+      y: Math.sin(slice.midAngle) * pull * 0.65 - (slice.largest ? 7 : 0) - (active ? 6 : 0),
+    };
+  };
 
   const interactionProps = slice => ({
     onMouseEnter: () => setHovered(slice.key),
@@ -53,7 +57,7 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
     >
       {painterOrder.map(slice => {
         const offset = offsetFor(slice);
-        const paths = slicePaths(slice, geometry);
+        const paths = slicePaths(slice, { ...geometry, depth: geometry.depth + (slice.largest ? 10 : 0) });
         return (
           <g key={`block-${slice.key}`} transform={`translate(${offset.x} ${offset.y})`} pointerEvents="none">
             <path d={paths.startWall} fill={`color-mix(in srgb, ${slice.color} 56%, black)`} />
@@ -70,7 +74,7 @@ function PieGraphic({ slices, mobile, hovered, setHovered, onSelect, ariaLabel, 
       })}
       {slices.map(slice => {
         const offset = offsetFor(slice);
-        const paths = slicePaths(slice, geometry);
+        const paths = slicePaths(slice, { ...geometry, depth: geometry.depth + (slice.largest ? 10 : 0) });
         const dot = ellipsePoint(geometry.cx, geometry.cy, geometry.rx * 0.6, geometry.ry * 0.6, slice.midAngle);
         return (
           <g
