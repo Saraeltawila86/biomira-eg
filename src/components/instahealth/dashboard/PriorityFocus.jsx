@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "@/lib/router";
 import { Calendar, ChevronRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -21,6 +22,8 @@ export default function PriorityFocus({ markers, onPlanRetest, chipFor }) {
   const navigate = useNavigate();
   const { t } = useI18n();
   const { shortRange } = useRetestFormat();
+  const [expanded, setExpanded] = useState(false);
+  const visibleMarkers = expanded ? markers : markers.slice(0, 3);
   if (!markers.length) return null;
 
   const chipLabel = (chip) => {
@@ -45,7 +48,7 @@ export default function PriorityFocus({ markers, onPlanRetest, chipFor }) {
         )}
       </div>
       <div className="space-y-2">
-        {markers.map(({ marker, result, status: computed }) => {
+        {visibleMarkers.map(({ marker, result, status: computed }) => {
           const status = computed || result?.status || "NOT_TESTED";
           const refRange = referenceDisplay(result, marker);
           const chip = chipFor?.(marker);
@@ -87,6 +90,16 @@ export default function PriorityFocus({ markers, onPlanRetest, chipFor }) {
           );
         })}
       </div>
+      {markers.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(value => !value)}
+          className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          aria-expanded={expanded}
+        >
+          {expanded ? t("dash.showLess") : fillText(t("dash.showAll"), { n: markers.length })}
+        </button>
+      )}
     </div>
   );
 }

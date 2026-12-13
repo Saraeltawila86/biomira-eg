@@ -15,6 +15,9 @@ import { api } from "@/api/client";
 import { useToast } from "@/components/ui/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { requestInsightGeneration } from "@/lib/insightRunner";
+import { duplicatePairs } from "@/lib/duplicates";
+import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
+import { fillText } from "@/lib/i18nCatalogue";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -36,9 +39,18 @@ export default function ScanResults() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [attachmentUrl, setAttachmentUrl] = useState("");
   const [user, setUser] = useState(null);
+  const [savedResults, setSavedResults] = useState([]);
+  const [duplicatePair, setDuplicatePair] = useState(null);
+  const [duplicateBusy, setDuplicateBusy] = useState(false);
 
   useEffect(() => {
-    api.auth.me().then(setUser).catch(() => {});
+    api.auth.me().then(async (me) => {
+      setUser(me);
+      if (me?.id) {
+        const rows = await api.entities.TestResult.filter({ created_by_id: me.id }, "-test_date", 2000).catch(() => []);
+        setSavedResults(rows);
+      }
+    }).catch(() => {});
   }, []);
 
   const accept = mode === "camera" ? "image/*" : "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf";
@@ -68,7 +80,9 @@ export default function ScanResults() {
       setLabComment(report.lab_comment || "");
       setReportDate(date);
       setNameMismatch(namesLikelyMatch(onReport, user?.full_name) === false);
-      setResults(extracted.map((r, i) => ({ ...r, test_date: date, _row: i })));
+      setResults(extracted.map((r, i) => ({
+        ...r, test_date: date, _row: i, source: mode === "camera" ? "OCR_CAMERA" : "OCR_UPLOAD", attachment_url: attachmentUrl
+      })));
       setStage("review");
     } catch (err) {
       setError(err.message || "Failed to scan the report. Please try again.");
@@ -78,18 +92,55 @@ export default function ScanResults() {
 
   const updateResult = (row, next) => setResults((rs) => rs.map((r) => (r._row === row ? next : r)));
   const removeResult = (row) => setResults((rs) => rs.filter((r) => r._row !== row));
+  const duplicates = duplicatePairs(results, savedResults, reportDate);
+  const duplicateRows = new Set(duplicates.flatMap((pair) => [pair.a?._row, pair.b?._row]).filter((row) => row !== undefined));
+
+  const resolveScanDuplicate = async (side) => {
+    if (!duplicatePair || duplicateBusy) return;
+    const keep = side === "a" ? duplicatePair.a : duplicatePair.b;
+    const remove = side === "a" ? duplicatePair.b : duplicatePair.a;
+    setDuplicateBusy(true);
+    try {
+      if (remove.id && !keep.id) {
+        await api.functions.invoke("removeDuplicateForReplacement", { deleteId: remove.id });
+        setSavedResults((current) => current.filter((result) => result.id !== remove.id));
+      } else if (remove._row !== undefined) {
+        removeResult(remove._row);
+      }
+      if (keep.id) setResults((current) => current.filter((result) => result._row !== remove._row));
+      setDuplicatePair(null);
+      toast({ title: t("duplicate.resolved") });
+    } catch (err) {
+      toast({ title: err.message, variant: "destructive" });
+    } finally {
+      setDuplicateBusy(false);
+    }
+  };
   // Review list grouped Category > Sub-category > group; unknown tests come last under Other.
   const groups = groupByCategory(results, (r) => ({ category: r.category, subcategory: r.subcategory, group: r.group_key }));
 
-  const reviewItem = (r) => (
-    <ScanReviewItem
-      key={r._row}
-      result={r}
-      errors={resultErrors(r)}
-      onChange={(next) => updateResult(r._row, next)}
-      onRemove={() => removeResult(r._row)}
-    />
-  );
+  const reviewItem = (r) => {
+    const pair = duplicates.find((entry) => entry.a?._row === r._row || entry.b?._row === r._row);
+    return (
+      <div key={r._row}>
+        {duplicateRows.has(r._row) && pair && (
+          <button
+            type="button"
+            onClick={() => setDuplicatePair(pair)}
+            className="mb-1 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-start text-[11px] font-medium leading-relaxed text-amber-800"
+          >
+            {fillText(t("duplicate.note"), { marker: r.matched_marker_name || r.marker_name, date: reportDate })}
+          </button>
+        )}
+        <ScanReviewItem
+          result={r}
+          errors={resultErrors(r)}
+          onChange={(next) => updateResult(r._row, next)}
+          onRemove={() => removeResult(r._row)}
+        />
+      </div>
+    );
+  };
 
   // The two forms of one cell type are reviewed together, absolute count first.
   const renderRows = (items) => {
@@ -122,7 +173,7 @@ export default function ScanResults() {
   };
 
   const invalidCount = countInvalid(results);
-  const canSave = results.length > 0 && !!reportDate && invalidCount === 0;
+  const canSave = results.length > 0 && !!reportDate && invalidCount === 0 && duplicates.length === 0;
 
   const saveAll = async () => {
     if (!canSave) return;
@@ -277,6 +328,16 @@ export default function ScanResults() {
 
             <AIDisclaimer className="mt-4" />
 
+            {duplicates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDuplicatePair(duplicates[0])}
+                className="mt-4 min-h-11 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800"
+              >
+                {fillText(t("duplicate.banner"), { n: duplicates.length })}
+              </button>
+            )}
+
             <div className="flex flex-col gap-5 mt-5">
               {groups.map((g) => (
                 <section key={g.category}>
@@ -307,7 +368,9 @@ export default function ScanResults() {
             {error && <p className="text-sm text-rose-500 mt-4">{error}</p>}
 
             {(!canSave || invalidCount > 0) && (
-              <p className="mt-4 text-center text-xs text-rose-500">{t("scan.missingFields")}</p>
+              <p className="mt-4 text-center text-xs text-rose-500">
+                {duplicates.length > 0 ? t("duplicate.blockSave") : t("scan.missingFields")}
+              </p>
             )}
 
             <button
@@ -342,6 +405,13 @@ export default function ScanResults() {
           </div>
         )}
       </div>
+      <DuplicateResolutionDialog
+        pair={duplicatePair}
+        markerName={duplicatePair?.a?.matched_marker_name || duplicatePair?.a?.marker_name}
+        busy={duplicateBusy}
+        onKeep={resolveScanDuplicate}
+        onCancel={() => setDuplicatePair(null)}
+      />
     </AppLayout>
   );
 }

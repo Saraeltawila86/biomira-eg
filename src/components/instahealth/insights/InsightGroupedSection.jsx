@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { groupByCategory } from "@/lib/catalogue";
+import { useI18n } from "@/lib/i18n";
 import { CategoryHeader, GroupHeader, SubcategoryHeader } from "../GroupHeaders";
 
 /** An insight card whose entries are organised by category (and group when known). items: [{ category, text }] */
 export default function InsightGroupedSection({ icon: Icon, title, items = [], tone = "text-primary", bg = "bg-primary/10" }) {
+  const { t } = useI18n();
+  const [expanded, setExpanded] = useState(false);
   if (!items.length) return null;
   const groups = groupByCategory(items, (item) => ({ category: item.category, subcategory: item.subcategory, group: item.group }));
   return (
@@ -13,7 +17,7 @@ export default function InsightGroupedSection({ icon: Icon, title, items = [], t
         </span>
         <h2 className="font-bold text-slate-900 text-sm">{title}</h2>
       </div>
-      <div className="space-y-3">
+      <div className={`space-y-3 ${!expanded && items.length > 3 ? "max-h-64 overflow-hidden" : ""}`}>
         {groups.map((g) => (
           <section key={g.category}>
             <CategoryHeader category={g.category} className="mb-1.5" />
@@ -40,6 +44,11 @@ export default function InsightGroupedSection({ icon: Icon, title, items = [], t
           </section>
         ))}
       </div>
+      {items.length > 3 && (
+        <button type="button" onClick={() => setExpanded((value) => !value)} className="mt-3 min-h-8 text-xs font-medium text-primary">
+          {expanded ? t("insights.showLess") : t("insights.showMore")}
+        </button>
+      )}
     </div>
   );
 }

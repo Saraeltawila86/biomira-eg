@@ -1,9 +1,9 @@
-// Consent definitions shown on the consent screen and in Settings > Privacy & Data.
+// Consent definitions shown on the consent screen and in Settings > Privacy & Consents.
 // Bump CONSENT_VERSION whenever any consent text, the Terms or the Privacy Policy
 // changes: every member is then asked to answer again at next sign-in.
-export const CONSENT_VERSION = "2026-11-26";
-export const PRIVACY_VERSION = "1.0";
-export const PRIVACY_UPDATED = "2026-11-26";
+export const CONSENT_VERSION = "2026-12-13";
+export const PRIVACY_VERSION = "1.1";
+export const PRIVACY_UPDATED = "2026-12-13";
 export const APP_VERSION = "2.5.0";
 
 export const CONSENTS = [
@@ -24,8 +24,10 @@ export const CONSENTS = [
   },
   {
     type: "ai_processing", required: false, ai: true,
-    en: "I consent to my lab values being processed by an AI service (Google Gemini, named in the Privacy Policy) to extract results and generate insights. AI can make mistakes. If I decline, manual entry, charts and the calendar still work.",
-    ar: "أوافق على معالجة قيم تحاليلي بواسطة خدمة ذكاء اصطناعي (Google Gemini، المذكورة في سياسة الخصوصية) لاستخراج النتائج وإنشاء الرؤى. قد يخطئ الذكاء الاصطناعي. إذا رفضت، يبقى الإدخال اليدوي والرسوم البيانية والتقويم متاحاً."
+    introEn: "The report image or file is processed by Google Gemini. It may contain your name; where possible, your name and contact details are not sent for insights. You can withdraw this in Settings > Privacy & Consents.",
+    introAr: "يعالج Google Gemini صورة التقرير أو ملفه، وقد يتضمن التقرير اسمك. وعند إنشاء الرؤى لا تُرسل بيانات اسمك أو تواصلك حيثما أمكن. يمكنك سحب الموافقة من الإعدادات > الخصوصية والموافقات.",
+    en: "I consent to my lab report images and values being sent to our AI service (named in the Privacy Policy) to read results and generate insights. AI can make mistakes. If I decline, camera scanning, image upload extraction and AI insights stay off; manual entry, charts and the calendar still work.",
+    ar: "أوافق على إرسال صور تقاريري المخبرية وقيم تحاليلي إلى خدمة الذكاء الاصطناعي (المذكورة في سياسة الخصوصية) لقراءة النتائج وإنشاء الرؤى. قد يخطئ الذكاء الاصطناعي. إذا رفضت، يتوقف المسح بالكاميرا واستخراج الصور المرفوعة ورؤى الذكاء الاصطناعي؛ ويبقى الإدخال اليدوي والرسوم البيانية والتقويم متاحاً."
   },
   {
     type: "age_18", required: true,

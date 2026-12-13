@@ -9,6 +9,7 @@ import { extractLabResults, generateCollectiveInsights, generateHealthInsights }
 import { createXPayCheckout, ensureSubscription, getExchangeRates, getVisitorCountry, syncXPayTransaction } from "@/lib/functions/billing.functions";
 import { adminApi } from "@/lib/functions/admin.functions";
 import { requestPasswordReset } from "@/lib/functions/account.functions";
+import { deleteUploadedReport, removeDuplicateForReplacement, resolveDuplicateResult } from "@/lib/functions/reports.functions";
 import { adminComplianceSummary, cancelAccountDeletion, exportMyData, requestAccountDeletion, signOutAllDevices } from "@/lib/functions/privacy.functions";
 import { APP_VERSION, CONSENTS, CONSENT_VERSION } from "@/lib/consents";
 
@@ -346,6 +347,9 @@ const FUNCTIONS = {
   createXPayCheckout: (payload) => createXPayCheckout({ data: payload }),
   syncXPayTransaction: (payload) => syncXPayTransaction({ data: payload }),
   adminApi: (payload) => adminApi({ data: payload }),
+  deleteUploadedReport: (payload) => deleteUploadedReport({ data: payload }),
+  resolveDuplicateResult: (payload) => resolveDuplicateResult({ data: payload }),
+  removeDuplicateForReplacement: (payload) => removeDuplicateForReplacement({ data: payload }),
 };
 
 const functions = {
@@ -433,7 +437,7 @@ const privacy = {
       return {
         user_id: uid, consent_type: type, status: granted ? "granted" : "withdrawn",
         version: CONSENT_VERSION, language: lang === "ar" ? "ar" : "en", app_version: APP_VERSION,
-        text_shown: def ? (lang === "ar" ? def.ar : def.en) : type,
+        text_shown: def ? [lang === "ar" ? def.introAr : def.introEn, lang === "ar" ? def.ar : def.en].filter(Boolean).join("\n") : type,
       };
     });
     const { error } = await supabase.from("consent_records").insert(rows);

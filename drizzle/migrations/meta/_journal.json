@@ -106,6 +106,27 @@
       "when": 1795718148306,
       "tag": "0014_calendar_week_reminder_and_schedule_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797179450258,
+      "tag": "0015_report_deletion_and_duplicate_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797179552720,
+      "tag": "0016_prepare_duplicate_replacement",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797179661991,
+      "tag": "0017_record_ai_token_usage",
+      "breakpoints": true
     }
   ]
 }

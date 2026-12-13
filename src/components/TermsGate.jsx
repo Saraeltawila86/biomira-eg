@@ -106,31 +106,38 @@ export default function TermsGate({ children }) {
         <h1 className="text-xl font-bold text-slate-900">{isAr ? "الخصوصية والموافقات" : "Your privacy choices"}</h1>
         <p className="text-sm text-slate-500 mt-1 leading-relaxed">
           {isAr
-            ? "يرجى مراجعة كل بند على حدة. البنود المطلوبة ضرورية لاستخدام Biomira، ويمكنك سحب أي موافقة لاحقاً من الإعدادات."
-            : "Please review each item separately. Required items are needed to use Biomira. You can withdraw any consent later in Settings."}
+            ? "يرجى مراجعة كل بند على حدة. البنود المطلوبة ضرورية لاستخدام Biomira، ويمكنك سحب أي موافقة لاحقاً من الإعدادات > الخصوصية والموافقات."
+            : "Please review each item separately. Required items are needed to use Biomira. You can withdraw any consent later in Settings > Privacy & Consents."}
         </p>
         <MedicalDisclaimer className="mt-3" />
         <div className="mt-4 space-y-3">
           {CONSENTS.map((c) => (
-            <label key={c.type} className="flex items-start gap-3 bg-white rounded-xl p-3 cursor-pointer border border-slate-100">
-              <Checkbox
-                checked={choices[c.type]}
-                onCheckedChange={(v) => setChoices((p) => ({ ...p, [c.type]: Boolean(v) }))}
-                className="mt-0.5"
-                aria-label={c.type}
-              />
-              <span className="text-sm text-slate-700 leading-relaxed">
-                <span className={`block text-[11px] font-semibold uppercase tracking-wide ${c.required ? "text-rose-500" : "text-slate-400"}`}>
-                  {c.required ? (isAr ? "مطلوب" : "Required") : c.ai ? (isAr ? "مطلوب لميزات الذكاء الاصطناعي" : "Needed for AI features") : (isAr ? "اختياري" : "Optional")}
+            <div key={c.type} className="bg-white rounded-xl p-3 border border-slate-100">
+              {c.ai && (
+                <p className="mb-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-600">
+                  {isAr ? c.introAr : c.introEn}
+                </p>
+              )}
+              <label className="flex items-start gap-3 cursor-pointer">
+                <Checkbox
+                  checked={choices[c.type]}
+                  onCheckedChange={(v) => setChoices((p) => ({ ...p, [c.type]: Boolean(v) }))}
+                  className="mt-0.5"
+                  aria-label={c.type}
+                />
+                <span className="text-sm text-slate-700 leading-relaxed">
+                  <span className={`block text-[11px] font-semibold uppercase tracking-wide ${c.required ? "text-rose-500" : "text-slate-400"}`}>
+                    {c.required ? (isAr ? "مطلوب" : "Required") : c.ai ? (isAr ? "مطلوب لميزات الذكاء الاصطناعي" : "Needed for AI features") : (isAr ? "اختياري" : "Optional")}
+                  </span>
+                  {isAr ? c.ar : c.en}{" "}
+                  {c.link && (
+                    <a href={c.link} target="_blank" rel="noreferrer" className="text-primary underline" onClick={(e) => e.stopPropagation()}>
+                      {isAr ? "اقرأ النص" : "Read"}
+                    </a>
+                  )}
                 </span>
-                {isAr ? c.ar : c.en}{" "}
-                {c.link && (
-                  <a href={c.link} target="_blank" rel="noreferrer" className="text-primary underline" onClick={(e) => e.stopPropagation()}>
-                    {isAr ? "اقرأ النص" : "Read"}
-                  </a>
-                )}
-              </span>
-            </label>
+              </label>
+            </div>
           ))}
         </div>
       </div>

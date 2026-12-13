@@ -1,223 +1,112 @@
-// Educational insight prompts, ported verbatim from the Base44 functions
-// `generateHealthInsights` and `generateCollectiveInsights`. Every number is
-// computed by the app; the model only writes prose.
+// Educational insight prompts. Every value, limit, date, status, count, trend
+// and retest interval is computed by the app before Gemini writes prose.
 import { invokeLLM } from "./ai.server";
+import { insightHasWrongLanguage, validCollectiveNarrative, validMarkerNarrative } from "./insightValidation";
 
-export async function healthInsights(body: any) {
-    const { markerName, markerGroup, markerUnit, optimalLower, optimalUpper, referenceLabel, results, language } = body;
-    const langDirective = language === 'ar' ? 'Respond only in Arabic.' : 'Respond only in English.';
+type Usage = { input_tokens?: number; output_tokens?: number; total_tokens?: number };
+type Hooks = { onUsage?: (usage: Usage) => void };
 
-    const prompt = `You are a wellness information assistant, NOT a doctor. You must NEVER diagnose any medical condition and NEVER suggest, name, or recommend any medication, supplement dosage, or treatment. Stay strictly within these three categories:
-1. A short statistical summary of the data (current value, trend across the results provided).
-2. General healthy lifestyle recommendations (diet, exercise, sleep, hydration - never medication).
-3. Suggested next actions (e.g. "recheck in 3 months", "discuss this trend with your doctor") - never a diagnosis or treatment.
+async function insightRequest(options: any, language: string, valid: (value: any) => boolean, hooks: Hooks) {
+  let response = await invokeLLM<any>({ ...options, onUsage: hooks.onUsage });
+  if (!valid(response)) throw new Error("The AI service returned an incomplete answer. Please retry.");
+  if (!insightHasWrongLanguage(response, language)) return response;
 
-${langDirective}
-Use ONLY the results listed below, which come from this user's own uploaded lab reports. Never invent, assume, guess or add a result, a value or a date that is not present below.
-
-Marker: ${markerName}${markerGroup ? ` (${markerGroup})` : ''}
-Unit: ${markerUnit}
-Reference limits supplied by the app: ${optimalLower != null ? `lower ${optimalLower} ` : ''}${optimalUpper != null ? `upper ${optimalUpper}` : ''}${optimalLower == null && optimalUpper == null ? 'none stored' : ''} ${markerUnit}
-Printed reference text (context only): ${referenceLabel || 'not printed'}
-
-Recent test results (most recent first):
-${results.map((r: any) => `  - ${r.test_date}: ${r.value} ${r.unit} | app status: ${r.status} | limits: ${r.lowerLimit != null ? `lower ${r.lowerLimit}` : ''}${r.upperLimit != null ? `upper ${r.upperLimit}` : ''}`).join('\n')}
-
-Use ONLY the limits and statuses given above. Never invent, widen or narrow a limit and never re-classify a result; the printed reference text is context only. A missing lower limit (or a lower limit of 0) means there is NO lower limit: never call a value low because of it.
-
-Return 3-4 short bullet points covering the three categories above. If a result needs attention, phrase it as "consult your doctor about X" rather than naming a condition or medication. Return as a JSON object with an "insights" array of strings.`;
-
-    const response = await invokeLLM({
-      prompt,
-      schemaName: "marker_insights",
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          insights: {
-            type: 'array',
-            items: { type: 'string' }
-          }
-        },
-        required: ['insights']
-      }
-    });
-
-    return response;
+  // A wrong-language answer gets exactly one automatic correction attempt.
+  response = await invokeLLM<any>({
+    ...options,
+    prompt: `${options.prompt}\n\nYour previous answer used the wrong language. Rewrite it now ONLY in ${language === "ar" ? "Modern Standard Arabic" : "English"}, preserving the same JSON fields and all supplied facts.`,
+    onUsage: hooks.onUsage,
+  });
+  if (!valid(response)) throw new Error("The AI service returned an incomplete answer. Please retry.");
+  if (insightHasWrongLanguage(response, language)) throw new Error("The AI service answered in the wrong language. Please use Retry.");
+  return response;
 }
 
-export async function collectiveInsights(body: any) {
-    const { language, stats, keyFindings, trends, dataQuality, markers, patient } = body || {};
+export async function healthInsights(body: any, hooks: Hooks = {}) {
+  const { markerName, markerNameAr, markerGroup, markerUnit, optimalLower, optimalUpper, referenceLabel, results, language, history } = body;
+  const isAr = language === "ar";
+  const langDirective = isAr
+    ? "Respond ONLY in Modern Standard Arabic with simple wording. Use the supplied Arabic catalogue marker name. Keep values and units readable, for example 12.5 g/dL."
+    : "Respond ONLY in English. Keep values and units readable, for example 12.5 g/dL.";
+  const prompt = `You are a wellness information assistant, NOT a doctor.
+${langDirective}
+Marker: ${isAr ? markerNameAr || markerName : markerName}${markerGroup ? ` (${markerGroup})` : ""}
+Unit: ${markerUnit}
+App limits: lower ${optimalLower ?? "none"}, upper ${optimalUpper ?? "none"}. Printed reference context: ${referenceLabel || "not printed"}.
+All saved results: ${JSON.stringify(results)}
+App-computed history: ${JSON.stringify(history || null)}
 
-    const isAr = language === 'ar';
-    const langDirective = isAr
-      ? 'Respond ONLY in Arabic (Modern Standard Arabic), and write the closing note in Arabic as well.'
-      : 'Respond ONLY in English.';
+Never diagnose or name a specific disease or condition as the likely cause. Never recommend, name or dose any medicine, supplement or treatment. Use ONLY the real saved data and app-calculated limits, statuses and history. Never invent values or re-classify results. Do not use the lab's own comment text. Return 3-4 short bullets covering a statistical summary, general healthy lifestyle information and next actions. For Needs attention, recommend seeing a doctor promptly. Return JSON with an "insights" array of strings.`;
+  return insightRequest({
+    prompt,
+    schemaName: "marker_insights",
+    maxTokens: 1400,
+    response_json_schema: { type: "object", properties: { insights: { type: "array", items: { type: "string" } } }, required: ["insights"] }
+  }, isAr ? "ar" : "en", validMarkerNarrative, hooks);
+}
 
-    const total = Number(stats?.total) || 0;
-    const tested = Number(stats?.tested) || 0;
-    const optimal = Number(stats?.optimal) || 0;
-    const slightlyOutside = Number(stats?.slightlyOutside) || 0;
-    const attention = Number(stats?.attention) || 0;
-
-    const findings = Array.isArray(keyFindings) ? keyFindings : [];
-    const findingsBlock = findings.length
-      ? findings
-          .map((f: any) => {
-            const distance =
-              typeof f.distancePercent === 'number'
-                ? ` | ${f.distancePercent}% beyond the nearest limit`
-                : '';
-            const bounds = [
-              f.lowerLimit != null ? `lower limit ${f.lowerLimit}` : null,
-              f.upperLimit != null ? `upper limit ${f.upperLimit}` : null
-            ]
-              .filter(Boolean)
-              .join(', ');
-            const printed = f.referenceLabel ? ` | printed reference text: "${f.referenceLabel}"` : '';
-            const group = f.category ? ` [${[f.category, f.subcategory, f.groupKey].filter(Boolean).join(' › ')}]` : '';
-            const form =
-              f.markerForm === 'absolute'
-                ? ' | form: absolute count (this is the counted result of its family)'
-                : f.markerForm === 'percent'
-                  ? ' | form: percentage (this is the counted result of its family)'
-                  : '';
-            const support =
-              Array.isArray(f.supporting) && f.supporting.length
-                ? ` | other form of the SAME cell type, supporting data only and never counted again: ${f.supporting
-                    .map((s: any) => `${s.form} ${s.value} ${s.unit || ''} (${s.status})`)
-                    .join(', ')}`
-                : '';
-            return `- ${f.marker}${group}: ${f.value} ${f.unit || ''} | reference limits given by the app: ${
-              bounds || 'none stored'
-            }${printed} | app status: ${f.status}${distance} | result date: ${f.testDate}${form}${support}`;
-          })
-          .join('\n')
-      : 'None. Every tested marker is inside its reference limits.';
-
-    const trendList = Array.isArray(trends) ? trends : [];
-    const trendsBlock = trendList.length
-      ? trendList
-          .map(
-            (tr: any) =>
-              `- ${tr.marker}${tr.category ? ` [${[tr.category, tr.subcategory].filter(Boolean).join(' › ')}]` : ''}: ${tr.direction} (previous ${tr.previous?.value} ${tr.unit || ''} on ${
-                tr.previous?.date
-              } → latest ${tr.latest?.value} ${tr.unit || ''} on ${tr.latest?.date})`
-          )
-          .join('\n')
-      : 'No marker has more than one saved result yet, so there are no trends.';
-
-    const dq: string[] = [];
-    if (Number(dataQuality?.missingMarkers) > 0) {
-      dq.push(`${dataQuality.missingMarkers} of the ${total} supported markers have no saved result yet`);
-    }
-    if (dataQuality?.oldestDate) dq.push(`oldest result analysed: ${dataQuality.oldestDate}`);
-    if (Number(dataQuality?.uncertainCount) > 0) {
-      dq.push(`${dataQuality.uncertainCount} saved values are marked uncertain and should be verified`);
-    }
-    const dqBlock = dq.length ? dq.join('\n') : 'No data quality problems were detected.';
-
-    const markersBlock = (Array.isArray(markers) ? markers : [])
-      .map(
-        (m: any) =>
-          `- ${m.name} (${m.group || m.category}): ${m.unit || ''}${
-            m.family
-              ? ` [ONE marker printed in two forms: absolute ${m.forms?.absolute || '—'} / percentage ${m.forms?.percent || '—'}]`
-              : ''
-          }`
-      )
-      .join('\n');
-
-    const age = Number(patient?.age);
-    const ageText = Number.isFinite(age) && age > 0 ? `${age} years` : 'not provided';
-    const genderText =
-      patient?.gender === 'male' ? 'Male' : patient?.gender === 'female' ? 'Female' : 'not provided';
-    const patientBlock = `USER CONTEXT (supplied by the app; use it only to keep the general information appropriate for this age and sex):
-- Age: ${ageText}
-- Sex: ${genderText}`;
-
-    const prompt = `You write educational health information for a user, using ONLY data the app has already computed below. You are not a doctor and you do not give medical advice.
-
-APP-COMPUTED SUMMARY (these numbers are final — never change, recompute or estimate them):
-- Supported markers in the Biomira catalogue: ${total} (the only total you may mention)
-- Markers tested (distinct supported markers with at least one saved result): ${tested}
-- Normal: ${optimal}
-- Slightly outside the reference range: ${slightlyOutside}
-- Needs attention: ${attention}
-
-KEY FINDINGS (value, unit, reference limits, status and distance all supplied by the app):
-${findingsBlock}
-
-TRENDS (only for markers that have earlier results):
-${trendsBlock}
-
-DATA QUALITY NOTES:
-${dqBlock}
-
-${patientBlock}
-
-SUPPORTED MARKERS (name, category › sub-category, unit):
-${markersBlock}
-
+export async function collectiveInsights(body: any, hooks: Hooks = {}) {
+  const { language, stats, keyFindings, trends, dataQuality, markers, patient, history, relatedPatterns, monitoring } = body || {};
+  const isAr = language === "ar";
+  const langDirective = isAr
+    ? "Respond ONLY in the selected language: Modern Standard Arabic. Use simple wording, use each supplied Arabic catalogue marker name (markerAr), and keep values and units readable (for example 12.5 g/dL)."
+    : "Respond ONLY in the selected language: English. Keep values and units readable (for example 12.5 g/dL).";
+  const prompt = `You write educational health information using ONLY app-computed data. You are not a doctor and this is not medical advice.
 ${langDirective}
 
-STRICT RULES (follow every one of them):
-- Never diagnose or suggest a specific disease or condition as the likely cause. Use wording such as "can be associated with many factors" and "discuss with your doctor".
-- Some markers are FAMILIES: one cell type (Neutrophils, Lymphocytes, Monocytes, Eosinophils, Basophils) printed both as an ABSOLUTE COUNT and as a PERCENTAGE. A family is ONE marker and is counted ONCE, by the result the app marks as the counted one. Never present the two forms as two separate markers, never count a supporting result a second time, and never convert one form into the other.
-- A reference range with no lower limit (or a lower limit of 0) means there is NO lower limit: never describe a value as low because of a zero lower limit.
-- Laboratory comments are not part of this data. Never quote, paraphrase or infer a comment written by a laboratory.
-- Never recommend, name, or dose any medicine, supplement, or treatment.
-- Use ONLY the user's real saved data and reference ranges. Never invent values, ranges, dates, or marker counts. You may use the USER CONTEXT age and sex only to keep the general education appropriate for that age and sex; never infer a condition from them.
-- Use ONLY the lower limit, upper limit and status given by the app. Never invent, widen, narrow or re-classify them, and never describe a result as normal, borderline or high based on any other range. You may quote the printed reference text for context only, without drawing a different conclusion from it.
-- Use a calm, supportive, non-alarming tone.
-- Respond ONLY in the language selected in Settings (English or Arabic), with correct RTL layout for Arabic.
-- End the "overview" field with this short note, translated if the selected language is Arabic: "AI-generated content may contain mistakes. It is not medical advice. Please verify with your doctor."
+APP-COMPUTED COUNTS: ${JSON.stringify(stats)}
+FLAGGED MARKERS WITH FINAL LIMITS AND STATUSES: ${JSON.stringify(keyFindings || [])}
+SHORT TRENDS: ${JSON.stringify(trends || [])}
+ALL-RESULT HISTORY ANALYSIS (numbers are final; do not calculate again): ${JSON.stringify(history || [])}
+RELATED-MARKER OBSERVATIONS ONLY: ${JSON.stringify(relatedPatterns || [])}
+RETEST WINDOWS FROM PLAN RETEST RULES: ${JSON.stringify(monitoring || [])}
+DATA QUALITY: ${JSON.stringify(dataQuality || {})}
+USER CONTEXT (age and sex only; never infer a condition): ${JSON.stringify(patient || {})}
+CATALOGUE NAMES (name and nameAr): ${JSON.stringify(markers || [])}
 
-Write exactly these fields:
-1. "overview": two to four calm sentences summarising the picture. Say that ${tested} of ${total} supported markers have been tested (never a different total), mention how many are normal, slightly outside and needing attention using only the summary above. End with the note described in the rules.
-2. "education": one entry per marker listed under KEY FINDINGS. Explain in one or two simple sentences what that marker generally measures and what it can commonly be associated with, as general information only (for example "Ferritin reflects the body's iron stores"). Never conclude a cause.
-3. "relatedMarkers": short notes where several results together are worth discussing with a doctor (for example two related markers both low), without concluding what the cause is. Each entry has "category" (the catalogue category of the markers involved: Core, Lipids or Nutrients) and "note". Use the marker names exactly as listed above. Empty array if nothing applies.
-4. "lifestyle": general, non-prescriptive wellbeing and nutrition information only (for example "foods commonly rich in iron include..."). No doses, no treatment plans, no supplements.
-5. "questions": three to five short questions the user can bring to a consultation with their doctor.
-6. "followUp": when to consider retesting or speaking to a healthcare professional, including a clear recommendation to see a doctor promptly for any result marked "Needs attention".
+STRICT RULES (include literally and obey each):
+- Never diagnose or name a specific disease or condition as the likely cause. Use wording such as "can be associated with many factors" and "discuss with your doctor".
+- Never recommend, name or dose any medicine, supplement or treatment.
+- Use ONLY the user's real saved data and the limits and statuses calculated by the app. Never invent values, limits, dates or counts. Do not re-classify results.
+- Do not use the lab's own comment text.
+- Calm, supportive, non-alarming tone. Recommend seeing a doctor promptly for "Needs attention" results.
+- End with: "AI-generated content may contain mistakes. It is not medical advice. Please verify with your doctor." Translate this closing note when Arabic is selected and append it to overview.
+- Families with absolute and percentage forms are ONE marker, counted once using the app's counting result. Never convert the forms into each other.
+- Missing lower limits (including 0) mean no lower limit. Never invent a limit.
 
+Return structured JSON with separate fields:
+1. overview: 2-4 calm sentences using only the supplied counts, ending with the required closing note.
+2. education: one {markerId, marker, explanation} per flagged marker; what it measures and why it matters in simple language.
+3. factors: one {markerId, marker, direction, factors, doctorNote} per flagged marker. direction is low or high based on the supplied value and limit. factors is a general educational list titled by the UI as factors commonly associated with the result. Include common lifestyle, diet, hydration, sleep, physiological, general medication-related and other influences where relevant. Never say which factor applies to this user. doctorNote must say only a doctor can determine the cause.
+4. lifestyle: general non-prescriptive nutrition, sleep, activity and hydration information, such as foods commonly rich in a nutrient. No doses, supplements, medicines or treatment plans.
+5. history: one {markerId, marker, summary} per supplied history item. Describe direction, size and speed of change, highest/lowest values with dates, observed outside-range duration, status changes and whether latest is best/worst so far, using ONLY the supplied computed facts.
+6. relatedMarkers: {category, note} observations from RELATED-MARKER OBSERVATIONS ONLY; never infer a cause. Empty array if none.
+7. questions: exactly 3 to 5 specific questions for the user's doctor based on flagged markers and history.
+8. followUp: general follow-up information, including prompt doctor review for Needs attention.
+9. monitorNext: {markerId, marker, note} entries using the supplied Plan retest intervals/windows exactly; never choose different intervals.
+10. dataQualityNotes: notes about missing markers, old results, uncertain values and converted units using only supplied data quality facts.
 Return only the JSON object described by the schema.`;
 
-    const response = await invokeLLM({
-      prompt,
-      schemaName: "collective_insights",
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          overview: { type: 'string' },
-          education: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                marker: { type: 'string' },
-                explanation: { type: 'string' }
-              },
-              required: ['marker', 'explanation']
-            }
-          },
-          relatedMarkers: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                category: { type: 'string', enum: ['Core', 'Lipids', 'Nutrients'] },
-                note: { type: 'string' }
-              },
-              required: ['category', 'note']
-            }
-          },
-          lifestyle: { type: 'array', items: { type: 'string' } },
-          questions: { type: 'array', items: { type: 'string' } },
-          followUp: { type: 'array', items: { type: 'string' } }
-        },
-        required: ['overview', 'education', 'relatedMarkers', 'lifestyle', 'questions', 'followUp']
-      }
-    });
-
-    return response;
+  const entry = (extra: any) => ({ type: "object", properties: { markerId: { type: "string" }, marker: { type: "string" }, ...extra.properties }, required: ["markerId", "marker", ...(extra.required || [])] });
+  return insightRequest({
+    prompt,
+    schemaName: "collective_insights_rich",
+    maxTokens: 6500,
+    response_json_schema: {
+      type: "object",
+      properties: {
+        overview: { type: "string" },
+        education: { type: "array", items: entry({ properties: { explanation: { type: "string" } }, required: ["explanation"] }) },
+        factors: { type: "array", items: entry({ properties: { direction: { type: "string", enum: ["low", "high"] }, factors: { type: "array", items: { type: "string" } }, doctorNote: { type: "string" } }, required: ["direction", "factors", "doctorNote"] }) },
+        lifestyle: { type: "array", items: { type: "string" } },
+        history: { type: "array", items: entry({ properties: { summary: { type: "string" } }, required: ["summary"] }) },
+        relatedMarkers: { type: "array", items: { type: "object", properties: { category: { type: "string", enum: ["Core", "Lipids", "Nutrients"] }, note: { type: "string" } }, required: ["category", "note"] } },
+        questions: { type: "array", minItems: 3, maxItems: 5, items: { type: "string" } },
+        followUp: { type: "array", items: { type: "string" } },
+        monitorNext: { type: "array", items: entry({ properties: { note: { type: "string" } }, required: ["note"] }) },
+        dataQualityNotes: { type: "array", items: { type: "string" } }
+      },
+      required: ["overview", "education", "factors", "lifestyle", "history", "relatedMarkers", "questions", "followUp", "monitorNext", "dataQualityNotes"]
+    }
+  }, isAr ? "ar" : "en", validCollectiveNarrative, hooks);
 }

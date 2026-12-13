@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router";
-import { ChevronDown, ExternalLink, FileText, Loader2, UploadCloud } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { api } from "@/api/client";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
@@ -14,13 +14,18 @@ import { referenceDisplay, statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
+import { useToast } from "@/components/ui/use-toast";
 
 /** One entry per uploaded lab report file, with its results grouped Category > Sub-category. */
 export default function Reports() {
   const navigate = useNavigate();
   const { t, formatDate } = useI18n();
   const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
   const [reports, setReports] = useState([]);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [loading, setLoading] = useState(true);
   const [openUrl, setOpenUrl] = useState(null);
 
@@ -61,6 +66,22 @@ export default function Reports() {
     })();
   }, []);
 
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api.functions.invoke("deleteUploadedReport", { attachmentUrl: deleteTarget.url });
+      setReports((current) => current.filter((report) => report.url !== deleteTarget.url));
+      toast({ title: t("reports.deleted") });
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError(t("reports.deleteFailed"));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <AppLayout>
       <TopBar showBack />
@@ -96,26 +117,36 @@ export default function Reports() {
               }));
               return (
                 <div key={report.url} className="bg-white rounded-2xl overflow-hidden">
-                  <button
-                    onClick={() => setOpenUrl(open ? null : report.url)}
-                    aria-expanded={open}
-                    className="w-full p-4 flex items-center gap-3 text-start"
-                  >
-                    <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                      <FileText className="w-5 h-5 text-primary" />
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-semibold text-slate-900 truncate">
-                        {report.lab || t("reports.title")}
+                  <div className="flex items-center gap-1 p-2">
+                    <button
+                      type="button"
+                      onClick={() => { setDeleteError(""); setDeleteTarget(report); }}
+                      aria-label={t("reports.delete")}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-rose-500 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => setOpenUrl(open ? null : report.url)}
+                      aria-expanded={open}
+                      className="flex min-w-0 flex-1 items-center gap-3 p-2 text-start"
+                    >
+                      <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5 text-primary" />
                       </span>
-                      <span className="block text-xs text-slate-400 mt-0.5">
-                        {formatDate(report.last, { month: "short", day: "numeric", year: "numeric" })} ·{" "}
-                        {report.rows.length} {t("reports.resultCount")}
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-semibold text-slate-900 truncate">
+                          {report.lab || t("reports.title")}
+                        </span>
+                        <span className="block text-xs text-slate-400 mt-0.5">
+                          {formatDate(report.last, { month: "short", day: "numeric", year: "numeric" })} ·{" "}
+                          {report.rows.length} {t("reports.resultCount")}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-xs font-medium text-primary shrink-0">{open ? t("reports.hideResults") : t("reports.showResults")}</span>
-                    <ChevronDown className={`w-4 h-4 text-slate-300 transition ${open ? "rotate-180" : ""}`} />
-                  </button>
+                      <span className="text-xs font-medium text-primary shrink-0">{open ? t("reports.hideResults") : t("reports.showResults")}</span>
+                      <ChevronDown className={`w-4 h-4 text-slate-300 transition ${open ? "rotate-180" : ""}`} />
+                    </button>
+                  </div>
                   {open && (
                     <div className="px-4 pb-4 border-t border-slate-50 pt-3 space-y-4">
                       <button
@@ -181,6 +212,26 @@ export default function Reports() {
           </div>
         )}
       </div>
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-report-title">
+          <button type="button" aria-label={t("detail.cancel")} className="absolute inset-0 bg-foreground/40" onClick={() => !deleting && setDeleteTarget(null)} />
+          <div className="relative w-full max-w-sm rounded-3xl bg-white p-5 shadow-xl">
+            <Trash2 className="h-7 w-7 text-rose-500" />
+            <h2 id="delete-report-title" className="mt-3 text-lg font-bold text-heading">{t("reports.deleteTitle")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{t("reports.deleteDesc")}</p>
+            {deleteError && <p className="mt-3 text-xs leading-relaxed text-rose-600">{deleteError}</p>}
+            <div className="mt-5 flex gap-3">
+              <button type="button" disabled={deleting} onClick={() => setDeleteTarget(null)} className="min-h-11 flex-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">
+                {t("detail.cancel")}
+              </button>
+              <button type="button" disabled={deleting} onClick={confirmDelete} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-destructive text-sm font-semibold text-destructive-foreground disabled:opacity-50">
+                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {t("detail.delete")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }

@@ -11,16 +11,19 @@ import {
   HeartPulse,
   HelpCircle,
   CalendarClock,
-  ShieldAlert
+  ShieldAlert,
+  History,
+  Activity,
+  Eye
 } from "lucide-react";
-import { api } from "@/api/client";
 import { loadMarkers } from "@/lib/catalogueClient";
 import {
   getCollectiveInsight,
   generateCollectiveInsights,
   computeCollectiveFingerprint,
   clearCachedInsights,
-  INSIGHTS_PAYLOAD_VERSION
+  INSIGHTS_PAYLOAD_VERSION,
+  loadAllSavedResults
 } from "@/lib/insightCache";
 import { subscribeInsightStatus, resetInsightStatus } from "@/lib/insightRunner";
 import AppLayout from "@/components/instahealth/AppLayout";
@@ -62,13 +65,11 @@ export default function AIInsights() {
   const profile = { date_of_birth: user?.date_of_birth || null, gender: user?.gender || null };
 
   const fetchAll = async () => {
-    const [markers, resultsPage] = await Promise.all([
+    const [markers, results] = await Promise.all([
       loadMarkers(),
-      isAuthenticated
-        ? api.entities.TestResult.filter({ created_by_id: user?.id }, { sort: "-test_date", limit: 1000 })
-        : { items: [] }
+      isAuthenticated ? loadAllSavedResults(user?.id) : []
     ]);
-    return { markers, results: resultsPage.items || [] };
+    return { markers, results };
   };
 
   // Opening this screen only ever LOADS what is already stored. The AI is
@@ -91,11 +92,11 @@ export default function AIInsights() {
         await clearCachedInsights().catch(() => null);
         return;
       }
-      const record = await getCollectiveInsight();
+      const record = await getCollectiveInsight(lang);
       const stored = record?.payload?.version === INSIGHTS_PAYLOAD_VERSION ? record.payload : null;
       setPayload(stored);
       setStale(
-        Boolean(stored) &&
+        Boolean(stored) && stored.lang === lang &&
           record.input_fingerprint !== computeCollectiveFingerprint(markers, results, lang, profile)
       );
       setPhase("ready");
@@ -151,16 +152,35 @@ export default function AIInsights() {
   };
 
   const narrative = payload?.narrative || {};
+  const languageMismatch = Boolean(payload?.lang && payload.lang !== lang);
+  const displayMarker = (entry) => {
+    const marker = catalogueRows.find((item) => item.id === entry.markerId) || matchMarker(entry.marker, markerIndex);
+    return lang === "ar" ? marker?.name_ar || entry.markerAr || entry.marker : entry.marker;
+  };
   const education = (narrative.education || []).map((entry) => ({
-    ...groupOfMarker(null, entry.marker),
-    text: `${entry.marker}: ${entry.explanation}`
+    ...groupOfMarker(entry.markerId, entry.marker),
+    text: `${displayMarker(entry)}: ${entry.explanation}`
   }));
-  // Newer insights tag each related-markers note with its category; older ones are plain text.
+  const factors = (narrative.factors || []).flatMap((entry) => [
+    ...(entry.factors || []).map((factor) => ({
+      ...groupOfMarker(entry.markerId, entry.marker),
+      text: `${displayMarker(entry)}: ${factor}`
+    })),
+    ...(entry.doctorNote ? [{ ...groupOfMarker(entry.markerId, entry.marker), text: `${displayMarker(entry)}: ${entry.doctorNote}` }] : [])
+  ]);
+  const historyItems = (narrative.history || []).map((entry) => ({
+    ...groupOfMarker(entry.markerId, entry.marker),
+    text: `${displayMarker(entry)}: ${entry.summary}`
+  }));
+  const monitorItems = (narrative.monitorNext || []).map((entry) => ({
+    ...groupOfMarker(entry.markerId, entry.marker),
+    text: `${displayMarker(entry)}: ${entry.note}`
+  }));
   const related = (narrative.relatedMarkers || []).map((entry) =>
     typeof entry === "string" ? { category: OTHER_CATEGORY, text: entry } : { category: entry?.category || OTHER_CATEGORY, text: entry?.note || "" }
   ).filter((entry) => entry.text);
 
-  const dataQuality = [];
+  const dataQuality = [...(narrative.dataQualityNotes || [])];
   if (payload?.dataQuality?.missingMarkers) {
     dataQuality.push(fill(t("insights.dqMissing"), { n: fmt(payload.dataQuality.missingMarkers) }));
   }
@@ -178,7 +198,7 @@ export default function AIInsights() {
   return (
     <AppLayout>
       <TopBar showBack />
-      <div className="px-4 pt-4 pb-6">
+      <div className="px-4 pt-4 pb-6" dir={lang === "ar" ? "rtl" : "ltr"}>
         <MedicalDisclaimer className="mb-3" />
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -227,7 +247,24 @@ export default function AIInsights() {
           </div>
         ) : (
           <>
-            {stale && (
+            {languageMismatch && (
+              <div className="mt-4 rounded-xl bg-amber-50 border border-amber-100 p-3 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                <div className="flex-1">
+                  <p className="text-xs text-amber-800 leading-relaxed">
+                    {fill(t("insights.languageChanged"), {
+                      from: t(payload.lang === "ar" ? "insights.languageArabic" : "insights.languageEnglish"),
+                      to: t(lang === "ar" ? "insights.languageArabic" : "insights.languageEnglish")
+                    })}
+                  </p>
+                  <button onClick={generate} disabled={generating} className="mt-1.5 text-xs font-semibold text-amber-900 underline disabled:opacity-50">
+                    {t("insights.refresh")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {stale && !languageMismatch && (
               <div className="mt-4 rounded-xl bg-amber-50 border border-amber-100 p-3 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
                 <div className="flex-1">
@@ -295,6 +332,20 @@ export default function AIInsights() {
                   bg="bg-blue-50"
                 />
                 <InsightGroupedSection
+                  icon={Activity}
+                  title={t("insights.factors")}
+                  items={factors}
+                  tone="text-amber-500"
+                  bg="bg-amber-50"
+                />
+                <InsightGroupedSection
+                  icon={History}
+                  title={t("insights.historyAnalysis")}
+                  items={historyItems}
+                  tone="text-purple-500"
+                  bg="bg-purple-50"
+                />
+                <InsightGroupedSection
                   icon={Link2}
                   title={t("insights.related")}
                   items={related}
@@ -319,6 +370,13 @@ export default function AIInsights() {
                   icon={CalendarClock}
                   title={t("insights.followUp")}
                   items={narrative.followUp}
+                  tone="text-sky-500"
+                  bg="bg-sky-50"
+                />
+                <InsightGroupedSection
+                  icon={Eye}
+                  title={t("insights.monitorNext")}
+                  items={monitorItems}
                   tone="text-sky-500"
                   bg="bg-sky-50"
                 />

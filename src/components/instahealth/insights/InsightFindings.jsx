@@ -7,7 +7,7 @@ import { CategoryHeader, GroupHeader, SubcategoryHeader } from "../GroupHeaders"
 
 /** Key findings grouped Category > Sub-category > group (older payloads are placed via the catalogue). */
 export default function InsightFindings({ findings = [], groupOfMarker = () => ({}) }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, lang } = useI18n();
   const fmt = useNumberFormat();
   if (!findings.length) return null;
 
@@ -34,7 +34,7 @@ export default function InsightFindings({ findings = [], groupOfMarker = () => (
           <div key={`${finding.markerId}-${finding.testDate}`} className="rounded-xl border border-slate-100 p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-semibold text-slate-900">
-                {finding.marker}
+                {lang === "ar" ? finding.markerAr || finding.marker : finding.marker}
                 {(finding.markerForm === "absolute" || finding.markerForm === "percent") && (
                   <span className="ms-1.5 text-[10px] font-semibold text-slate-400">
                     {finding.markerForm === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}
@@ -46,7 +46,7 @@ export default function InsightFindings({ findings = [], groupOfMarker = () => (
               </span>
             </div>
             <p className="text-sm text-slate-700 mt-1" dir="auto">
-              <span className="font-semibold">{fmt(finding.value)}</span> {finding.unit}
+              <bdi dir="ltr"><span className="font-semibold">{fmt(finding.value)}</span> {finding.unit}</bdi>
             </p>
             {(finding.lowerLimit != null || finding.upperLimit != null) && (
               <p className="text-xs text-slate-400 mt-0.5" dir="auto">

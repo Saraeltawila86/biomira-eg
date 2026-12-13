@@ -26,6 +26,7 @@ import { useAppConfig } from "@/lib/AppConfigContext";
 import PlanRetestSheet from "@/components/instahealth/PlanRetestSheet";
 import { dateOf, retestChipState, retestConfigFromRow, suggestRetestWindow } from "@/lib/retest";
 import { invalidateRetestRules, loadRetestPackages, loadRetestRules, markOverduePackages, scheduledPackages } from "@/lib/retestClient";
+import { sortPriorityMarkers } from "@/lib/priorityFocus";
 
 const STATUS_ORDER = { OPTIMAL: 0, SLIGHTLY_OUTSIDE: 1, NEEDS_ATTENTION: 2, NOT_TESTED: 3 };
 
@@ -167,10 +168,9 @@ export default function Dashboard() {
   // Priority focus: markers needing attention or slightly outside (one entry per
   // marker family, showing the result it is counted by). Every one of them gets a
   // suggested retest window from the timing table — the AI is never asked.
-  const priorityAll = units
+  const priorityAll = sortPriorityMarkers(units
     .map(u => ({ marker: u.marker, result: countingResultFor(u, linked.history)?.result || null, status: unitStatusOf(u) }))
-    .filter(({ status }) => status === "NEEDS_ATTENTION" || status === "SLIGHTLY_OUTSIDE")
-    .sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3))
+    .filter(({ status }) => status === "NEEDS_ATTENTION" || status === "SLIGHTLY_OUTSIDE"))
     .map(p => ({
       ...p,
       suggestion: suggestRetestWindow({
@@ -181,7 +181,6 @@ export default function Dashboard() {
         settings: retestRules.settings
       })
     }));
-  const priorityMarkers = priorityAll.slice(0, 3);
   const scheduled = scheduledPackages(retestEvents, retestItems);
   const chipFor = (marker) => {
     const plan = scheduled.get(marker.id);
@@ -319,9 +318,9 @@ export default function Dashboard() {
         </div>
       </div>
     ),
-    priority_focus: () => (priorityMarkers.length > 0 ? (
+    priority_focus: () => (priorityAll.length > 0 ? (
       <PriorityFocus
-        markers={priorityMarkers}
+        markers={priorityAll}
         onPlanRetest={() => setRetestSheetOpen(true)}
         chipFor={chipFor}
       />

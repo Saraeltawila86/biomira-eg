@@ -16,6 +16,9 @@ describe("consent rules", () => {
   it("a new consent version asks again", () => {
     expect(needsConsentScreen([...allRequired.map((r) => ({ ...r, version: "old" })), rec("ai_processing")])).toBe(true);
   });
+  it("an old AI answer asks again even when the required answers are current", () => {
+    expect(needsConsentScreen([...allRequired, rec("ai_processing", "granted", "2026-11-26T10:00:00Z", "old")])).toBe(true);
+  });
   it("the newest AI record wins, so withdrawing turns AI off", () => {
     expect(hasAiConsent([rec("ai_processing", "granted", "2026-11-01T00:00:00Z"), rec("ai_processing", "withdrawn", "2026-11-20T00:00:00Z")])).toBe(false);
   });

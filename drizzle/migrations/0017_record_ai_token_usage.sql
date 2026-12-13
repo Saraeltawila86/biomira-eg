@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_processing_log ADD COLUMN input_tokens integer, ADD COLUMN output_tokens integer, ADD COLUMN total_tokens integer;

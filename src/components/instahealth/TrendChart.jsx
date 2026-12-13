@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { convertValue, STATUS_LABELS } from "@/lib/healthUtils";
+import { convertValue } from "@/lib/healthUtils";
 import { resolveLimits, statusForResult, formatLimits } from "@/lib/referenceRange";
 import { referenceChartBand, referenceChartDomain } from "@/lib/chartReference";
+import { chartTimeDomain, chartTimestamp, filterChartRange, timeSegmentStyles, withTimeSegments } from "@/lib/chartTime";
 import { useI18n } from "@/lib/i18n";
 
 const STATUS_COLOR = {
@@ -18,41 +20,30 @@ const StatusDot = ({ cx, cy, payload }) =>
 
 const ActiveStatusDot = ({ cx, cy, payload }) =>
   cx == null || cy == null ? null : (
-    <circle
-      cx={cx}
-      cy={cy}
-      r={6}
-      fill={STATUS_COLOR[payload.status] || STATUS_COLOR.NOT_TESTED}
-      stroke="#ffffff"
-      strokeWidth={2}
-    />
+    <circle cx={cx} cy={cy} r={6} fill={STATUS_COLOR[payload.status] || STATUS_COLOR.NOT_TESTED} stroke="#ffffff" strokeWidth={2} />
   );
 
 export default function TrendChart({ results, optimalLower, optimalUpper, unit, markerName, formatDate }) {
   const { t } = useI18n();
-  // results are in descending order (newest first)
-  const latest = results[0];
+  const [range, setRange] = useState("All");
+  const sortedResults = [...results].sort((a, b) => chartTimestamp(a.test_date) - chartTimestamp(b.test_date));
+  const latest = sortedResults[sortedResults.length - 1];
   const displayUnit = latest?.unit || unit;
 
-  const points = [...results].reverse().map((r) => {
-    const converted =
-      r.unit && r.unit !== displayUnit && markerName
-        ? convertValue(r.value, r.unit, displayUnit, markerName)
-        : null;
-    const value = converted != null ? converted : r.value;
-
-    // Preserve which side is bounded, including after unit conversion.
+  const allPoints = sortedResults.map((r) => {
+    const timestamp = chartTimestamp(r.test_date);
+    const converted = r.unit && r.unit !== displayUnit && markerName ? convertValue(r.value, r.unit, displayUnit, markerName) : null;
+    const value = converted != null ? converted : Number(r.value);
     const limits = resolveLimits(r, { optimal_lower: optimalLower, optimal_upper: optimalUpper });
     let refLow = limits.lowerLimit != null ? Number(limits.lowerLimit) : null;
     let refHigh = limits.upperLimit != null ? Number(limits.upperLimit) : null;
-
     if (r.unit && r.unit !== displayUnit && markerName) {
       if (refLow != null) refLow = convertValue(refLow, r.unit, displayUnit, markerName);
       if (refHigh != null) refHigh = convertValue(refHigh, r.unit, displayUnit, markerName);
     }
-
     return {
-      date: formatDate(r.test_date, { month: "short", day: "numeric", year: "2-digit" }),
+      timestamp,
+      testDate: String(r.test_date).slice(0, 10),
       value,
       refLow,
       refHigh,
@@ -63,32 +54,36 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
       originalUnit: r.unit,
       converted: converted != null && r.unit?.toLowerCase() !== displayUnit?.toLowerCase()
     };
-  });
-  const domain = referenceChartDomain(points);
-  const chartData = points.map(p => ({ ...p, refBand: referenceChartBand(p.refLow, p.refHigh, domain) }));
+  }).filter((point) => point.timestamp != null && Number.isFinite(point.value));
 
-  const CustomTooltip = ({ active, payload, label }) => {
+  const visiblePoints = filterChartRange(allPoints, range);
+  const domain = referenceChartDomain(visiblePoints);
+  const timeDomain = chartTimeDomain(visiblePoints);
+  const segments = timeSegmentStyles(visiblePoints);
+  const chartData = withTimeSegments(visiblePoints).map((point) => ({
+    ...point,
+    refBand: referenceChartBand(point.refLow, point.refHigh, domain)
+  }));
+  const spanDays = (timeDomain[1] - timeDomain[0]) / 86400000;
+  const tickDate = (timestamp) => formatDate(timestamp, spanDays <= 62
+    ? { day: "numeric", month: "short" }
+    : spanDays <= 450
+      ? { month: "short", year: "2-digit" }
+      : { month: "short", year: "numeric" });
+
+  const CustomTooltip = ({ active, payload }) => {
     if (!active || !payload?.length) return null;
-    const data = payload.find((p) => p.dataKey === "value")?.payload;
+    const data = payload.find((entry) => entry.payload?.timestamp != null)?.payload;
     if (!data) return null;
-    const note = data.converted ? ` (was ${data.originalValue} ${data.originalUnit})` : "";
+    const note = data.converted ? ` (${t("chart.was")} ${data.originalValue} ${data.originalUnit})` : "";
     return (
-      <div className="bg-white rounded-xl border border-slate-100 p-2.5 shadow-lg text-xs">
-        <p className="text-slate-400 mb-0.5">{label}</p>
-        <p className="font-semibold text-slate-900">
-          {data.value} {displayUnit}
-          {note}
-        </p>
-        <p className="mt-0.5" style={{ color: STATUS_COLOR[data.status] }}>
-          {STATUS_LABELS[data.status] || data.status}
-        </p>
-        {data.referenceLabel && <p className="text-slate-400 mt-0.5" dir="auto">{data.referenceLabel}</p>}
+      <div className="rounded-xl border border-slate-100 bg-white p-2.5 text-xs shadow-lg" dir="auto">
+        <p className="mb-0.5 text-slate-400">{formatDate(data.timestamp, { day: "numeric", month: "long", year: "numeric" })}</p>
+        <p className="font-semibold text-heading"><bdi dir="ltr">{data.value} {displayUnit}</bdi>{note}</p>
+        <p className="mt-0.5" style={{ color: STATUS_COLOR[data.status] }}>{t(`status.${data.status}`)}</p>
+        {data.referenceLabel && <p className="mt-0.5 text-slate-400" dir="auto">{data.referenceLabel}</p>}
         {(data.refLow != null || data.refHigh != null) && (
-          <p className="text-slate-400 mt-0.5">
-            {t("chart.normalRange")}:{" "}
-            {formatLimits(data.refLow, data.refHigh)}{" "}
-            {displayUnit}
-          </p>
+          <p className="mt-0.5 text-slate-400">{t("chart.normalRange")}: <bdi dir="ltr">{formatLimits(data.refLow, data.refHigh)} {displayUnit}</bdi></p>
         )}
       </div>
     );
@@ -96,8 +91,23 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
 
   return (
     <div>
-      <p className="text-xs text-slate-400 text-center mb-1">{markerName} ({displayUnit})</p>
-      <div className="w-full h-48">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs text-slate-400">{markerName} ({displayUnit})</p>
+        <div className="flex rounded-full bg-slate-100 p-0.5" aria-label={t("detail.historical")}>
+          {["3M", "6M", "1Y", "All"].map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setRange(key)}
+              aria-pressed={range === key}
+              className={`min-h-8 rounded-full px-2.5 text-[10px] font-semibold ${range === key ? "bg-white text-heading shadow-sm" : "text-slate-500"}`}
+            >
+              {key === "All" ? t("chart.all") : key}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="h-48 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 5, right: 18, bottom: 20, left: 0 }}>
             <defs>
@@ -107,43 +117,47 @@ export default function TrendChart({ results, optimalLower, optimalUpper, unit, 
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" vertical={false} />
-            <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-            <YAxis
+            <XAxis
+              type="number"
+              scale="time"
+              dataKey="timestamp"
+              domain={timeDomain}
+              tickFormatter={tickDate}
               tick={{ fontSize: 10, fill: "#94a3b8" }}
               axisLine={false}
               tickLine={false}
-              width={38}
-              domain={domain}
+              tickCount={spanDays > 450 ? 4 : 5}
             />
+            <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} width={38} domain={domain} />
             <Tooltip content={<CustomTooltip />} cursor={{ stroke: "#cbd5e1", strokeWidth: 1 }} />
             <Area dataKey="refBand" fill="url(#corridorFill)" stroke="none" fillOpacity={1} legendType="none" />
             <Line dataKey="refSingle" stroke="#7bc7a8" strokeDasharray="4 4" dot={false} legendType="none" strokeWidth={1.5} />
             <Line dataKey="refLow" stroke="#e05e5e" strokeDasharray="5 4" dot={false} legendType="none" strokeWidth={1.5} />
             <Line dataKey="refHigh" stroke="#e05e5e" strokeDasharray="5 4" dot={false} legendType="none" strokeWidth={1.5} />
-            <Line
-              dataKey="value"
-              stroke="#2e75e6"
-              strokeWidth={2.5}
-              dot={<StatusDot />}
-              activeDot={<ActiveStatusDot />}
-              legendType="none"
-            />
+            {segments.map((segment) => (
+              <Line
+                key={segment.key}
+                dataKey={segment.key}
+                stroke="#2e75e6"
+                strokeWidth={2.5}
+                strokeDasharray={segment.dashed ? "7 5" : undefined}
+                dot={false}
+                activeDot={false}
+                connectNulls
+                isAnimationActive={false}
+                legendType="none"
+              />
+            ))}
+            <Line dataKey="value" stroke="none" dot={<StatusDot />} activeDot={<ActiveStatusDot />} legendType="none" isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-2 text-xs text-slate-500">
-        <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-blue-500" /> {t("chart.patientResult")}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-green-200" /> {t("chart.normalRange")}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-amber-500" /> {t("legend.slightly")}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-rose-500" /> {t("legend.attention")}
-        </div>
+      {results.length === 1 && <p className="mt-2 text-center text-xs text-slate-500">{t("chart.single")}</p>}
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+        <div className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-blue-500" /> {t("chart.patientResult")}</div>
+        <div className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-green-200" /> {t("chart.normalRange")}</div>
+        <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" /> {t("legend.slightly")}</div>
+        <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" /> {t("legend.attention")}</div>
       </div>
     </div>
   );

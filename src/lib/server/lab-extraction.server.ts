@@ -212,7 +212,6 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
       return other ? { id: other.id, name: other.name, unit: other.unit, form: other.marker_form } : null;
     };
 
-    const seen = new Set<string>();
     const enriched = (result?.results || [])
       .filter((r: any) => num(r?.value) != null && text(r?.marker_name))
       .map((r: any) => {
@@ -330,14 +329,8 @@ Include every row that has a clear numeric value. Ignore headers, user info, doc
           range_source: rangeSource,
         };
       })
-      // The same test printed twice (e.g. two units) is kept once. Different
-      // forms of one cell type are different markers, so both are kept.
-      .filter((r: any) => {
-        const key = r.marker_id || `other:${nameKey(r.matched_marker_name)}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
+      // Keep repeated markers for the member to compare on the review screen.
+      // Absolute and percentage forms remain separate catalogue markers.
       .sort((a: any, b: any) => new Date(a.test_date || 0).getTime() - new Date(b.test_date || 0).getTime());
 
     const rowDate = enriched.find((r: any) => r.test_date)?.test_date || null;

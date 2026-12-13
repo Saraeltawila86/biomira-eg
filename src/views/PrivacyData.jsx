@@ -133,7 +133,7 @@ export default function PrivacyData() {
     <AppLayout>
       <TopBar showBack />
       <div className="px-4 pt-4 pb-10 space-y-6" dir={isAr ? "rtl" : "ltr"}>
-        <h1 className="text-2xl font-bold">{L("Privacy & Data", "الخصوصية والبيانات")}</h1>
+        <h1 className="text-2xl font-bold">{L("Privacy & Consents", "الخصوصية والموافقات")}</h1>
 
         <section>
           <h2 className="mb-2 text-sm font-semibold">{L("Your consents", "موافقاتك")}</h2>
@@ -144,6 +144,7 @@ export default function PrivacyData() {
               return (
                 <div key={c.type} className="p-4 flex items-start gap-3">
                   <div className="flex-1 min-w-0">
+                    {c.ai && <p className="mb-2 text-xs leading-relaxed text-slate-500">{isAr ? c.introAr : c.introEn}</p>}
                     <p className="text-sm text-slate-700 leading-relaxed">{isAr ? c.ar : c.en}</p>
                     <p className="text-xs text-slate-400 mt-1">
                       {on ? L("Given", "ممنوحة") : L("Not given", "غير ممنوحة")}{r ? ` · ${fmt(r.created_at)}` : ""}

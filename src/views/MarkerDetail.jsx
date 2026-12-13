@@ -17,6 +17,7 @@ import { linkResults } from "@/lib/catalogue";
 import { loadMarkers } from "@/lib/catalogueClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
+import { fillText } from "@/lib/i18nCatalogue";
 
 export default function MarkerDetail() {
   const { id } = useParams();
@@ -64,6 +65,7 @@ export default function MarkerDetail() {
   }, [id]);
 
   const [insightRecord, setInsightRecord] = useState(null);
+  const [insightNotice, setInsightNotice] = useState("");
 
   useEffect(() => {
     if (!marker || results.length === 0) return;
@@ -71,10 +73,11 @@ export default function MarkerDetail() {
     (async () => {
       setInsightsLoading(true);
       try {
-        const { insights: data, record } = await loadOrGenerateMarkerInsights(marker, results, { lang });
+        const { insights: data, record, stale, languageMismatch } = await loadOrGenerateMarkerInsights(marker, results, { lang });
         if (cancelled) return;
         setInsights(data);
         setInsightRecord(record);
+        setInsightNotice(languageMismatch ? "language" : stale ? "stale" : "");
       } catch {
         if (!cancelled) setInsights(null);
       } finally {
@@ -91,6 +94,7 @@ export default function MarkerDetail() {
       const { insights: data, record } = await loadOrGenerateMarkerInsights(marker, results, { force: true, lang });
       setInsights(data);
       setInsightRecord(record);
+      setInsightNotice("");
     } catch {
     } finally {
       setInsightsLoading(false);
@@ -225,7 +229,7 @@ export default function MarkerDetail() {
         )}
 
         {/* Trend chart */}
-        {results.length >= 2 && (
+        {results.length >= 1 && (
           <div className="mt-4 bg-white rounded-2xl p-4">
             <div className="flex items-center justify-between gap-2 mb-2">
               <h2 className="font-bold text-slate-900">{t("detail.historical")}</h2>
@@ -255,6 +259,16 @@ export default function MarkerDetail() {
                 {t("insights.regenerate")}
               </button>
             </div>
+            {insightNotice && !insightsLoading && (
+              <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                {insightNotice === "language"
+                  ? fillText(t("insights.languageChanged"), {
+                      from: t(insightRecord?.language === "ar" ? "insights.languageArabic" : "insights.languageEnglish"),
+                      to: t(lang === "ar" ? "insights.languageArabic" : "insights.languageEnglish")
+                    })
+                  : t("insights.changed")}
+              </div>
+            )}
             {insightsLoading ? (
               <div className="flex items-center gap-2 text-sm text-slate-500">
                 <Loader2 className="w-4 h-4 animate-spin" /> {t("detail.generatingInsights")}

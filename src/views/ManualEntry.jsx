@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
 import { requestInsightGeneration } from "@/lib/insightRunner";
+import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
 
 const asText = (v) => (v == null ? "" : String(v));
 
@@ -30,6 +31,8 @@ export default function ManualEntry() {
   });
   const [review, setReview] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [duplicatePair, setDuplicatePair] = useState(null);
+  const [duplicateBusy, setDuplicateBusy] = useState(false);
 
   const selected = catalogue.find(m => m.id === form.markerId);
   // A cell type with an absolute count and a percentage: both forms are picked
@@ -85,39 +88,75 @@ export default function ManualEntry() {
 
   const editLimit = (field, v) => setForm(f => ({ ...f, [field]: v, rangeSource: "manual" }));
 
+  const candidate = selected ? {
+    marker_id: selected.id, marker_name: selected.name, subtitle: selected.subtitle,
+    category: selected.category, subcategory: selected.subcategory, value: Number(form.value),
+    unit: form.unit || selected.unit, printed_value: Number(form.value), printed_unit: form.unit || selected.unit,
+    test_date: form.test_date, status, source: "MANUAL", laboratory_name: form.laboratory_name, notes: form.notes,
+    lower_limit: limits.lower, upper_limit: limits.upper, reference_type: referenceTypeFor(limits.lower, limits.upper),
+    reference_label: formatLimits(limits.lower, limits.upper), reference_range: formatLimits(limits.lower, limits.upper),
+    full_reference_text: formatLimits(limits.lower, limits.upper), category_used: "",
+    range_source: form.rangeSource === "standard" ? "standard" : "manual"
+  } : null;
+
+  const findDuplicate = async () => {
+    if (!selected || !user?.id) return null;
+    const existing = await api.entities.TestResult.filter({
+      created_by_id: user.id, marker_id: selected.id, test_date: form.test_date
+    }, "-created_date", 10);
+    return existing[0] || null;
+  };
+
+  const beginReview = async () => {
+    if (!canSubmit || saving) return;
+    setSaving(true);
+    try {
+      const existing = await findDuplicate();
+      if (existing) setDuplicatePair({ a: candidate, b: existing, aIncoming: true, bIncoming: false });
+      else setReview(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveNew = async () => {
+    await api.entities.TestResult.create(candidate);
+    requestInsightGeneration();
+    toast({ title: t("manual.saved"), description: `${selected.name} ${t("manual.savedDesc")}` });
+    navigate("/");
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      const label = formatLimits(limits.lower, limits.upper);
-      await api.entities.TestResult.create({
-        marker_id: selected.id,
-        marker_name: selected.name,
-        subtitle: selected.subtitle,
-        category: selected.category,
-        subcategory: selected.subcategory,
-        value: Number(form.value),
-        unit: form.unit || selected.unit,
-        printed_value: Number(form.value),
-        printed_unit: form.unit || selected.unit,
-        test_date: form.test_date,
-        status,
-        source: "MANUAL",
-        laboratory_name: form.laboratory_name,
-        notes: form.notes,
-        lower_limit: limits.lower,
-        upper_limit: limits.upper,
-        reference_type: referenceTypeFor(limits.lower, limits.upper),
-        reference_label: label,
-        reference_range: label,
-        full_reference_text: label,
-        category_used: "",
-        range_source: form.rangeSource === "standard" ? "standard" : "manual"
-      });
-      requestInsightGeneration();
-      toast({ title: t("manual.saved"), description: `${selected.name} ${t("manual.savedDesc")}` });
-      navigate("/");
+      const existing = await findDuplicate();
+      if (existing) setDuplicatePair({ a: candidate, b: existing, aIncoming: true, bIncoming: false });
+      else await saveNew();
+    } catch (error) {
+      toast({ title: error.message, variant: "destructive" });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const resolveManualDuplicate = async (side) => {
+    if (!duplicatePair || duplicateBusy) return;
+    setDuplicateBusy(true);
+    try {
+      if (side === "b") {
+        setDuplicatePair(null);
+        setReview(false);
+        toast({ title: t("duplicate.resolved") });
+        navigate("/");
+        return;
+      }
+      await api.functions.invoke("removeDuplicateForReplacement", { deleteId: duplicatePair.b.id });
+      setDuplicatePair(null);
+      await saveNew();
+    } catch (error) {
+      toast({ title: error.message, variant: "destructive" });
+    } finally {
+      setDuplicateBusy(false);
     }
   };
 
@@ -231,8 +270,8 @@ export default function ManualEntry() {
               </div>
 
               <button
-                onClick={() => canSubmit && setReview(true)}
-                disabled={!canSubmit}
+                onClick={beginReview}
+                disabled={!canSubmit || saving}
                 className="w-full py-3.5 rounded-xl bg-primary text-white font-semibold disabled:opacity-40"
               >
                 {t("manual.review")}
@@ -276,6 +315,13 @@ export default function ManualEntry() {
           </>
         )}
       </div>
+      <DuplicateResolutionDialog
+        pair={duplicatePair}
+        markerName={selected?.name}
+        busy={duplicateBusy}
+        onKeep={resolveManualDuplicate}
+        onCancel={() => setDuplicatePair(null)}
+      />
     </AppLayout>
   );
 }

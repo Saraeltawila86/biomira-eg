@@ -29,6 +29,8 @@ export async function invokeLLM<T = Record<string, unknown>>(opts: {
   schemaName: string;
   response_json_schema: Record<string, unknown>;
   attachments?: LlmAttachment[];
+  maxTokens?: number;
+  onUsage?: (usage: { input_tokens?: number; output_tokens?: number; total_tokens?: number }) => void;
 }): Promise<T> {
   const content: ContentPart[] = [{ type: "text", text: `${opts.prompt}\n\nReturn JSON only.` }];
   for (const a of opts.attachments ?? []) {
@@ -38,11 +40,20 @@ export async function invokeLLM<T = Record<string, unknown>>(opts: {
   const res = await generateChatCompletion({
     model: AI_MODEL,
     messages: [{ role: "user", content }],
+    ...(opts.maxTokens ? { max_tokens: opts.maxTokens } : {}),
     response_format: {
       type: "json_schema",
       json_schema: { name: opts.schemaName, schema: opts.response_json_schema, strict: false },
     },
   });
+  const usage = (res as any).usage;
+  if (usage && opts.onUsage) {
+    opts.onUsage({
+      input_tokens: Number(usage.prompt_tokens ?? usage.input_tokens) || 0,
+      output_tokens: Number(usage.completion_tokens ?? usage.output_tokens) || 0,
+      total_tokens: Number(usage.total_tokens) || 0,
+    });
+  }
   const text = messageText(res.choices?.[0]?.message?.content).trim();
   if (!text) throw new Error("The AI service returned an empty answer. Please try again.");
   try {

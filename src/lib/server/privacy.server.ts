@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { AI_MODEL } from "./ai.server";
+import { CONSENT_VERSION } from "@/lib/consents";
 
 type Sb = SupabaseClient<Database>;
 export const DELETION_GRACE_DAYS = 14;
@@ -11,21 +12,21 @@ const BUCKET = "lab-reports";
 export async function assertAiConsent(supabase: Sb, userId: string) {
   const { data } = await supabase
     .from("consent_records")
-    .select("status")
+    .select("status, version")
     .eq("user_id", userId)
     .eq("consent_type", "ai_processing")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (data?.status !== "granted") {
-    throw new Error("AI features are off because AI processing consent is not given. You can turn it on in Settings > Privacy & Data.");
+  if (data?.status !== "granted" || data.version !== CONSENT_VERSION) {
+    throw new Error("AI features are off because current AI processing consent is not given. You can turn it on in Settings > Privacy & Consents.");
   }
 }
 
-export async function logAiUse(userId: string, feature: string) {
+export async function logAiUse(userId: string, feature: string, usage: { input_tokens?: number; output_tokens?: number; total_tokens?: number } = {}) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("ai_processing_log").insert({ user_id: userId, feature, provider: "Google Gemini", model: AI_MODEL });
+    await supabaseAdmin.from("ai_processing_log").insert({ user_id: userId, feature, provider: "Google Gemini", model: AI_MODEL, ...usage });
   } catch {
     // Transparency log failure must not block the feature; no content is logged.
   }

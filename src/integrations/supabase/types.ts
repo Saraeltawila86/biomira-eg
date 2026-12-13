@@ -24,6 +24,7 @@ export type Database = {
           user_hash: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           id?: string
@@ -56,6 +57,7 @@ export type Database = {
           status: string
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           created_by_id?: string | null
@@ -85,24 +87,34 @@ export type Database = {
           created_at: string
           feature: string
           id: number
+          input_tokens: number | null
           model: string
+          output_tokens: number | null
           provider: string
+          total_tokens: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           feature: string
           id?: number
+          input_tokens?: number | null
           model: string
+          output_tokens?: number | null
           provider: string
+          total_tokens?: number | null
           user_id: string
         }
         Update: {
           created_at?: string
           feature?: string
           id?: number
+          input_tokens?: number | null
           model?: string
+          output_tokens?: number | null
           provider?: string
+          total_tokens?: number | null
           user_id?: string
         }
         Relationships: []
@@ -113,6 +125,7 @@ export type Database = {
           scope: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           requests: number
           scope: string
@@ -136,6 +149,7 @@ export type Database = {
           published_by: string | null
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           config?: Json | null
           created_by?: string | null
@@ -168,6 +182,7 @@ export type Database = {
           updated_by: string | null
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           config?: Json | null
           created_by?: string | null
@@ -198,6 +213,7 @@ export type Database = {
           id: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           country?: string | null
@@ -230,6 +246,7 @@ export type Database = {
           user_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           consent_type: string
@@ -260,15 +277,16 @@ export type Database = {
           created_date: string
           fetched_at: string | null
           id: string
-          rates: Json
+          rates: NonNullable<Json>
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           base?: string
           created_date?: string
           fetched_at?: string | null
           id?: string
-          rates: Json
+          rates: NonNullable<Json>
           updated_date?: string
         }
         Update: {
@@ -276,7 +294,7 @@ export type Database = {
           created_date?: string
           fetched_at?: string | null
           id?: string
-          rates?: Json
+          rates?: NonNullable<Json>
           updated_date?: string
         }
         Relationships: []
@@ -292,6 +310,7 @@ export type Database = {
           regulator_notified: boolean
           users_notified: boolean
         }
+        ComputedFields: never
         Insert: {
           actions_taken?: string | null
           affected_data: string
@@ -329,6 +348,7 @@ export type Database = {
           scope: string
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           created_by_id?: string | null
@@ -373,6 +393,7 @@ export type Database = {
           legacy_id: string
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           claimed_by?: string | null
@@ -440,6 +461,7 @@ export type Database = {
           unit: string
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           aliases?: string[]
           alt_units?: string[]
@@ -531,6 +553,7 @@ export type Database = {
           user_email: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -570,6 +593,7 @@ export type Database = {
           legacy_id: string | null
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           created_date?: string
           currency?: string | null
@@ -611,6 +635,7 @@ export type Database = {
           reminder_week_before_offset_days: number
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           created_date?: string
           default_interval_weeks_needs_attention?: number
@@ -658,6 +683,7 @@ export type Database = {
           updated_date: string
           value: number | null
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           created_by_id?: string
@@ -713,6 +739,7 @@ export type Database = {
           updated_date: string
           window_days: number
         }
+        ComputedFields: never
         Insert: {
           created_date?: string
           default_interval_weeks_needs_attention: number
@@ -769,6 +796,7 @@ export type Database = {
           updated_date: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_usd?: number | null
           billed_amount?: number | null
@@ -828,6 +856,7 @@ export type Database = {
           user_id: string | null
           version: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at: string
           created_by?: string | null
@@ -878,6 +907,7 @@ export type Database = {
           title: string | null
           updated_date: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           created_by_id?: string | null
@@ -967,6 +997,7 @@ export type Database = {
           upper_limit: number | null
           value: number
         }
+        ComputedFields: never
         Insert: {
           attachment_url?: string | null
           category?: string | null
@@ -1055,6 +1086,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1073,8 +1105,15 @@ export type Database = {
     }
     Functions: {
       claim_legacy_for_user: { Args: { _uid: string }; Returns: string }
-      claim_my_legacy_account: { Args: never; Returns: string }
-      consume_ai_allowance: { Args: never; Returns: string }
+      claim_my_legacy_account: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      consume_ai_allowance: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      delete_report_data: { Args: { _attachment_url: string }; Returns: Json }
       has_active_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -1085,6 +1124,14 @@ export type Database = {
       }
       log_audit: {
         Args: { _action: string; _detail?: string; _device?: string }
+        Returns: undefined
+      }
+      remove_result_for_replacement: {
+        Args: { _delete_id: string }
+        Returns: undefined
+      }
+      resolve_duplicate_result: {
+        Args: { _delete_id: string; _keep_id: string }
         Returns: undefined
       }
     }

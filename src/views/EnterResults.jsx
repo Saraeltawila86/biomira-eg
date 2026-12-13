@@ -4,6 +4,7 @@ import { FileText, Camera, UploadCloud, RefreshCw } from "lucide-react";
 import AppLayout from "@/components/instahealth/AppLayout";
 import TopBar from "@/components/instahealth/TopBar";
 import { useI18n } from "@/lib/i18n";
+import { useAiAllowed } from "@/lib/privacyState";
 
 const METHOD_KEYS = [
   { key: "manual", titleKey: "enter.manual", subKey: "enter.manualSub", Icon: FileText, bg: "bg-blue-50", color: "text-blue-500" },
@@ -15,6 +16,7 @@ const METHOD_KEYS = [
 export default function EnterResults() {
   const navigate = useNavigate();
   const { t } = useI18n();
+  const aiAllowed = useAiAllowed();
   const [showLabSoon, setShowLabSoon] = useState(false);
   return (
     <AppLayout>
@@ -29,13 +31,14 @@ export default function EnterResults() {
           {METHOD_KEYS.map(m => (
             <button
               key={m.key}
+              disabled={!aiAllowed && (m.key === "camera" || m.key === "upload")}
               onClick={() => {
                 if (m.key === "manual") navigate("/add/manual");
                 else if (m.key === "camera") navigate("/add/scan?mode=camera");
                 else if (m.key === "upload") navigate("/add/scan?mode=upload");
                 else setShowLabSoon(true);
               }}
-              className="bg-white rounded-3xl p-5 text-left shadow-sm hover:shadow-md transition flex flex-col gap-3"
+              className="bg-white rounded-3xl p-5 text-left shadow-sm hover:shadow-md transition flex flex-col gap-3 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-sm"
             >
               <span className={`w-12 h-12 rounded-2xl ${m.bg} flex items-center justify-center`}>
                 <m.Icon className={`w-6 h-6 ${m.color}`} strokeWidth={2} />
@@ -47,6 +50,14 @@ export default function EnterResults() {
             </button>
           ))}
         </div>
+        {!aiAllowed && (
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-center">
+            <p className="text-xs leading-relaxed text-slate-500">{t("enter.aiConsentNeeded")}</p>
+            <button onClick={() => navigate("/privacy-data")} className="mt-2 min-h-11 px-3 text-sm font-semibold text-primary">
+              {t("enter.enableAiConsent")}
+            </button>
+          </div>
+        )}
       </div>
       {showLabSoon && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6">

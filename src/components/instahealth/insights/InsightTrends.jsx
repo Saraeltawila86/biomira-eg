@@ -11,7 +11,7 @@ const DIRECTIONS = {
 };
 
 export default function InsightTrends({ trends = [], groupOfMarker = () => ({}) }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, lang } = useI18n();
   const fmt = useNumberFormat();
   if (!trends.length) return null;
 
@@ -44,7 +44,7 @@ export default function InsightTrends({ trends = [], groupOfMarker = () => ({}) 
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 shrink-0 ${direction.color}`} />
                 <p className="text-sm font-semibold text-slate-900">
-                {trend.marker}
+                {lang === "ar" ? trend.markerAr || trend.marker : trend.marker}
                 {(trend.markerForm === "absolute" || trend.markerForm === "percent") && (
                   <span className="ms-1.5 text-[10px] font-semibold text-slate-400">
                     {trend.markerForm === "absolute" ? t("scan.formAbsolute") : t("scan.formPercent")}

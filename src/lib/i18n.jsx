@@ -9,7 +9,7 @@ const translations = {
     "topbar.captureHub": "Capture Hub",
     "settings.title": "Settings", "settings.subscription": "Subscription", "settings.premium": "Biomira Premium",
     "settings.adminConsole": "Open Super Admin & APM Console", "settings.notifications": "Notifications", "settings.language": "Language",
-    "settings.units": "Units", "settings.privacy": "Privacy & Security", "settings.changePassword": "Change Password", "settings.logout": "Log Out",
+    "settings.units": "Units", "settings.privacy": "Privacy & Consents", "settings.changePassword": "Change Password", "settings.logout": "Log Out",
     "settings.madeWithCare": "Biomira v2.4.0 · Made with care", "settings.on": "On", "settings.off": "Off", "settings.metric": "Metric",
     "settings.imperial": "Imperial", "settings.chooseLanguage": "Choose Language", "settings.chooseUnits": "Choose Units",
     "settings.english": "English", "settings.arabic": "العربية", "settings.cancel": "Cancel",
@@ -29,6 +29,7 @@ const translations = {
     "dash.greetingSub": "Here's your health overview", "dash.healthScore": "Overall Health Score", "dash.goodProgress": "Good progress",
     "dash.totalTested": "Total Markers Tested", "dash.testedMarkers": "Tested Markers", "dash.optimalPct": "Normal", "dash.needAttention": "Need Attention", "dash.testsThisYear": "Tests This Year", "dash.doctorReport": "Doctor Report",
     "dash.upcoming": "upcoming", "dash.byCategory": "Marker Status by Category", "dash.priorityFocus": "Priority Focus",
+    "dash.showAll": "Show all ({n})", "dash.showLess": "Show less",
     "dash.recentChanges": "Recent Changes", "dash.testingCoverage": "Testing Coverage", "dash.nextAction": "Next Actions",
     "dash.viewDetails": "View details", "dash.followUp": "Follow up on", "dash.noAction": "No pending actions", "dash.missed": "Missed",
     "dash.markersShort": "markers", "dash.improved": "Improved", "dash.worsened": "Worsened",
@@ -41,6 +42,8 @@ const translations = {
     "enter.manual": "Manual Entry", "enter.manualSub": "Type in your lab values", "enter.camera": "Camera Scan",
     "enter.cameraSub": "Scan paper report with AI", "enter.upload": "Upload Lab Report", "enter.uploadSub": "Import lab report",
     "enter.lab": "Lab Sync", "enter.labSub": "Auto-connect to lab API",
+    "enter.aiConsentNeeded": "Camera scanning and report extraction are off because AI consent is not given. Manual entry still works.",
+    "enter.enableAiConsent": "Enable in Privacy & Consents",
     "manual.title": "Manual Entry", "manual.subtitle": "Enter your lab values manually", "manual.biomarker": "Biomarker",
     "manual.selectMarker": "Select a marker", "manual.refRange": "Reference range", "manual.result": "Result", "manual.testDate": "Test date",
     "manual.laboratory": "Laboratory", "manual.optional": "(optional)", "manual.labPlaceholder": "Lab name", "manual.review": "Review Result",
@@ -201,14 +204,29 @@ const translations = {
     "sched.permissionWhy": "Biomira will remind you before your retest dates. Allow notifications to get these reminders.",
     "settings.weekBefore": "Remind me 1 week before scheduled tests",
     "settings.notifBlocked": "Notifications are blocked on this device. Allow them in your browser or phone settings to receive reminders.",
-    "settings.retestTiming": "Retest Timing"
+    "settings.retestTiming": "Retest Timing",
+    "reports.delete": "Delete report", "reports.deleteTitle": "Delete this report?",
+    "reports.deleteDesc": "All results from this report will also be deleted. This cannot be undone.",
+    "reports.deleted": "Report deleted", "reports.deleteFailed": "The report could not be deleted completely. Please try again.",
+    "duplicate.banner": "You have {n} duplicate results. Review", "duplicate.title": "Choose one result to keep",
+    "duplicate.note": "Two results for {marker} on {date}. Please keep only one.",
+    "duplicate.confirmation": "Compare value, unit, source and report. The other result is deleted only after your choice.",
+    "duplicate.first": "This result", "duplicate.other": "Other result", "duplicate.keepThis": "Keep this one",
+    "duplicate.keepOther": "Keep the other one", "duplicate.removeDuplicate": "Remove the duplicate",
+    "duplicate.cancel": "Cancel", "duplicate.report": "Report", "duplicate.source": "Source",
+    "duplicate.resolved": "Duplicate resolved", "duplicate.blockSave": "Review every duplicate before saving.",
+    "chart.all": "All", "chart.single": "Add more results to see a trend", "chart.was": "was",
+    "insights.languageChanged": "Insights were generated in {from}. Refresh to get them in {to}.",
+    "insights.languageEnglish": "English", "insights.languageArabic": "Arabic",
+    "insights.factors": "Factors commonly associated with low or high results",
+    "insights.historyAnalysis": "History analysis", "insights.monitorNext": "What to monitor next"
   },
   ar: {
     "nav.dashboard": "لوحة التحكم", "nav.history": "السجل", "nav.add": "إضافة نتيجة", "nav.calendar": "التقويم", "nav.settings": "الإعدادات", "nav.insights": "رؤى الذكاء",
     "topbar.captureHub": "مركز الالتقاط",
     "settings.title": "الإعدادات", "settings.subscription": "الاشتراك", "settings.premium": "Biomira بريميوم",
     "settings.adminConsole": "فتح وحدة تحكم المسؤول", "settings.notifications": "الإشعارات", "settings.language": "اللغة",
-    "settings.units": "الوحدات", "settings.privacy": "الخصوصية والأمان", "settings.changePassword": "تغيير كلمة المرور", "settings.logout": "تسجيل الخروج",
+    "settings.units": "الوحدات", "settings.privacy": "الخصوصية والموافقات", "settings.changePassword": "تغيير كلمة المرور", "settings.logout": "تسجيل الخروج",
     "settings.madeWithCare": "Biomira v2.4.0 · صنع بعناية", "settings.on": "تشغيل", "settings.off": "إيقاف", "settings.metric": "متري",
     "settings.imperial": "إمبراطوري", "settings.chooseLanguage": "اختر اللغة", "settings.chooseUnits": "اختر الوحدات",
     "settings.english": "English", "settings.arabic": "العربية", "settings.cancel": "إلغاء",
@@ -228,6 +246,7 @@ const translations = {
     "dash.greetingSub": "إليك نظرة عامة على صحتك", "dash.healthScore": "درجة الصحة العامة", "dash.goodProgress": "تقدم جيد",
     "dash.totalTested": "إجمالي المؤشرات المختبرة", "dash.testedMarkers": "المؤشرات المختبرة", "dash.optimalPct": "طبيعي", "dash.needAttention": "يحتاج انتباه", "dash.testsThisYear": "فحوصات هذا العام", "dash.doctorReport": "تقرير الطبيب",
     "dash.upcoming": "قادمة", "dash.byCategory": "حالة المؤشرات حسب الفئة", "dash.priorityFocus": "أولوية الاهتمام",
+    "dash.showAll": "عرض الكل ({n})", "dash.showLess": "عرض أقل",
     "dash.recentChanges": "التغييرات الأخيرة", "dash.testingCoverage": "تغطية الفحوصات", "dash.nextAction": "الإجراءات التالية",
     "dash.viewDetails": "عرض التفاصيل", "dash.followUp": "متابعة", "dash.noAction": "لا توجد إجراءات معلقة", "dash.missed": "فائتة",
     "dash.markersShort": "مؤشرات", "dash.improved": "تحسّن", "dash.worsened": "ساء",
@@ -240,6 +259,8 @@ const translations = {
     "enter.manual": "إدخال يدوي", "enter.manualSub": "اكتب قيم المختبر", "enter.camera": "مسح بالكاميرا",
     "enter.cameraSub": "امسح التقرير الورقي بالذكاء الاصطناعي", "enter.upload": "رفع تقرير مختبر", "enter.uploadSub": "استيراد تقرير مختبر",
     "enter.lab": "مزامنة المختبر", "enter.labSub": "اتصال تلقائي بواجهة المختبر",
+    "enter.aiConsentNeeded": "المسح بالكاميرا واستخراج التقارير متوقفان لعدم منح موافقة الذكاء الاصطناعي. يبقى الإدخال اليدوي متاحاً.",
+    "enter.enableAiConsent": "التفعيل من الخصوصية والموافقات",
     "manual.title": "إدخال يدوي", "manual.subtitle": "أدخل قيم المختبر يدويًا", "manual.biomarker": "المؤشر الحيوي",
     "manual.selectMarker": "اختر مؤشرًا", "manual.refRange": "نطاق المرجع", "manual.result": "النتيجة", "manual.testDate": "تاريخ الفحص",
     "manual.laboratory": "المختبر", "manual.optional": "(اختياري)", "manual.labPlaceholder": "اسم المختبر", "manual.review": "مراجعة النتيجة",
@@ -400,7 +421,22 @@ const translations = {
     "sched.permissionWhy": "سيذكّرك Biomira قبل مواعيد إعادة الفحص. اسمح بالإشعارات لتصلك هذه التذكيرات.",
     "settings.weekBefore": "ذكّرني قبل الفحوصات المجدولة بأسبوع",
     "settings.notifBlocked": "الإشعارات محظورة على هذا الجهاز. اسمح بها من إعدادات المتصفح أو الهاتف لتصلك التذكيرات.",
-    "settings.retestTiming": "توقيت إعادة الفحص"
+    "settings.retestTiming": "توقيت إعادة الفحص",
+    "reports.delete": "حذف التقرير", "reports.deleteTitle": "حذف هذا التقرير؟",
+    "reports.deleteDesc": "سيتم أيضاً حذف جميع نتائج هذا التقرير. لا يمكن التراجع عن هذا الإجراء.",
+    "reports.deleted": "تم حذف التقرير", "reports.deleteFailed": "تعذر حذف التقرير بالكامل. يرجى المحاولة مرة أخرى.",
+    "duplicate.banner": "لديك {n} نتائج مكررة. مراجعة", "duplicate.title": "اختر نتيجة واحدة للاحتفاظ بها",
+    "duplicate.note": "يوجد نتيجتان لـ {marker} في {date}. يرجى الاحتفاظ بواحدة فقط.",
+    "duplicate.confirmation": "قارن القيمة والوحدة والمصدر والتقرير. لا تُحذف النتيجة الأخرى إلا بعد اختيارك.",
+    "duplicate.first": "هذه النتيجة", "duplicate.other": "النتيجة الأخرى", "duplicate.keepThis": "الاحتفاظ بهذه",
+    "duplicate.keepOther": "الاحتفاظ بالأخرى", "duplicate.removeDuplicate": "إزالة التكرار",
+    "duplicate.cancel": "إلغاء", "duplicate.report": "التقرير", "duplicate.source": "المصدر",
+    "duplicate.resolved": "تمت مراجعة التكرار", "duplicate.blockSave": "راجع كل نتيجة مكررة قبل الحفظ.",
+    "chart.all": "الكل", "chart.single": "أضف المزيد من النتائج لعرض الاتجاه", "chart.was": "كانت",
+    "insights.languageChanged": "أُنشئت الرؤى باللغة {from}. حدّثها للحصول عليها باللغة {to}.",
+    "insights.languageEnglish": "الإنجليزية", "insights.languageArabic": "العربية",
+    "insights.factors": "عوامل ترتبط عادةً بانخفاض النتائج أو ارتفاعها",
+    "insights.historyAnalysis": "تحليل السجل", "insights.monitorNext": "ما الذي تتابعه لاحقاً"
   }
 };
 
@@ -424,7 +460,12 @@ export function LanguageProvider({ children }) {
   const t = useCallback((key) => translations[lang]?.[key] ?? translations.en[key] ?? key, [lang]);
   const dir = lang === "ar" ? "rtl" : "ltr";
   const locale = lang === "ar" ? "ar-EG" : "en-US";
-  const formatDate = useCallback((date, options) => new Date(date).toLocaleDateString(locale, options), [locale]);
+  const formatDate = useCallback((date, options) => {
+    const text = String(date || "");
+    const parts = /^\d{4}-\d{2}-\d{2}$/.test(text) ? text.split("-").map(Number) : null;
+    const parsed = parts ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(date);
+    return parsed.toLocaleDateString(locale, options);
+  }, [locale]);
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t, dir, locale, formatDate }}>

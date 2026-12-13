@@ -1,36 +1,20 @@
 # Roadmap
-- [x] Display approved MB storage and total AI-call allowances on all plan cards and before payment; verified signed-in EN/AR selection and mobile confirmation without charging (13 tests passed). Quota enforcement is not part of this presentation update.
-- [x] All titles/subtitles and category/subcategory headings use shared heading colour app-wide; desktop/mobile browser checks passed on Dashboard, Markers, Login and Terms; coloured icons retained.
-- [x] Comment bb66d914-31d1-4099-914e-d7161408b8f7: annotated Core category heading black on /markers only; browser verified coloured icon and blue Lipids/Nutrients; 11 catalogue tests pass.
-- [x] Comment ca7457fb-a958-426e-9135-cd07138ac07e: annotated dashboard Core heading black; browser verified black Core, blue Lipids and unchanged chart/status colours.
-- [x] Comment 25907baf-dba6-4167-bcca-701fdf1048f6: annotated Blood Count (CBC) label black on /markers only; browser verified black text, blue Core and coloured icons; catalogue tests pass.
-- [x] Correct and publish sitemap/search exclusions; live XML and robots verified unauthenticated on 2026-11-14 (apex 302 → www 200, application/xml, valid XML, homepage + terms).
+- [ ] Seven requested changes: Priority Focus both statuses and expansion; permanent report deletion with dependent cleanup; Arabic/localized richer AI insights; time-scaled charts; same-marker/date duplicate resolution; move first-upload notice into revised first-login consent.
 - [ ] Make biomira-eg.com serve directly as canonical host — owner must set biomira-eg.com as Primary in Project Settings → Domains; no available tool can change this hosting setting.
-- [x] Apply Priority Focus blue to category/subcategory wording throughout the app; preserve coloured icons.
-- [x] Visitor-growth review: live busiest pages and signup entry checked; audience research and ranked recommendations saved in Project Files; app changes and outreach await approval
-- [x] Brand existing sign-in, signup and password pages for Biomira; verified public site access, mobile layout, real invalid-password rejection and existing member History access without replacing authentication
-- [x] Base44 dependency audit (code, backend, DB, auth, storage, functions, env, deploy)
-- [x] Replace runtime Base44 dependencies (last image fallback; AI moved to Gemini)
-- [x] Data migration status reviewed
-- [x] AI (server-side Gemini) verification
-- [x] E2E test: register, login, PDF upload, extraction, save, view, download, admin, phone
-- [x] Final report
-- [ ] Import real Base44 data (members, results, reminders, subscriptions, report files) — waiting on owner's Base44 exports
-- [ ] Verification emails say "Base44 To New Horizons" — waiting on owner's choice (rename project / branded emails)
-- [x] Subscriptions on: free week, 2y $5, 5y $10, local-currency prices
-- [ ] XPay live payment test — waiting on owner's XPay keys and callback address set in XPay
-- [ ] Point domain to Lovable — waiting on data import and owner's go-ahead
-- [x] Biomarker catalogue (73 markers, Core/Lipids/Nutrients) in the database with aliases (EN/AR), male/female default ranges
-- [x] Admin "Standard Reference Ranges" screen with reset per marker / all
-- [x] Manual entry: grouped picker + search, prefilled unit/limits, Standard/Manual label, unit-mismatch rule
-- [x] Extraction maps to catalogue; unmatched → Other / Uncategorized (assignable), standard-range fallback
-- [x] Category > subcategory grouping on Dashboard, Markers, History/Trends, Add Result, scan review, Reports, marker detail, AI Insights, doctor report
-- [x] Same counts on Dashboard, AI Insights and AI prompt
-- [x] Migrate existing markers/results; report unmapped (Selenium); insights show "data changed" banner
-- [x] Test in English and Arabic; screen-by-screen checklist
-- [x] All Health Markers page: grey category/subcategory headings and badges, every group collapsed on open with Expand/Collapse taps, search auto-expands
-- [x] White cell differential families: absolute + percentage kept apart, counted once per family, units converted with printed value kept, lab comments shown but out of AI input; verified in EN/AR on phone and desktop
-- [x] Plan retest: dashboard sheet, calendar retest packages (edit dates, add/remove markers, cancel, completion + overdue states), admin "Retest Timing" screen; shalamo1shalamo1@gmail.com made administrator; verified in EN/AR on phone and desktop
-- [x] Privacy/security/legal layer: owner-only health data, separate versioned consents, AI consent enforced server-side, Privacy Policy, Privacy & Data screen (export, delete with 14-day grace, sign out everywhere, requests), admin Security & Compliance, daily retention job, upload type/size checks and photo location removal.
+- [ ] Import real Base44 data (members, results, reminders, subscriptions, report files) — waiting on owner's Base44 exports.
+- [ ] Verification emails say "Base44 To New Horizons" — waiting on owner's choice (rename project / branded emails).
+- [ ] XPay live payment test — waiting on owner's XPay keys and callback address set in XPay.
+- [ ] Point domain to Lovable — waiting on data import and owner's go-ahead.
 - [ ] Privacy layer follow-ups: email alerts/notices (needs email sender domain), strengthened Terms text, inactive-account deletion, in-app PIN lock, AI input minimisation review, sign-up/upload request limits — not built yet.
 - [ ] Owner legal/admin actions (DPAs, lawyer review, placeholders, 2FA, regulator registration, backups) — owner only.
+- [x] Display approved MB storage and total AI-call allowances on all plan cards and before payment; verified signed-in EN/AR selection and mobile confirmation without charging (13 tests passed). Quota enforcement is not part of this presentation update.
+- [x] All titles/subtitles and category/subcategory headings use shared heading colour app-wide; desktop/mobile browser checks passed on Dashboard, Markers, Login and Terms; coloured icons retained.
+- [x] Correct and publish sitemap/search exclusions; live XML and robots verified unauthenticated on 2026-11-14 (apex 302 → www 200, application/xml, valid XML, homepage + terms).
+- [x] Visitor-growth review: live busiest pages and signup entry checked; audience research and ranked recommendations saved in Project Files; app changes and outreach await approval.
+- [x] Brand existing sign-in, signup and password pages for Biomira; verified public site access, mobile layout, real invalid-password rejection and existing member History access without replacing authentication.
+- [x] Base44 dependency audit (code, backend, DB, auth, storage, functions, env, deploy); runtime dependencies replaced; data migration reviewed; AI server-side Gemini verification; E2E and final report completed.
+- [x] Subscriptions display and pricing retained; subscriptions are currently paused until the owner asks to reopen them.
+- [x] Biomarker catalogue, aliases, sex-specific ranges, admin range editing/reset, grouped entry/review/history/reports, unmatched marker handling and data migration completed.
+- [x] White cell differential families, absolute/percentage separation, unit conversion and AI exclusion of lab comments completed.
+- [x] Plan retest, calendar packages, reminders, completion/overdue states and admin timing completed.
+- [x] Privacy/security/legal layer: owner-only health data, separate versioned consents, AI consent enforced server-side, Privacy Policy, Privacy & Data screen, admin Security & Compliance, daily retention job, upload checks and photo metadata removal.

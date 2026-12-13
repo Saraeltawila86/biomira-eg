@@ -16,6 +16,8 @@ import { statusForResult } from "@/lib/referenceRange";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { fillText } from "@/lib/i18nCatalogue";
+import { existingDuplicateGroups } from "@/lib/duplicates";
+import DuplicateResolutionDialog from "@/components/DuplicateResolutionDialog";
 
 const STATUS_FILTERS = ["OPTIMAL", "SLIGHTLY_OUTSIDE", "NEEDS_ATTENTION", "NOT_TESTED"];
 const subKeyOf = (category, sub) => `${category}|${sub || ""}`;
@@ -42,6 +44,8 @@ export default function MarkerList() {
   const [openCats, setOpenCats] = useState({});
   const [openSubs, setOpenSubs] = useState({});
   const [openGroups, setOpenGroups] = useState({});
+  const [duplicatePair, setDuplicatePair] = useState(null);
+  const [duplicateBusy, setDuplicateBusy] = useState(false);
   const searching = query.trim() !== "";
 
   // Searching opens the groups that hold a match; clearing it collapses everything.
@@ -80,6 +84,22 @@ export default function MarkerList() {
   const getStatus = (unit) => unitStatus(unit, linked.history);
 
   const summary = catalogueCounts(units, getStatus);
+  const duplicateGroups = existingDuplicateGroups(results);
+  const duplicateCount = duplicateGroups.reduce((total, group) => total + group.rows.length - 1, 0);
+
+  const resolveExistingDuplicate = async (side) => {
+    if (!duplicatePair || duplicateBusy) return;
+    const keep = side === "a" ? duplicatePair.a : duplicatePair.b;
+    const remove = side === "a" ? duplicatePair.b : duplicatePair.a;
+    setDuplicateBusy(true);
+    try {
+      await api.functions.invoke("resolveDuplicateResult", { keepId: keep.id, deleteId: remove.id });
+      setResults((current) => current.filter((result) => result.id !== remove.id));
+      setDuplicatePair(null);
+    } finally {
+      setDuplicateBusy(false);
+    }
+  };
 
   // "3 of 8 tested" per group, over everything the page can show (catalogue units
   // plus the member's uncategorized tests), so it holds whatever filter is on.
@@ -216,6 +236,19 @@ export default function MarkerList() {
           {fillText(t("catalogue.testedOf"), { tested: summary.overall.tested, total: summary.overall.total })}
         </p>
 
+        {duplicateCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const rows = duplicateGroups[0].rows;
+              setDuplicatePair({ a: rows[0], b: rows[1], key: duplicateGroups[0].key });
+            }}
+            className="mt-3 min-h-11 w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-start text-xs font-semibold text-amber-800"
+          >
+            {fillText(t("duplicate.banner"), { n: duplicateCount })}
+          </button>
+        )}
+
         <label className="mt-4 flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2.5">
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
@@ -330,6 +363,13 @@ export default function MarkerList() {
           </>
         )}
       </div>
+      <DuplicateResolutionDialog
+        pair={duplicatePair}
+        markerName={duplicatePair?.a?.marker_name}
+        busy={duplicateBusy}
+        onKeep={resolveExistingDuplicate}
+        onCancel={() => setDuplicatePair(null)}
+      />
     </AppLayout>
   );
 }

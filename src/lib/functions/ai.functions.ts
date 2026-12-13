@@ -25,9 +25,19 @@ export const generateHealthInsights = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertAiConsent, logAiUse } = await import("@/lib/server/privacy.server");
     await assertAiConsent(context.supabase, context.userId);
-    await logAiUse(context.userId, "marker_insight");
-    const { healthInsights } = await import("@/lib/server/insights.server");
-    return (await healthInsights(data)) as Json;
+    const usage = { input_tokens: 0, output_tokens: 0, total_tokens: 0 };
+    try {
+      const { healthInsights } = await import("@/lib/server/insights.server");
+      return (await healthInsights(data, {
+        onUsage: (entry: { input_tokens?: number; output_tokens?: number; total_tokens?: number }) => {
+          usage.input_tokens += entry.input_tokens || 0;
+          usage.output_tokens += entry.output_tokens || 0;
+          usage.total_tokens += entry.total_tokens || 0;
+        }
+      })) as Json;
+    } finally {
+      await logAiUse(context.userId, "marker_insight", usage);
+    }
   });
 
 export const generateCollectiveInsights = createServerFn({ method: "POST" })
@@ -36,7 +46,17 @@ export const generateCollectiveInsights = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertAiConsent, logAiUse } = await import("@/lib/server/privacy.server");
     await assertAiConsent(context.supabase, context.userId);
-    await logAiUse(context.userId, "collective_insights");
-    const { collectiveInsights } = await import("@/lib/server/insights.server");
-    return (await collectiveInsights(data)) as Json;
+    const usage = { input_tokens: 0, output_tokens: 0, total_tokens: 0 };
+    try {
+      const { collectiveInsights } = await import("@/lib/server/insights.server");
+      return (await collectiveInsights(data, {
+        onUsage: (entry: { input_tokens?: number; output_tokens?: number; total_tokens?: number }) => {
+          usage.input_tokens += entry.input_tokens || 0;
+          usage.output_tokens += entry.output_tokens || 0;
+          usage.total_tokens += entry.total_tokens || 0;
+        }
+      })) as Json;
+    } finally {
+      await logAiUse(context.userId, "collective_insights", usage);
+    }
   });
